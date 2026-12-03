@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const db = require('./src/db');
+const bridge = require('./src/bridge');
 
 const PORT = Number(process.env.PORT) || 3000;
 const FOUNDER_EMAIL = (process.env.FOUNDER_EMAIL || '').trim().toLowerCase();
@@ -15,6 +16,7 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const SESSION_DAYS = 30;
 const COOKIE = 'tfx_session';
 const MAX_BODY = 200 * 1024;
+const MAX_BRIDGE_BODY = 2 * 1024 * 1024;
 
 /* ---------- small helpers ---------- */
 const EMAIL_RE = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
@@ -82,12 +84,12 @@ function send(res, status, body, headers = {}) {
 function json(res, status, obj, headers = {}) {
   send(res, status, JSON.stringify(obj), { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers });
 }
-function readJson(req) {
+function readJson(req, maxBody = MAX_BODY) {
   return new Promise((resolve, reject) => {
     const ct = String(req.headers['content-type'] || '');
     if (!ct.startsWith('application/json')) return reject(new HttpError(415, 'Send JSON.'));
     let size = 0; const chunks = [];
-    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { reject(new HttpError(413, 'That is too large.')); req.destroy(); } else chunks.push(c); });
+    req.on('data', (c) => { size += c.length; if (size > maxBody) { reject(new HttpError(413, 'That is too large.')); req.destroy(); } else chunks.push(c); });
     req.on('end', () => { try { const v = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); resolve(v && typeof v === 'object' ? v : {}); } catch { reject(bad('Invalid request.')); } });
     req.on('error', reject);
   });
@@ -169,6 +171,20 @@ function cleanSettings(d) {
     },
   };
 }
+
+/* ---------- trading accounts ---------- */
+const ACCOUNT_FIELDS = `SELECT a.id, a.broker, a.platform, a.account_type, a.login, a.server, a.currency, a.status, a.ownership_verified,
+    a.last_sync_at, a.created_at, a.last_error, a.last_error_at, a.bridge_version, a.sync_count,
+    (SELECT json_build_object('hint', t.hint, 'created_at', t.created_at, 'last_used_at', t.last_used_at)
+       FROM bridge_tokens t WHERE t.account_id = a.id AND t.revoked_at IS NULL ORDER BY t.created_at DESC LIMIT 1) AS key
+  FROM trading_accounts a`;
+async function ownAccount(user, id) {
+  const r = await db.q('SELECT * FROM trading_accounts WHERE id = $1 AND user_id = $2', [id, user.id]);
+  if (!r.rowCount) throw new HttpError(404, 'Account not found.');
+  return r.rows[0];
+}
+const syncEvent = (accountId, kind, message) =>
+  db.q('INSERT INTO sync_events (account_id, kind, message) VALUES ($1, $2, $3)', [accountId, kind, message ? String(message).slice(0, 300) : null]).catch(() => {});
 
 /* ---------- API routes ---------- */
 const routes = [];
@@ -262,8 +278,7 @@ route('GET', /^\/api\/me$/, async (req, res) => {
   db.q(`UPDATE users SET last_seen_at = now() WHERE id = $1 AND (last_seen_at IS NULL OR last_seen_at < now() - interval '5 minutes')`, [u.id]).catch(() => {});
   const [s, a] = await Promise.all([
     db.q('SELECT data FROM user_settings WHERE user_id = $1', [u.id]),
-    db.q(`SELECT id, broker, platform, account_type, login, server, currency, status, ownership_verified, last_sync_at, created_at
-          FROM trading_accounts WHERE user_id = $1 ORDER BY created_at DESC`, [u.id]),
+    db.q(`${ACCOUNT_FIELDS} WHERE a.user_id = $1 ORDER BY a.created_at DESC`, [u.id]),
   ]);
   json(res, 200, { user: publicUser(u), settings: s.rows[0] ? s.rows[0].data : {}, accounts: a.rows });
 });
@@ -329,7 +344,8 @@ route('POST', /^\/api\/accounts$/, async (req, res) => {
   let r;
   try {
     r = await db.q(`INSERT INTO trading_accounts (user_id, account_type, login, server, currency) VALUES ($1, $2, $3, $4, $5)
-      RETURNING id, broker, platform, account_type, login, server, currency, status, ownership_verified, last_sync_at, created_at`, [u.id, type, login, server, currency]);
+      RETURNING id`, [u.id, type, login, server, currency]);
+    r = await db.q(`${ACCOUNT_FIELDS} WHERE a.id = $1`, [r.rows[0].id]);
   } catch (e) { if (e.code === '23505') throw new HttpError(409, 'This account is already saved.'); throw e; }
   logActivity(u.id, `Saved Exness MT5 ${type} account #${login}`, clientIp(req));
   json(res, 201, { account: r.rows[0] });
@@ -360,7 +376,8 @@ route('GET', /^\/api\/admin\/overview$/, async (req, res) => {
   const [c, list, acts, errs] = await Promise.all([
     db.q(`SELECT (SELECT count(*)::int FROM users) AS users,
                  (SELECT count(*)::int FROM users WHERE last_seen_at > now() - interval '7 days') AS active7d,
-                 (SELECT count(*)::int FROM trading_accounts) AS accounts`),
+                 (SELECT count(*)::int FROM trading_accounts) AS accounts,
+                 (SELECT count(*)::int FROM trading_accounts WHERE last_sync_at > now() - interval '10 minutes') AS syncing`),
     db.q('SELECT id, email, display_name, role, status, created_at, last_seen_at FROM users ORDER BY created_at DESC LIMIT 50'),
     db.q(`SELECT a.action, a.created_at, u.email FROM activity_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.created_at DESC LIMIT 25`),
     db.q('SELECT path, message, created_at FROM error_log ORDER BY created_at DESC LIMIT 20'),
@@ -380,10 +397,126 @@ route('POST', /^\/api\/admin\/users\/([0-9a-f-]{36})\/status$/, async (req, res,
   json(res, 200, { ok: true });
 });
 
+/* ---------- MT5 bridge (Phase 2) ---------- */
+// The owner creates a bridge key for one of their saved accounts. Only its SHA-256 is stored.
+route('POST', /^\/api\/accounts\/([0-9a-f-]{36})\/key$/, async (req, res, m) => {
+  const u = await requireUser(req);
+  limit('key:' + u.id, 10, 60 * 60 * 1000);
+  const acc = await ownAccount(u, m[1]);
+  const key = 'tfxb_' + crypto.randomBytes(24).toString('base64url');
+  await db.tx(async (c) => {
+    await c.query('UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND revoked_at IS NULL', [acc.id]);
+    await c.query('INSERT INTO bridge_tokens (account_id, token_hash, hint) VALUES ($1, $2, $3)', [acc.id, sha256(key), key.slice(-4)]);
+  });
+  syncEvent(acc.id, 'key_created', 'New bridge key created; any older key stopped working.');
+  logActivity(u.id, `Created a bridge key for account #${acc.login}`, clientIp(req));
+  json(res, 201, { key, hint: key.slice(-4) });
+});
+
+route('POST', /^\/api\/accounts\/([0-9a-f-]{36})\/key\/revoke$/, async (req, res, m) => {
+  const u = await requireUser(req);
+  const acc = await ownAccount(u, m[1]);
+  const r = await db.q('UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND revoked_at IS NULL', [acc.id]);
+  if (r.rowCount) {
+    await db.q(`UPDATE trading_accounts SET status = 'pending_bridge' WHERE id = $1`, [acc.id]);
+    syncEvent(acc.id, 'key_revoked', 'Bridge key revoked by the owner.');
+    logActivity(u.id, `Revoked the bridge key for account #${acc.login}`, clientIp(req));
+  }
+  json(res, 200, { ok: true });
+});
+
+// Called by the TEMPOFX Bridge Expert Advisor inside MT5. Read-only data in; nothing is ever sent back to trade.
+route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
+  const auth = String(req.headers.authorization || '');
+  const mk = auth.match(/^Bearer\s+(tfxb_[A-Za-z0-9_-]{20,80})\s*$/);
+  if (!mk) throw new HttpError(401, 'Bridge key missing. Paste your key from TEMPOFX into the EA inputs.');
+  const hash = sha256(mk[1]);
+  limit('bridge:' + hash, 60, 60 * 1000);
+  const { rows } = await db.q(
+    `SELECT a.*, t.id AS token_id, u.status AS user_status FROM bridge_tokens t
+     JOIN trading_accounts a ON a.id = t.account_id JOIN users u ON u.id = a.user_id
+     WHERE t.token_hash = $1 AND t.revoked_at IS NULL`, [hash]);
+  const acc = rows[0];
+  if (!acc || acc.user_status !== 'active') throw new HttpError(401, 'Bridge key not recognised. Create a new key in TEMPOFX.');
+  let p;
+  try { p = bridge.parsePayload(await readJson(req, MAX_BRIDGE_BODY)); }
+  catch (e) { if (e instanceof bridge.PayloadError) throw bad(e.message); throw e; }
+
+  // Ownership check: the terminal must be logged into exactly the account this key was made for.
+  const reject = async (msg) => {
+    await db.q('UPDATE trading_accounts SET last_error = $2, last_error_at = now() WHERE id = $1', [acc.id, msg]);
+    if (acc.last_error !== msg) syncEvent(acc.id, 'error', msg);
+    throw new HttpError(403, msg);
+  };
+  if (p.login !== acc.login) await reject(`MT5 is logged into account #${p.login}, but this key belongs to #${acc.login}. Log MT5 into #${acc.login}.`);
+  if (p.server.toLowerCase() !== acc.server.toLowerCase()) await reject(`MT5 is on server "${p.server}", but TEMPOFX has "${acc.server}" saved for this account. Fix the server name in TEMPOFX.`);
+  if ((p.trade_mode === 'real') !== (acc.account_type === 'Real')) await reject(`This key is for a ${acc.account_type} account, but MT5 reports a ${p.trade_mode === 'real' ? 'Real' : 'Demo'} account.`);
+
+  const wasSilent = !acc.last_sync_at || Date.now() - new Date(acc.last_sync_at).getTime() > 10 * 60 * 1000;
+  let cursor = Number(acc.deals_cursor) || 0;
+  await db.tx(async (c) => {
+    await c.query(`INSERT INTO account_snapshots (account_id, balance, equity, margin, margin_free, margin_level, currency, leverage, company, trade_mode, updated_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now())
+      ON CONFLICT (account_id) DO UPDATE SET balance = EXCLUDED.balance, equity = EXCLUDED.equity, margin = EXCLUDED.margin,
+        margin_free = EXCLUDED.margin_free, margin_level = EXCLUDED.margin_level, currency = EXCLUDED.currency, leverage = EXCLUDED.leverage,
+        company = EXCLUDED.company, trade_mode = EXCLUDED.trade_mode, updated_at = now()`,
+      [acc.id, p.balance, p.equity, p.margin, p.margin_free, p.margin_level, p.currency, p.leverage, p.company, p.trade_mode]);
+    await c.query('DELETE FROM account_positions WHERE account_id = $1', [acc.id]);
+    if (p.positions.length) {
+      const P = p.positions, col = (k) => P.map((x) => x[k]);
+      await c.query(`INSERT INTO account_positions (account_id, ticket, symbol, side, volume, price_open, sl, tp, price_current, swap, profit, opened_at, magic, comment)
+        SELECT $1::uuid, * FROM unnest($2::bigint[], $3::text[], $4::text[], $5::numeric[], $6::numeric[], $7::numeric[], $8::numeric[], $9::numeric[], $10::numeric[], $11::numeric[], $12::timestamptz[], $13::bigint[], $14::text[])
+        ON CONFLICT (account_id, ticket) DO NOTHING`,
+        [acc.id, col('ticket'), col('symbol'), col('side'), col('volume'), col('price_open'), col('sl'), col('tp'), col('price_current'), col('swap'), col('profit'), col('opened_at'), col('magic'), col('comment')]);
+    }
+    if (p.deals.length) {
+      const L = p.deals, col = (k) => L.map((x) => x[k]);
+      await c.query(`INSERT INTO account_deals (account_id, ticket, position_id, order_id, deal_time, deal_type, entry, reason, symbol, volume, price, sl, tp, commission, swap, fee, profit, magic, comment)
+        SELECT $1::uuid, * FROM unnest($2::bigint[], $3::bigint[], $4::bigint[], $5::timestamptz[], $6::int[], $7::int[], $8::int[], $9::text[], $10::numeric[], $11::numeric[], $12::numeric[], $13::numeric[], $14::numeric[], $15::numeric[], $16::numeric[], $17::numeric[], $18::bigint[], $19::text[])
+        ON CONFLICT (account_id, ticket) DO NOTHING`,
+        [acc.id, col('ticket'), col('position_id'), col('order_id'), col('deal_time'), col('deal_type'), col('entry'), col('reason'), col('symbol'), col('volume'), col('price'), col('sl'), col('tp'), col('commission'), col('swap'), col('fee'), col('profit'), col('magic'), col('comment')]);
+      cursor = Math.max(cursor, p.lastDealTime);
+    }
+    await c.query(`UPDATE trading_accounts SET status = 'connected', ownership_verified = true, last_sync_at = now(), last_error = NULL, last_error_at = NULL,
+        bridge_version = $2, currency = $3, deals_cursor = GREATEST(deals_cursor, $4), sync_count = sync_count + 1 WHERE id = $1`,
+      [acc.id, p.version || null, p.currency, cursor]);
+    await c.query('UPDATE bridge_tokens SET last_used_at = now() WHERE id = $1', [acc.token_id]);
+  });
+  if (wasSilent) {
+    syncEvent(acc.id, acc.last_sync_at ? 'reconnected' : 'connected', `MT5 #${p.login} on ${p.server} synced (${p.positions.length} open, ${p.deals.length} new deals).`);
+    if (!acc.last_sync_at) logActivity(acc.user_id, `Exness MT5 account #${acc.login} connected and verified`, clientIp(req));
+  }
+  json(res, 200, { ok: true, cursor, received: { positions: p.positions.length, deals: p.deals.length } });
+});
+
+// Everything synced for one of the signed-in user's own accounts.
+route('GET', /^\/api\/accounts\/([0-9a-f-]{36})\/data$/, async (req, res, m) => {
+  const u = await requireUser(req);
+  const acc = await ownAccount(u, m[1]);
+  const [snap, pos, deals, ev] = await Promise.all([
+    db.q('SELECT * FROM account_snapshots WHERE account_id = $1', [acc.id]),
+    db.q('SELECT * FROM account_positions WHERE account_id = $1 ORDER BY opened_at DESC', [acc.id]),
+    db.q('SELECT * FROM (SELECT * FROM account_deals WHERE account_id = $1 ORDER BY deal_time DESC LIMIT 20000) d ORDER BY deal_time', [acc.id]),
+    db.q('SELECT kind, message, created_at FROM sync_events WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20', [acc.id]),
+  ]);
+  const label = `Exness MT5 · ${acc.account_type} #${acc.login}`;
+  const accRow = (await db.q(`${ACCOUNT_FIELDS} WHERE a.id = $1`, [acc.id])).rows[0];
+  const { trades, flows } = bridge.buildTrades(deals.rows, label);
+  const n = (v) => (v == null ? null : Number(v));
+  const s = snap.rows[0];
+  json(res, 200, {
+    snapshot: s ? { balance: n(s.balance), equity: n(s.equity), margin: n(s.margin), margin_free: n(s.margin_free), margin_level: n(s.margin_level),
+      currency: s.currency, leverage: s.leverage, company: s.company, trade_mode: s.trade_mode, updated_at: s.updated_at } : null,
+    positions: pos.rows.map((x) => ({ ticket: String(x.ticket), symbol: x.symbol, side: x.side, volume: n(x.volume), price_open: n(x.price_open), sl: n(x.sl), tp: n(x.tp),
+      price_current: n(x.price_current), swap: n(x.swap), profit: n(x.profit), opened_at: x.opened_at, magic: String(x.magic || 0), comment: x.comment })),
+    trades, flows, events: ev.rows, account: accRow, server_time: new Date().toISOString(),
+  });
+});
+
 /* ---------- static files ---------- */
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8',
+  '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mq5': 'text/plain; charset=utf-8',
 };
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
@@ -398,6 +531,7 @@ function serveStatic(req, res, pathname) {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
       'Cache-Control': noCache ? 'no-cache' : 'public, max-age=3600',
       ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {}),
+      ...(ext === '.mq5' ? { 'Content-Disposition': `attachment; filename="${path.basename(file)}"` } : {}),
     });
   });
 }
