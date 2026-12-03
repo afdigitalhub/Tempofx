@@ -16,7 +16,7 @@ const fdt=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+', '+pad(
 const fd=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+' '+d.getFullYear();
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const DAY=864e5, NOW=new Date(), BASE=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
-const P={home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
+const P={bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
 const icon=(n,c)=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||''}"/></svg>`;
 const mark=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="18" width="7" height="11" rx="1.5" fill="#1DBF73"/><rect x="12.5" y="11" width="7" height="18" rx="1.5" fill="#1DBF73"/><rect x="22" y="3" width="7" height="26" rx="1.5" fill="#1DBF73"/></svg>`;
 const logoHTML=s=>`${mark(s||34)}<span><b>TEMPO<i>FX</i></b><small>MTF Intelligent Trading System</small></span>`;
@@ -72,7 +72,7 @@ const inPeriod=p=>{const f=periodStart(p);return D.trades.filter(t=>t.close>=f)}
 
 /* ---------- state & server API ---------- */
 const DEF={theme:null,demo:true,period:'week',
-  notif:{botStart:true,botStop:true,open:true,close:true,sl:true,tp:true,daily:true,risk:true,mt5:true,sync:true},
+  notif:{open:true,close:true,sl:true,tp:true,nosl:true,dailyLoss:true,dd:true,mt5:true,delay:true,restored:true,report:true,subscription:true,botStart:true,botStop:true},notifEmail:false,notifPush:false,reports:{daily:false,weekly:true,monthly:true},tz:null,
   strategy:{symbol:'EURUSD',ma:50,rsi:14,atr:14,atrMult:1.5,rr:2,rsiLow:40,rsiHigh:60,closedOnly:true},
   risk:{riskPct:0.5,maxDaily:2,maxDD:8,maxSpread:1.5,onePerSymbol:true,sessStart:'07:00',sessEnd:'20:00'}};
 const clone=o=>JSON.parse(JSON.stringify(o));
@@ -102,18 +102,18 @@ const goodPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-
 const avatar=()=>{const p=S.user&&S.user.photo;return goodPhoto(p)?`<img alt="" src="${esc(p)}">`:esc(initials())};
 /* ---------- pages ---------- */
 const PAGES=[
- ['dashboard','Dashboard','home','Trading'],['live-trading','Live trading','live'],['history','Trade history','history'],['performance','Performance','perf'],['strategy','Strategy','strategy'],['risk','Risk management','risk'],['bot','Bot settings','bot'],['reports','Reports','reports'],
- ['wallet','Wallet','wallet','Account'],['accounts','Connected accounts','acct'],['referrals','Referrals','ref'],['profile','Profile & preferences','profile'],
+ ['dashboard','Dashboard','home','Trading'],['live-trading','Live trading','live'],['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['strategy','Strategy','strategy'],['risk','Risk management','risk'],['bot','Bot settings','bot'],['reports','Reports','reports'],
+ ['notifications','Notifications','bell','Account'],['wallet','Wallet','wallet'],['accounts','Connected accounts','acct'],['referrals','Referrals','ref'],['profile','Profile & preferences','profile'],
  ['admin','Admin command centre','admin','Founder'],['build-status','Build status','status']];
 const route=()=>{const h=location.hash.slice(1);return PAGES.some(p=>p[0]===h)?h:'dashboard'};
-function navHTML(cur){return PAGES.map(([id,t,ic,sec])=>(sec?`<div class="sec">${sec}</div>`:'')+`<a href="#${id}" class="${id===cur?'on':''}"${id===cur?' aria-current="page"':''}>${icon(ic)}${t}${id==='accounts'?'<span class="dot '+health().dot+'" style="margin-left:auto" title="'+esc(health().short)+'"></span>':''}</a>`).join('')}
+function navHTML(cur){return PAGES.map(([id,t,ic,sec])=>(sec?`<div class="sec">${sec}</div>`:'')+`<a href="#${id}" class="${id===cur?'on':''}"${id===cur?' aria-current="page"':''}>${icon(ic)}${t}${id==='accounts'?'<span class="dot '+health().dot+'" style="margin-left:auto" title="'+esc(health().short)+'"></span>':''}${id==='notifications'&&S.unread?'<span class="pip navpip">'+(S.unread>99?'99+':S.unread)+'</span>':''}</a>`).join('')}
 function topbar(title,sub){
   const m=applyTheme(),h=NOW.getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const head=title?`<div class="hello"><h1>${title}</h1><p>${sub||''}</p></div>`:`<div class="hello"><h1>${g}, <em>${esc(displayName())}</em>${S.owner?`<span title="Founder" style="color:var(--g);display:inline-flex">${icon('check')}</span>`:''}</h1><p>Your MTF Intelligent Trading System${S.owner?' · Founder':''}</p></div>`;
-  return `<div class="mtop"><a class="logo" href="#dashboard">${logoHTML(28)}</a><span style="flex:1"></span><button class="ib" data-act="bell" aria-label="Notifications">${icon('bell')}<span class="pip"></span></button><button class="ib" data-act="theme" aria-label="Switch to ${m==='dark'?'light':'dark'} mode">${icon(m==='dark'?'sun':'moon')}</button></div>
+  return `<div class="mtop"><a class="logo" href="#dashboard">${logoHTML(28)}</a><span style="flex:1"></span><button class="ib" data-act="bell" aria-label="Notifications${S.unread?' ('+S.unread+' unread)':''}">${icon('bell')}<span class="pip"${S.unread?'':' hidden'}>${S.unread>99?'99+':S.unread||''}</span></button><button class="ib" data-act="theme" aria-label="Switch to ${m==='dark'?'light':'dark'} mode">${icon(m==='dark'?'sun':'moon')}</button></div>
   <div class="top"><a href="#profile" class="av" aria-label="Your profile">${avatar()}</a>${head}
   <div class="tools"><a class="status" href="#accounts"><span class="dot ${health().dot}"></span><span><b>${ACC()?'Exness MT5 #'+esc(ACC().login):'Bot offline'}</b><small>${esc(health().short)}</small></span></a>
-  <button class="ib" data-act="bell" aria-label="Notifications">${icon('bell')}<span class="pip"></span></button>
+  <button class="ib" data-act="bell" aria-label="Notifications${S.unread?' ('+S.unread+' unread)':''}">${icon('bell')}<span class="pip"${S.unread?'':' hidden'}>${S.unread>99?'99+':S.unread||''}</span></button>
   <button class="ib" data-act="theme" aria-label="Switch to ${m==='dark'?'light':'dark'} mode">${icon(m==='dark'?'sun':'moon')}</button></div></div>
   ${banner()}`;
 }
@@ -192,22 +192,6 @@ function pgHistory(){
   <p class="small muted">Tap any trade to review it. Commission is $0 on this demo Standard account; swap applies to trades held past the daily rollover.</p></section>`;
 }
 
-function pgPerformance(){
-  const h=topbar('Performance','How the strategy has actually behaved, trade by trade.');
-  if(!hasData())return h+emptyConnect();
-  const st=stats(D.trades),T=D.trades;let ws=0,ls=0,cw=0,cl=0;for(const t of T){if(t.net>0){cw++;cl=0}else{cl++;cw=0}ws=Math.max(ws,cw);ls=Math.max(ls,cl)}
-  if(!T.length)return h+`<div class="card empty"><span class="ei">${icon('perf')}</span><h3>No closed trades yet</h3><p>Performance figures appear after your first trade closes in MT5.</p></div>`;
-  const RT=T.filter(t=>t.slp>0),exp=st.net/T.length,avgR=RT.length?sum(RT,t=>t.pips/t.slp)/RT.length:null,big=Math.max(...T.map(t=>t.net)),worst=Math.min(...T.map(t=>t.net));
-  const months={};for(const t of T){const k=t.close.getFullYear()+'-'+pad(t.close.getMonth()+1);months[k]=(months[k]||0)+t.net}
-  const days=['Mon','Tue','Wed','Thu','Fri'].map((d,i)=>[d,sum(T.filter(t=>(t.open.getDay()+6)%7===i),t=>t.net),T.filter(t=>(t.open.getDay()+6)%7===i).length]);
-  const bars=rows=>{const m=Math.max(1,...rows.map(r=>Math.abs(r[1])));return `<div class="bars">${rows.map(([l,v,n])=>`<div class="bar"><span>${l}</span><span class="t"><i class="${v<0?'n':''}" style="${v<0?`right:50%;width:${Math.abs(v)/m*50}%`:`left:50%;width:${v/m*50}%`}"></i></span><b class="num ${v<0?'neg':'pos'}" style="text-align:right">${money(v,1)}${n!=null?`<span class="muted" style="font-weight:500"> · ${n}</span>`:''}</b></div>`).join('')}</div>`};
-  return h+`<div class="kpis">${kpi('target','Win rate',pct(st.wr),'<span class="chip mut">'+T.length+' trades</span>')}${kpi('up','Profit factor',st.pf.toFixed(2),'<span class="chip mut">Profit ÷ loss</span>')}${kpi('strategy','Expectancy',money(exp,1),'<span class="chip mut">per trade</span>',exp<0)}${kpi('up','Average win',money(st.avgW))}${kpi('down','Average loss',money(st.avgL),'',true)}</div>
-  <div class="grid"><section class="card s6"><div class="ch"><h2>Net result by month</h2></div>${bars(Object.entries(months).map(([k,v])=>{const [y,m]=k.split('-');return [new Date(+y,+m-1,1).toLocaleString('en-GB',{month:'short'})+' '+y.slice(2),v]}))}</section>
-  <section class="card s6"><div class="ch"><h2>Net result by weekday</h2><span class="sp"></span><span class="small muted">· number of trades</span></div>${bars(days)}</section>
-  <section class="card s12"><div class="ch"><h2>What the numbers say</h2></div><div class="kvlist"><div><span>Average result in R (risk units)</span><b>${avgR==null?'— (needs stop losses)':avgR.toFixed(2)+' R'}</b></div><div><span>Largest win / largest loss</span><b><span class="pos">${money(big,1)}</span> / <span class="neg">${money(worst)}</span></b></div><div><span>Longest winning / losing streak</span><b>${ws} / ${ls} trades</b></div><div><span>Break-even win rate at 1:${S.d.strategy.rr}</span><b>${pct(100/(1+S.d.strategy.rr))}</b></div></div>
-  <p class="small muted" style="margin:10px 0 0">With a 1:${S.d.strategy.rr} target, a win rate above ${pct(100/(1+S.d.strategy.rr),0)} is enough to stay profitable. Repeated-mistake detection and per-setup reports arrive with the bot engine in Phase 4.</p></section></div>`;
-}
-
 const num=(k,l,v,step,suf,min,max)=>`<div class="field"><label for="f-${k}">${l}${suf?' ('+suf+')':''}</label><input id="f-${k}" type="number" inputmode="decimal" step="${step}" min="${min??0}"${max!=null?` max="${max}"`:''} value="${esc(v)}" data-bind="${k}"></div>`;
 function pgStrategy(){
   const s=S.d.strategy;
@@ -261,17 +245,6 @@ function pgBot(){
   <button class="btn" disabled style="margin-top:12px">${icon('lock')}Switch to live</button><p class="small muted">No result is ever guaranteed. Trading carries the risk of loss.</p></section>
   <section class="card s12"><div class="ch"><h2>Decision log</h2><span class="sp"></span>${S.d.demo&&!D.real?'<span class="chip amb">Demo examples</span>':''}</div>
   ${S.d.demo&&!D.real?`<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Decision</th><th>Reason</th></tr></thead><tbody>${[[DEMO.pos.open,'Taken','H1 bullish above MA 50 · M15 pullback, RSI 43 → 49 · M5 closed above swing high · spread 0.9'],[new Date(+DEMO.pos.open-52*6e4),'Rejected','Spread 2.1 pips above the 1.5 limit'],[new Date(+DEMO.pos.open-3*36e5),'Rejected','H1 structure unclear: price crossing MA 50'],[new Date(+DEMO.pos.open-26*36e5),'Rejected','Minimum lot would exceed 0.5% risk (stop 31 pips)']].map(([t,a,b])=>`<tr><td>${fdt(t)}</td><td><b>${a.startsWith('Taken')?'Taken · BUY '+DEMO.pos.lot.toFixed(2):a}</b></td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><span class="ei">${icon('bot')}</span><p>Every trade the engine takes or rejects will be recorded here with the reason.</p></div>`}</section></div>`;
-}
-
-function groups(kind){const g={};for(const t of D.trades){const d=new Date(t.close.getFullYear(),t.close.getMonth(),t.close.getDate());let k,l;if(kind==='daily'){k=ymd(d);l=fd(d)}else if(kind==='weekly'){d.setDate(d.getDate()-(d.getDay()+6)%7);k=ymd(d);l='Week of '+fd(d)}else{k=d.getFullYear()+'-'+pad(d.getMonth()+1);l=d.toLocaleString('en-GB',{month:'long'})+' '+d.getFullYear()}(g[k]=g[k]||{l,T:[]}).T.push(t)}
-  return Object.keys(g).sort().reverse().map(k=>{const T=g[k].T,s=stats(T);return{k,l:g[k].l,n:T.length,w:s.w.length,lo:s.l.length,gross:sum(T,t=>t.gross),fees:sum(T,t=>t.comm+t.swap+t.fees),net:s.net,wr:s.wr}})}
-function pgReports(){
-  const h=topbar('Reports','Daily, weekly and monthly results from closed trades.');if(!hasData())return h+emptyConnect();
-  const G=groups(S.rep);
-  if(!G.length)return h+`<div class="card empty"><span class="ei">${icon('reports')}</span><h3>No closed trades yet</h3><p>Reports fill in automatically as trades close in MT5.</p></div>`;
-  return h+`<section class="card"><div class="ch"><div class="filters" style="margin:0">${['daily','weekly','monthly'].map(k=>`<button class="${S.rep===k?'on':''}" data-act="rep" data-k="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div><span class="sp"></span><button class="btn sm" data-act="csv" data-what="report">${icon('copy')}Copy as CSV</button></div>
-  <div class="scroll"><table class="stack"><thead><tr><th>Period</th><th class="r">Trades</th><th class="r">Won</th><th class="r">Lost</th><th class="r">Win rate</th><th class="r">Gross</th><th class="r">Fees & swap</th><th class="r">Net</th></tr></thead><tbody>${G.slice(0,S.rep==='daily'?30:24).map(r=>`<tr><td>${r.l}</td><td class="r">${r.n}</td><td class="r">${r.w}</td><td class="r">${r.lo}</td><td class="r">${pct(r.wr,0)}</td><td class="r">${money(r.gross,1)}</td><td class="r">${money(r.fees)}</td><td class="r ${r.net>=0?'pos':'neg'}"><b>${money(r.net,1)}</b></td></tr>`).join('')}</tbody></table></div>
-  <p class="small muted">Automatic daily summaries by notification arrive in Phase 3. ${S.rep==='daily'?'Showing the last 30 trading days.':''}</p></section>`;
 }
 
 function pgWallet(){
@@ -331,7 +304,6 @@ function pgReferrals(){
 
 function pgProfile(){
   const u=S.user,n=S.d.notif,m=applyTheme();
-  const nl=[['botStart','Bot started'],['botStop','Bot stopped'],['open','New trade opened'],['close','Trade closed'],['sl','Stop loss reached'],['tp','Take profit reached'],['daily','Daily trading summary'],['risk','Risk limit reached'],['mt5','MT5 disconnected'],['sync','Account sync failed']];
   return topbar('Profile & preferences','Your private TEMPOFX account.')+`<div class="grid">
   <section class="card s6"><div class="ch"><h2>Personal profile</h2><span class="sp"></span><span class="chip">${u.role==='founder'?'Founder · Admin':u.role==='admin'?'Admin':'Trader'}</span></div>
   <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span class="av" style="width:72px;height:72px;font-size:24px">${avatar()}</span><div class="tools"><label class="btn sm" for="photo" tabindex="0">Change photo</label><input type="file" id="photo" accept="image/*" hidden>${u.photo?'<button class="btn sm" data-act="rmphoto">Remove</button>':''}</div></div>
@@ -345,7 +317,7 @@ function pgProfile(){
   <div class="ch" style="margin-top:18px"><h2>Security</h2></div>
   <form id="pwForm" class="form"><div class="field"><label for="pw-cur">Current password</label><input id="pw-cur" type="password" autocomplete="current-password" required></div><div class="field"><label for="pw-new">New password</label><input id="pw-new" type="password" autocomplete="new-password" minlength="8" required></div><div class="full tools"><button class="btn" type="submit">${icon('lock')}Change password</button><button class="btn dan" type="button" data-act="logout">Sign out</button></div></form>
   <p class="small muted">Changing your password signs you out on every other device. Never reuse your Exness password here.</p></section>
-  <section class="card s6"><div class="ch"><h2>Notifications</h2><span class="sp"></span><span class="small muted">Delivery starts in Phase 3</span></div>${nl.map(([k,l])=>`<div class="tog"><span>${l}</span><input type="checkbox" class="sw" data-bind="notif.${k}"${n[k]?' checked':''} aria-label="${l}"></div>`).join('')}</section>
+  ${notifPrefs()}
   <section class="card s6"><div class="ch"><h2>Activity history</h2></div>${S.activity.length?`<ul class="list">${S.activity.slice(0,20).map(a=>`<li><span class="muted small" style="width:110px;flex:none">${fdt(new Date(a.created_at))}</span>${esc(a.action)}</li>`).join('')}</ul>`:`<div class="empty"><p>Your sign-ins and changes will be listed here.</p></div>`}</section></div>`;
 }
 
@@ -353,23 +325,146 @@ function pgAdmin(){
   const h=topbar('Admin command centre','Founder-only controls and system health.');
   if(!S.owner)return h+`<div class="card empty"><span class="ei">${icon('lock')}</span><h3>Restricted</h3><p>Only TEMPOFX administrators can open the admin command centre.</p></div>`;
   const A=S.admin;if(!A)return h+loadingCard('Loading admin data…');
-  const sys=[['Interface','Live',1],['Sign-in and sessions','Live',1],['Database (Neon PostgreSQL)',A.db?'Healthy':'Problem',A.db],['MT5 bridge',A.syncing?A.syncing+' syncing now':'Ready, none syncing',1],['Account sync and reports','Phase 3',0],['Bot engine','Phase 4',0],['Wallet records and referral payouts','Phase 5',0]];
+  const sys=[['Interface','Live',1],['Sign-in and sessions','Live',1],['Database (Neon PostgreSQL)',A.db?'Healthy':'Problem',A.db],['MT5 bridge',A.syncing?A.syncing+' syncing now':'Ready, none syncing',1],['Email alerts',A.caps&&A.caps.email?'On':'Needs email service setup',A.caps&&A.caps.email],['Phone notifications',A.caps&&A.caps.push?'On':'Off',A.caps&&A.caps.push],...(A.jobs||[]).map(j=>['Background job: '+j.name,j.last_error?'Problem: '+j.last_error:j.last_ok_at?'OK · '+ago((Date.now()-new Date(j.last_ok_at))/1000):'Not run yet',!j.last_error&&!!j.last_ok_at]),['Bot engine','Phase 4',0],['Wallet records and referral payouts','Phase 5',0]];
   return h+`<div class="kpis">${kpi('user','Registered users',String(A.users))}${kpi('live','Active users',String(A.active7d),'<span class="chip mut">Last 7 days</span>')}${kpi('acct','Connected accounts',String(A.accounts),'<span class="chip mut">'+A.syncing+' syncing now</span>')}${kpi('bot','Bot engine','Offline','<span class="chip mut">Phase 4</span>')}${kpi('risk','Server errors',String(A.errors.length),'<span class="chip mut">Last 20</span>',A.errors.length>0)}</div>
-  <div class="grid"><section class="card s8"><div class="ch"><h2>User management</h2><span class="sp"></span><span class="small muted">${A.list.length} most recent</span></div><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Last seen</th><th>Status</th><th></th></tr></thead><tbody>${A.list.map(u=>`<tr><td>${esc(u.display_name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${fd(new Date(u.created_at))}</td><td>${u.last_seen_at?fdt(new Date(u.last_seen_at)):'—'}</td><td><span class="chip ${u.status==='active'?'':'neg'}">${esc(u.status)}</span></td><td>${u.id===S.user.id||u.role==='founder'?'':`<button class="btn sm" data-act="ustatus" data-id="${esc(u.id)}" data-s="${u.status==='active'?'suspended':'active'}">${u.status==='active'?'Suspend':'Reactivate'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Admins see names and emails only — never another user's trading records or settings.</p></section>
+  <div class="grid"><section class="card s8"><div class="ch"><h2>User management</h2><span class="sp"></span><span class="small muted">${A.list.length} most recent</span></div><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Last seen</th><th>Status</th><th></th></tr></thead><tbody>${A.list.map(u=>`<tr><td>${esc(u.display_name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${fd(new Date(u.created_at))}</td><td>${u.last_seen_at?fdt(new Date(u.last_seen_at)):'—'}</td><td><span class="chip ${u.status==='active'?'':'neg'}">${esc(u.status)}</span></td><td>${u.id===S.user.id||u.role==='founder'?'':`<button class="btn sm" data-act="ustatus" data-id="${esc(u.id)}" data-s="${u.status==='active'?'suspended':'active'}">${u.status==='active'?'Suspend':'Reactivate'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Admins see names and emails only — never another member's trades, reports, insights, alerts or account numbers.</p></section>
   <section class="card s4"><div class="ch"><h2>System health</h2></div><div class="kvlist">${sys.map(([a,b,ok])=>`<div><span>${a}</span><b class="${ok?'pos':'muted'}">${b}</b></div>`).join('')}</div></section>
   <section class="card s6"><div class="ch"><h2>Audit log</h2></div>${A.activity.length?`<ul class="list small">${A.activity.map(a=>`<li><span class="ok">${icon('check')}</span><span>${fdt(new Date(a.created_at))} · <b>${esc(a.email||'')}</b> · ${esc(a.action)}</span></li>`).join('')}</ul>`:'<p class="muted small">No activity yet.</p>'}</section>
   <section class="card s6"><div class="ch"><h2>Error log</h2></div>${A.errors.length?`<ul class="list small">${A.errors.map(e=>`<li><span class="you">${icon('alert')}</span><span>${fdt(new Date(e.created_at))} · ${esc(e.path||'')} · ${esc(e.message)}</span></li>`).join('')}</ul>`:'<p class="muted small">No server errors recorded.</p>'}
+  <div class="ch" style="margin-top:16px"><h2>Alert delivery · last 7 days</h2></div>${(A.deliveries||[]).length?`<div class="kvlist small">${A.deliveries.map(d=>`<div><span>${esc(d.channel)} · ${esc(d.status)}</span><b>${esc(d.n)}</b></div>`).join('')}</div>`:'<p class="muted small" style="margin:0">No email or phone deliveries yet.</p>'}<p class="small muted">Counts only. Members' alerts, reports and trades stay private, even from the founder.</p>
   <div class="ch" style="margin-top:16px"><h2>Referral rules</h2></div><div class="kvlist small"><div><span>Commission</span><b>None — not configured</b></div><div><span>Verified when</span><b>Trading account connected</b></div></div><p class="small muted">Editable rules arrive with referral payouts in Phase 5.</p></section></div>`;
 }
 
 function pgStatus(){
-  const done=['Live on the web, works on phone and laptop, installable as an app','Secure sign-in with your own TEMPOFX account (encrypted passwords, protected sessions)','Database on Neon with private data per user','Light and dark mode saved to your account','Dashboard with all figures and 6 period filters','Live trading, history, performance, reports pages','Strategy rules documented and configurable','Risk limits and position size calculator','Wallet, referrals with real links, connected accounts, profile','Founder-only admin centre with real user counts','Demo data clearly labelled; empty and disconnected states'];
-  const pend=['Phase 2 · Built and deployed: read-only MT5 bridge, bridge keys, ownership check, real balance/equity/positions/closed trades, sync status. Waiting for the founder\'s end-to-end demo test before it is marked complete','Phase 3 · Notifications, scheduled daily/weekly/monthly reports, deeper analytics','Phase 4 · Rules-based bot, backtesting, demo forward testing, decision log','Phase 5 · Verified wallet records, referral programme and admin rules','Phase 6 · Security review, testing, custom domain and documentation'];
-  const you=['Run the founder testing guide: connect the Exness demo account through the bridge on your Windows laptop','Keep MT5 open with the bridge running whenever you want live figures','Tell Claude when the page shows Live, so the connection can be checked end to end'];
+  const done=['Phase 3 · Notification centre with unread count, mark as read, preferences and history; phone and email alerts with retries','Phase 3 · Automatic daily, weekly and monthly reports with CSV and PDF','Phase 3 · Analytics: equity and balance curves, daily/monthly results, pairs, sessions, costs, risk to reward','Phase 3 · Plain-language insights from past trades (no predictions, no automatic rule changes)','Live on the web, works on phone and laptop, installable as an app','Secure sign-in with your own TEMPOFX account (encrypted passwords, protected sessions)','Database on Neon with private data per user','Light and dark mode saved to your account','Dashboard with all figures and 6 period filters','Live trading, history, performance, reports pages','Strategy rules documented and configurable','Risk limits and position size calculator','Wallet, referrals with real links, connected accounts, profile','Founder-only admin centre with real user counts','Demo data clearly labelled; empty and disconnected states'];
+  const pend=['Phase 3 · Subscription payment alerts: ready to switch on when subscriptions and payments are built','Phase 3 · Email alerts: need an email sending service connected (Resend)','Phase 2 · Built and deployed: read-only MT5 bridge, bridge keys, ownership check, real balance/equity/positions/closed trades, sync status. Waiting for the founder\'s end-to-end demo test before it is marked complete','Phase 4 · Rules-based bot, backtesting, demo forward testing, decision log','Phase 5 · Verified wallet records, referral programme and admin rules','Phase 6 · Security review, testing, custom domain and documentation'];
+  const you=['Turn on phone notifications in Profile & preferences and send a test','Run the founder testing guide: connect the Exness demo account through the bridge on your Windows laptop','Keep MT5 open with the bridge running whenever you want live figures','Tell Claude when the page shows Live, so the connection can be checked end to end'];
   const L=(a,c,ic)=>`<ul class="list">${a.map(x=>`<li><span class="${c}">${icon(ic)}</span>${x}</li>`).join('')}</ul>`;
-  return topbar('Build status','What is finished, what is next, and what needs you.')+`<div class="col3"><section class="card"><div class="ch"><h2>Complete</h2><span class="sp"></span><span class="chip">Phase 1</span></div>${L(done,'ok','check')}</section><section class="card"><div class="ch"><h2>Pending</h2></div>${L(pend,'wait','clock')}</section><section class="card"><div class="ch"><h2>Needs your action</h2></div>${L(you,'you','user')}</section></div>`;
+  return topbar('Build status','What is finished, what is next, and what needs you.')+`<div class="col3"><section class="card"><div class="ch"><h2>Complete</h2><span class="sp"></span><span class="chip">Phases 1 and 3</span></div>${L(done,'ok','check')}</section><section class="card"><div class="ch"><h2>Pending</h2></div>${L(pend,'wait','clock')}</section><section class="card"><div class="ch"><h2>Needs your action</h2></div>${L(you,'you','user')}</section></div>`;
 }
-const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'build-status':pgStatus};
+/* ---------- Phase 3: analytics, insights, reports, notifications ---------- */
+const TZ=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'Africa/Accra'}catch(e){return 'Africa/Accra'}})();
+const srcChip=()=>D.real?'<span class="chip">Real · MT5</span>':'<span class="chip amb">DEMO data</span>';
+const CHARTS={};
+// Multi-line chart drawn at real pixel size; series: [{pts:[{t,v}], color, name, dash}]
+function lineChart(id,series){CHARTS[id]=()=>{const s=document.getElementById(id);if(!s)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const all=series.flatMap(x=>x.pts);if(all.length<2){s.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="var(--mut)" font-size="13">Not enough data yet</text>`;return}
+  const narrow=W<520,pl=narrow?6:56,pr=12,pt=12,pb=26,x0=Math.min(...all.map(p=>p.t)),x1=Math.max(...all.map(p=>p.t),x0+1);
+  let y0=Math.min(...all.map(p=>p.v)),y1=Math.max(...all.map(p=>p.v));const pd=(y1-y0)*.15||Math.max(1,Math.abs(y1)*.01);y0-=pd;y1+=pd;
+  const X=t=>pl+(t-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb),span=x1-x0;
+  const fx=t=>{const d=new Date(t);return span<2*DAY?pad(d.getHours())+':'+pad(d.getMinutes()):d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})};
+  let g='';for(let i=0;i<=4;i++){const v=y0+(y1-y0)*i/4,y=Y(v);g+=`<line x1="${pl}" x2="${W-pr}" y1="${y}" y2="${y}" stroke="var(--line)"/>`+(narrow?'':`<text x="${pl-8}" y="${y+4}" text-anchor="end" font-size="11" fill="var(--mut)">${Math.round(v).toLocaleString('en-US')}</text>`)}
+  const nt=narrow?3:6;let prev='';for(let i=0;i<nt;i++){const t=x0+(x1-x0)*i/(nt-1),l=fx(t);if(l===prev)continue;prev=l;g+=`<text x="${X(t)}" y="${H-6}" text-anchor="${i===0?'start':i===nt-1?'end':'middle'}" font-size="11" fill="var(--mut)">${l}</text>`}
+  const lines=series.filter(x=>x.pts.length).map(x=>`<path d="${x.pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+' '+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="${x.color}" stroke-width="${x.w||2.25}" ${x.dash?`stroke-dasharray="${x.dash}"`:''} stroke-linejoin="round"/>`).join('');
+  s.innerHTML=g+lines}}
+const signedBars=(rows,opts={})=>{const m=Math.max(1e-9,...rows.map(r=>Math.abs(r.v)));return rows.length?`<div class="bars">${rows.map(r=>`<div class="bar"><span title="${esc(r.title||r.l)}">${esc(r.l)}</span><span class="t"><i class="${r.v<0?'n':''}" style="${r.v<0?`right:50%;width:${Math.abs(r.v)/m*50}%`:`left:50%;width:${r.v/m*50}%`}"></i></span><b class="num ${r.v<0?'neg':'pos'}" style="text-align:right">${money(r.v,1)}${r.n!=null?`<span class="muted" style="font-weight:500"> · ${r.n}</span>`:''}</b></div>`).join('')}</div>`:`<p class="muted small" style="margin:0">${opts.empty||'No trades in this period.'}</p>`};
+const pf=v=>v==null?'—':v.toFixed(2);
+
+function pgPerformance(){
+  const h=topbar('Analytics','Measured from closed trades only. Deposits and withdrawals never count as profit or loss.');
+  if(!hasData())return h+emptyConnect();
+  const p=S.ap||'all',from=periodStart(p),T=D.trades.filter(t=>t.close>=from),F=D.flows;
+  const filt=`<div class="ch" style="margin-bottom:6px"><div class="filters" style="margin:0;flex:1">${PERIODS.map(([k,t])=>`<button class="${k===p?'on':''}" data-act="ap" data-p="${k}">${t}</button>`).join('')}</div>${srcChip()}</div>`;
+  if(!T.length)return h+filt+`<div class="card empty"><span class="ei">${icon('perf')}</span><h3>No closed trades in this period</h3><p>Analytics fill in as trades close in MT5.</p></div>`;
+  const a=TFXA.analyze(T,F,{tz:TZ}),s=a.summary,ev=TFXA.events(D.trades,F),ddP=TFXA.drawdown(ev,p==='all'?null:from);
+  const bal=TFXA.balanceCurve(ev,p==='all'?null:from).map(x=>({t:x.t,v:x.v}));
+  const eq=(D.equity||[]).filter(x=>new Date(x.t)>=from).map(x=>({t:+new Date(x.t),v:x.e}));
+  lineChart('eqc',[{pts:bal,color:'var(--mut)',name:'Balance',w:1.75,dash:eq.length?'5 4':''},{pts:eq,color:'#1DBF73',name:'Equity'}]);
+  const last30=a.daily.slice(-30).map(d=>({l:d.key.slice(5).split('-').reverse().join('/'),v:d.net,n:d.n,title:d.key}));
+  const months=a.monthly.map(d=>{const [y,m]=d.key.split('-');return {l:new Date(+y,+m-1,1).toLocaleString('en-GB',{month:'short'})+' '+y.slice(2),v:d.net,n:d.n}});
+  const maxH=Math.max(1,...a.hours);
+  return h+filt+`<div class="kpis">${kpi('up','Net trading result',money(s.net,1),'<span class="chip mut">'+s.n+' trades</span>',s.net<0)}${kpi('target','Win rate',pct(s.winRate),'<span class="chip mut">'+s.wins+' won · '+s.losses+' lost</span>')}${kpi('perf','Profit factor',pf(s.pf),'<span class="chip mut">won ÷ lost</span>')}${kpi('strategy','Expectancy',money(s.expectancy,1),'<span class="chip mut">per trade</span>',s.expectancy<0)}${kpi('down','Maximum drawdown',pct(ddP.max,2),'<span class="chip mut">now '+pct(ddP.current,2)+'</span>',true)}</div>
+  <div class="card strip">${[['Average win',`<span class="pos">${money(s.avgWin)}</span>`],['Average loss',`<span class="neg">${money(s.avgLoss)}</span>`],['Realised reward : risk',s.rr==null?'—':'1 : '+s.rr.toFixed(2)],['Average result',s.avgR==null?'—':s.avgR.toFixed(2)+' R'],['Longest win streak',s.winStreak],['Longest losing streak',s.lossStreak],['Trades per active day',a.frequency.perActiveDay.toFixed(1)],['Trading costs',`<span class="neg">${money(s.costs)}</span>`]].map(([x,y])=>`<div><span>${x}</span><b class="num">${y}</b></div>`).join('')}</div>
+  <div class="grid">
+  <section class="card s12"><div class="ch"><h2>Equity and balance</h2><span class="sp"></span><span class="small muted"><span style="color:#1DBF73">━</span> Equity${eq.length?'':' (from MT5 syncs)'} · <span>┅</span> Balance</span></div><div class="fig"><svg id="eqc" role="img" aria-label="Equity and balance over time"></svg></div><p class="small muted" style="margin:8px 0 0">${eq.length?'Equity is recorded from MT5 about every 10 minutes while the bridge runs.':D.real?'The equity line starts building from your first syncs.':'Demo shows the balance line only.'} Deposits and withdrawals move the balance but are not trading results.</p></section>
+  <section class="card s6"><div class="ch"><h2>Daily results</h2><span class="sp"></span><span class="small muted">last ${last30.length} trading days · trades</span></div>${signedBars(last30)}</section>
+  <section class="card s6"><div class="ch"><h2>Monthly results</h2><span class="sp"></span><span class="small muted">· trades</span></div>${signedBars(months)}</section>
+  <section class="card s6"><div class="ch"><h2>By currency pair</h2></div><div class="scroll"><table class="stack"><thead><tr><th>Pair</th><th class="r">Trades</th><th class="r">Win rate</th><th class="r">Profit factor</th><th class="r">Net</th></tr></thead><tbody>${a.pairs.map(g=>`<tr><td>${esc(g.key)}</td><td class="r">${g.n}</td><td class="r">${pct(g.winRate,0)}</td><td class="r">${pf(g.pf)}</td><td class="r ${g.net>=0?'pos':'neg'}"><b>${money(g.net,1)}</b></td></tr>`).join('')}</tbody></table></div></section>
+  <section class="card s6"><div class="ch"><h2>By trading session</h2><span class="sp"></span><span class="small muted">opening time, GMT · trades</span></div>${signedBars(a.sessions.filter(x=>x.n).map(x=>({l:x.name.replace(' session','').replace('London–New York overlap','Overlap'),title:x.name+' '+x.hours,v:x.net,n:x.n})))}<p class="small muted" style="margin:10px 0 0">Asian 00–07 · London 07–12 · Overlap 12–16 · New York 16–21 · Late 21–24 (GMT)</p></section>
+  <section class="card s6"><div class="ch"><h2>Risk to reward</h2></div><div class="kvlist"><div><span>Target</span><b>1 : ${S.d.strategy.rr}</b></div><div><span>Realised (average win ÷ average loss)</span><b>${s.rr==null?'—':'1 : '+s.rr.toFixed(2)}</b></div><div><span>Average result in R</span><b>${s.avgR==null?'— (needs stop losses)':s.avgR.toFixed(2)+' R over '+s.rCount+' trades'}</b></div><div><span>Win rate needed to break even at 1:${S.d.strategy.rr}</span><b>${pct(100/(1+S.d.strategy.rr))}</b></div><div><span>Trades without a stop loss</span><b class="${s.noSl?'neg':''}">${s.noSl}</b></div><div><span>Best trade / worst trade</span><b><span class="pos">${money(s.best.net,1)}</span> / <span class="neg">${money(s.worst.net)}</span></b></div></div></section>
+  <section class="card s6"><div class="ch"><h2>Fees and trading costs</h2></div><div class="kvlist"><div><span>Commission</span><b>${money(s.commission)}</b></div><div><span>Swap</span><b>${money(s.swap)}</b></div><div><span>Other fees</span><b>${money(s.fees)}</b></div><div><span>Total costs</span><b class="neg">${money(s.costs)}</b></div><div><span>Costs per trade</span><b>${money(s.costs/s.n)}</b></div><div><span>Costs as share of winning trades</span><b>${a.costsShare==null?'—':pct(a.costsShare)}</b></div></div><p class="small muted" style="margin:10px 0 0">Spread is already inside each trade's profit; MT5 does not report it separately.</p></section>
+  <section class="card s6"><div class="ch"><h2>Trading frequency</h2></div><div class="kvlist"><div><span>Days with trades</span><b>${a.frequency.activeDays}</b></div><div><span>Trades per active day</span><b>${a.frequency.perActiveDay.toFixed(1)}</b></div><div><span>Trades per week</span><b>${a.frequency.perWeek.toFixed(1)}</b></div><div><span>Busiest day</span><b>${a.frequency.busiest?esc(a.frequency.busiest.key)+' · '+a.frequency.busiest.n+(a.frequency.busiest.n===1?' trade':' trades'):'—'}</b></div></div>
+  <div class="hours" aria-label="Trades by hour of opening">${a.hours.map((n,i)=>`<span title="${pad(i)}:00 · ${n} trades"><i style="height:${n/maxH*100}%"></i></span>`).join('')}</div><div class="small muted" style="display:flex;justify-content:space-between"><span>00:00</span><span>Trades by opening hour (your time)</span><span>23:00</span></div></section>
+  <section class="card s6"><div class="ch"><h2>By weekday</h2><span class="sp"></span><span class="small muted">· trades</span></div>${signedBars(a.weekdays.filter(x=>x.n).map(x=>({l:x.key,v:x.net,n:x.n})))}</section>
+  </div>`;
+}
+
+function pgInsights(){
+  const h=topbar('Insights','What your past trades show, in plain words. Not predictions.');
+  if(!hasData())return h+emptyConnect();
+  const list=TFXA.insights(D.trades,D.flows,{riskPct:S.d.risk.riskPct,maxDD:S.d.risk.maxDD,tz:TZ,positions:D.positions,money:v=>money(v,1)});
+  const ic={warn:['alert','you'],good:['check','ok'],info:['bulb','wait']};
+  return h+`<div class="demo" style="background:var(--soft);color:var(--ink)"><span class="tag" style="background:var(--ink)">i</span><span>Based on ${D.trades.length} closed trade${D.trades.length===1?'':'s'} ${D.real?'from your MT5 account':'of <b>DEMO</b> data'}. Insights describe the past only and never predict the market. TEMPOFX never changes your rules by itself — test any change on demo first.</span></div>
+  <div class="grid">${list.map(x=>`<section class="card s6 insight ${x.level}"><div class="ch"><span class="${ic[x.level][1]}" style="display:inline-flex">${icon(ic[x.level][0])}</span><h3 style="font-size:16px">${esc(x.title)}</h3></div><p style="margin:0 0 8px">${esc(x.text)}</p><p class="small muted" style="margin:0"><b>What to review:</b> ${esc(x.review)}</p></section>`).join('')}</div>`;
+}
+
+function reportPeriods(type){
+  const ev=TFXA.events(D.trades,D.flows);if(!ev.length)return[];
+  const first=ev[0].t,out=[];let b=TFXA.periodBounds(type,new Date(),TZ);
+  for(let i=0;i<60&&+b.end>first;i++){out.push(b);b=TFXA.periodBounds(type,new Date(+b.start-1000),TZ)}
+  return out;
+}
+const perLabel=(type,b)=>{const s=new Date(b.start),e=new Date(+b.end-1);return type==='daily'?fd(s):type==='weekly'?`${s.getDate()} ${s.toLocaleString('en-GB',{month:'short'})} – ${fd(e)}`:s.toLocaleString('en-GB',{month:'long',year:'numeric'})};
+function reportView(r,type,label,src){
+  return `<section class="card s12 report"><div class="ch"><div><h2>${{daily:'Daily',weekly:'Weekly',monthly:'Monthly'}[type]} report · ${esc(label)}</h2><span class="small muted">${esc(r.account||(D.real?'Exness MT5':'Demo account'))} · times in ${esc(r.tz||TZ)}</span></div><span class="sp"></span>${src}<div class="tools noprint"><button class="btn sm" data-act="repcsv">${icon('copy')}Download CSV</button><button class="btn sm" data-act="print">${icon('reports')}Save as PDF</button></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${[['Starting balance',money(r.startBalance)],['Ending balance',money(r.endBalance)],['Net trading result',`<span class="${r.net>=0?'pos':'neg'}">${money(r.net,1)}</span>`],['Trades',r.trades],['Win rate',r.trades?pct(r.winRate):'—']].map(([a,b])=>`<div class="card kpi"><div><div class="kl">${a}</div><div class="kv">${b}</div></div></div>`).join('')}</div>
+  <div class="grid"><div class="s6"><div class="kvlist"><div><span>Winning trades</span><b>${r.wins}</b></div><div><span>Losing trades</span><b>${r.losses}</b></div><div><span>Commission</span><b>${money(r.commission)}</b></div><div><span>Swap</span><b>${money(r.swap)}</b></div><div><span>Other fees</span><b>${money(r.fees)}</b></div><div><span>Profit factor</span><b>${pf(r.profitFactor)}</b></div><div><span>Maximum drawdown</span><b>${pct(r.maxDrawdown,2)}</b></div></div></div>
+  <div class="s6"><div class="kvlist"><div><span>Best trade</span><b>${r.best?`<span class="pos">${esc(r.best.symbol)} ${esc(r.best.side)} ${money(r.best.net,1)}</span>`:'—'}</b></div><div><span>Worst trade</span><b>${r.worst?`<span class="neg">${esc(r.worst.symbol)} ${esc(r.worst.side)} ${money(r.worst.net,1)}</span>`:'—'}</b></div><div><span>Deposits (not profit)</span><b>${money(r.deposits)}</b></div><div><span>Withdrawals (not loss)</span><b>${money(r.withdrawals)}</b></div><div><span>Check</span><b class="small">${money(r.startBalance)} ${r.net>=0?'+':'−'} ${money(Math.abs(r.net))} + ${money(r.deposits)} − ${money(r.withdrawals)} = ${money(r.endBalance)}</b></div></div></div>
+  <div class="s12"><h3 style="margin:8px 0">Performance by instrument</h3>${r.pairs.length?`<div class="scroll"><table class="stack"><thead><tr><th>Instrument</th><th class="r">Trades</th><th class="r">Won</th><th class="r">Lost</th><th class="r">Win rate</th><th class="r">Profit factor</th><th class="r">Net</th></tr></thead><tbody>${r.pairs.map(p=>`<tr><td>${esc(p.symbol)}</td><td class="r">${p.n}</td><td class="r">${p.wins}</td><td class="r">${p.losses}</td><td class="r">${pct(p.winRate,0)}</td><td class="r">${pf(p.pf)}</td><td class="r ${p.net>=0?'pos':'neg'}"><b>${money(p.net,1)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted small">No trades closed in this period.</p>'}</div></div></section>`;
+}
+function pgReports(){
+  const h=topbar('Reports','Daily, weekly and monthly results. Download as CSV or save as PDF.');
+  if(!hasData())return h+emptyConnect();
+  const type=S.rep||'weekly',pers=reportPeriods(type),i=Math.min(S.repI||0,Math.max(0,pers.length-1)),b=pers[i];
+  const tabs=`<div class="filters noprint" style="margin:0">${['daily','weekly','monthly'].map(k=>`<button class="${type===k?'on':''}" data-act="rep" data-k="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
+  if(!b)return h+tabs+`<div class="card empty"><span class="ei">${icon('reports')}</span><h3>No trades yet</h3><p>Reports appear once your account has history.</p></div>`;
+  const r=TFXA.report(D.trades,D.flows,b.start,b.end);r.tz=TZ;r.account=D.real?`Exness MT5 ${ACC().account_type} #${ACC().login}`:'Demo account';S.curReport={r,type,label:perLabel(type,b)};
+  const R=S.d.reports||{};const sr=(S.serverReports||[]).slice(0,12);
+  return h+`<div class="ch noprint">${tabs}<span class="sp"></span>${srcChip()}</div>
+  <div class="grid">
+  <section class="card s4 noprint"><div class="ch"><h2>Choose a period</h2></div><div class="field"><label for="repSel">${type[0].toUpperCase()+type.slice(1)} periods</label><select id="repSel" data-r="1">${pers.map((x,j)=>`<option value="${j}"${j===i?' selected':''}>${esc(perLabel(type,x))}${j===0?' (so far)':''}</option>`).join('')}</select></div>
+  <div class="ch" style="margin-top:18px"><h2>Delivery</h2></div><p class="small muted" style="margin-top:0">TEMPOFX prepares each finished report automatically. Choose which ones alert you.</p>
+  ${[['daily','Daily report'],['weekly','Weekly report'],['monthly','Monthly report']].map(([k,l])=>`<div class="tog"><span>${l}</span><input type="checkbox" class="sw" data-bind="reports.${k}"${R[k]===true||(R[k]==null&&k!=='daily')?' checked':''} aria-label="Alert me: ${l}"></div>`).join('')}
+  <p class="small muted">Times use your phone's time zone: <b>${esc(TZ)}</b>. Email and phone alerts are set in <a href="#profile">Profile &amp; preferences</a>.</p>
+  ${D.real&&sr.length?`<div class="ch" style="margin-top:18px"><h2>Delivered reports</h2></div><ul class="list small">${sr.map(x=>`<li><span class="ok">${icon('reports')}</span><span style="flex:1">${esc({daily:'Daily',weekly:'Weekly',monthly:'Monthly'}[x.period_type])} · ${fd(new Date(x.period_start))} · net ${money(+x.net,1)}</span><a href="/api/reports/${esc(x.id)}/csv" download>CSV</a></li>`).join('')}</ul>`:''}</section>
+  <div class="s8">${reportView(r,type,perLabel(type,b)+(i===0?' (so far)':''),srcChip())}</div></div>
+  ${D.real?'<p class="small muted noprint">Balances are rebuilt from MT5 history. Delivered reports use every MT5 deal and are exact to the cent.</p>':''}`;
+}
+
+/* ---------- notification centre ---------- */
+const SEV={critical:['alert','you'],warn:['alert','wait'],good:['check','ok'],info:['bell','muted']};
+function notifItem(n){const s=SEV[n.severity]||SEV.info;return `<li class="nitem${n.read_at?'':' unread'}" data-act="nread" data-id="${esc(n.id)}"><span class="${s[1]}">${icon(s[0])}</span><span style="flex:1;min-width:0"><b>${esc(n.title)}</b><br><span class="small muted">${esc(n.body||'')}</span><br><span class="small muted">${fdt(new Date(n.created_at))} · ${ago((Date.now()-new Date(n.created_at))/1000)}</span></span>${n.read_at?'':'<span class="dot on" style="margin-top:6px" title="Unread"></span>'}</li>`}
+async function loadNotifs(more){try{const last=more&&S.notifs.length?S.notifs[S.notifs.length-1].id:null;const r=await api('GET','/api/notifications'+(last?'?before='+encodeURIComponent(last):''));S.notifs=more?[...S.notifs,...r.items]:r.items;S.notifMore=r.items.length===50;S.unread=r.unread;paintBadge()}catch(e){}}
+function paintBadge(){document.querySelectorAll('.pip').forEach(p=>{p.textContent=S.unread>99?'99+':S.unread||'';p.hidden=!S.unread})}
+async function pollUnread(){try{const r=await api('GET','/api/notifications/unread');const was=S.lastNotif;S.unread=r.unread;S.lastNotif=r.last;paintBadge();if(was!==undefined&&r.last&&r.last!==was){await loadNotifs();const n=S.notifs[0];if(n&&!n.read_at)toast(n.title);if(route()==='notifications'&&!typing())render()}}catch(e){if(e.status===401)showAuth('login')}}
+function pgNotifications(){
+  const h=topbar('Notifications','Alerts about your trades, risk limits, MT5 connection and reports.');
+  const list=S.notifFilter==='unread'?(S.notifs||[]).filter(n=>!n.read_at):(S.notifs||[]);
+  return h+`<section class="card"><div class="ch"><div class="filters" style="margin:0">${[['all','All'],['unread','Unread ('+(S.unread||0)+')']].map(([k,l])=>`<button class="${(S.notifFilter||'all')===k?'on':''}" data-act="nfilter" data-k="${k}">${l}</button>`).join('')}</div><span class="sp"></span><button class="btn sm" data-act="nreadall"${S.unread?'':' disabled'}>${icon('check')}Mark all as read</button><a class="btn sm" href="#profile">Preferences</a></div>
+  ${S.notifs==null?'<p class="muted">Loading…</p>':list.length?`<ul class="list nlist">${list.map(notifItem).join('')}</ul>${S.notifMore&&S.notifFilter!=='unread'?'<p style="text-align:center"><button class="btn" data-act="nmore">Show older</button></p>':''}`:`<div class="empty"><span class="ei">${icon('bell')}</span><p>${S.notifFilter==='unread'?'All caught up.':'No notifications yet. Alerts appear here when trades open or close, limits are reached or MT5 disconnects.'}</p></div>`}</section>`;
+}
+function b64u(s){const p='='.repeat((4-s.length%4)%4),b=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,c=>c.charCodeAt(0))}
+async function pushOn(){
+  if(!S.caps.push)return toast('Phone notifications are not switched on for TEMPOFX yet.');
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return toast('This browser cannot show notifications. On Android, use Chrome or the installed app.');
+  const perm=await Notification.requestPermission();if(perm!=='granted')return toast('Notifications are blocked. Allow them for this site in your browser settings.');
+  try{const reg=await navigator.serviceWorker.ready;let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64u(S.caps.vapid)});
+    await api('POST','/api/push/subscribe',sub.toJSON());S.d.notifPush=true;save('Turned on phone notifications');render();toast('Phone notifications are on')}catch(e){toast(e.message||'Could not turn on notifications')}
+}
+async function pushOff(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await api('POST','/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}S.d.notifPush=false;save('Turned off phone notifications');render();toast('Phone notifications are off')}
+function notifPrefs(){
+  const n=S.d.notif,c=S.caps||{},pushSupported=('serviceWorker' in navigator)&&('PushManager' in window);
+  const groups=[['Trades',[['open','New trade opened'],['close','Trade closed'],['sl','Stop loss reached'],['tp','Take profit reached'],['nosl','Open position without a stop loss']]],['Risk limits',[['dailyLoss','Daily loss limit reached'],['dd','Drawdown limit reached']]],['MT5 connection',[['mt5','MT5 disconnected'],['delay','Sync delayed'],['restored','Sync restored']]],['Reports',[['report','Report ready']]],['Subscription',[['subscription','Payment, renewal and expiry (when subscriptions launch)']]]];
+  return `<section class="card s6"><div class="ch"><h2>Notifications</h2></div>
+  <div class="tog"><span><b>In the app</b><br><span class="small muted">Always on · the bell shows unread alerts</span></span><input type="checkbox" class="sw" checked disabled aria-label="In-app notifications"></div>
+  <div class="tog"><span><b>Phone notifications</b><br><span class="small muted">${!c.push?'Not switched on for TEMPOFX yet':!pushSupported?'This browser cannot show them; use Chrome or the installed app':S.d.notifPush?'On for this account':'Alerts on your phone, even when TEMPOFX is closed'}</span></span>${c.push&&pushSupported?(S.d.notifPush?'<button class="btn sm" data-act="pushoff">Turn off</button>':'<button class="btn sm pri" data-act="pushon">Turn on</button>'):'<span class="chip mut">Unavailable</span>'}</div>
+  <div class="tog"><span><b>Email</b><br><span class="small muted">${c.email?'Sent to '+esc(S.user.email):'Needs the email service to be set up by the founder'}</span></span><input type="checkbox" class="sw" data-bind="notifEmail"${S.d.notifEmail?' checked':''}${c.email?'':' disabled'} aria-label="Email notifications"></div>
+  <div style="margin:10px 0 4px"><button class="btn sm" data-act="ntest">${icon('bell')}Send a test notification</button></div>
+  ${groups.map(([g,items])=>`<h3 style="margin:16px 0 0;font-size:14px" class="muted">${g}</h3>${items.map(([k,l])=>`<div class="tog"><span>${l}</span><input type="checkbox" class="sw" data-bind="notif.${k}"${n[k]!==false?' checked':''} aria-label="${esc(l)}"></div>`).join('')}`).join('')}
+  ${(S.deliveries||[]).length?`<h3 style="margin:16px 0 6px;font-size:14px" class="muted">Recent email and phone deliveries</h3><ul class="list small">${S.deliveries.slice(0,8).map(d=>`<li><span class="${d.status==='sent'?'ok':d.status==='failed'?'you':'wait'}">${icon(d.status==='sent'?'check':d.status==='failed'?'alert':'clock')}</span><span>${esc(d.channel)} · ${esc(d.title)} · ${esc(d.status)}${d.status!=='sent'&&d.last_error?' — '+esc(d.last_error)+(d.status==='pending'?' (retrying)':''):''}</span></li>`).join('')}</ul>`:''}
+  </section>`;
+}
+const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -386,7 +481,7 @@ function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const 
   s.onpointermove=e=>{const b=s.getBoundingClientRect(),mx=e.clientX-b.left;let best=P[0];for(const p of P)if(Math.abs(X(+p.t)-mx)<Math.abs(X(+best.t)-mx))best=p;const d=$('#gdot'),tip=$('#gtip');d.setAttribute('cx',X(+best.t));d.setAttribute('cy',Y(best.v));d.style.display='';tip.style.display='block';tip.style.left=Math.min(Math.max(X(+best.t),70),W-70)+'px';tip.style.top=Y(best.v)+'px';tip.textContent=fdt(new Date(best.t))+' · '+money(best.v)+(best.k==='flow'?(best.a>0?' · deposit':' · withdrawal'):best.k==='now'?' · now (equity)':'')};
   s.onpointerleave=()=>{$('#gdot').style.display='none';$('#gtip').style.display='none'};
 }
-const ro=new ResizeObserver(()=>drawChart());
+const ro=new ResizeObserver(()=>{drawChart();for(const k in CHARTS)CHARTS[k]()});
 
 /* ---------- render & events ---------- */
 function render(){
@@ -397,15 +492,22 @@ function render(){
   $('#main').innerHTML=RENDER[cur]();
   document.title=(cur==='dashboard'?'TEMPOFX':PAGES.find(p=>p[0]===cur)[1]+' · TEMPOFX');
   ro.disconnect();const s=$('#gchart');if(s){ro.observe(s);drawChart()}
+  for(const k in CHARTS){const el=document.getElementById(k);if(el){ro.observe(el);CHARTS[k]()}else delete CHARTS[k]}
   if(cur==='risk')calc();
   afterRender(cur);
 }
 function openSheet(html){$('#sheet').innerHTML=html;$('#veil').classList.add('open');const f=$('#sheet button, #sheet a');if(f)f.focus()}
 function closeSheet(){$('#veil').classList.remove('open')}
 function setPath(path,val){const k=path.split('.');let o=S.d;while(k.length>1)o=o[k.shift()];o[k[0]]=val}
+function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Downloaded '+name)}
 function csvOf(rows){return rows.map(r=>r.map(v=>{v=String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\n')}
 async function copyText(t,label){try{await navigator.clipboard.writeText(t);toast(label||'Copied')}catch(e){openSheet(`<div class="ch"><h2>Copy this text</h2><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div><textarea readonly style="width:100%;height:50vh;font:13px/1.4 ui-monospace,monospace;border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--bg)">${esc(t)}</textarea>`);const ta=$('#sheet textarea');ta.focus();ta.select()}}
+async function loadDeliveries(){try{S.deliveries=(await api('GET','/api/notifications/deliveries')).items;if(route()==='profile'&&!typing())render()}catch(e){}}
 function afterRender(cur){
+  paintBadge();
+  if(cur==='notifications'&&S.notifs==null&&!S.loading.n){S.loading.n=1;loadNotifs().then(()=>{if(route()==='notifications')render()}).finally(()=>{S.loading.n=0})}
+  if(cur==='profile'&&S.deliveries==null&&!S.loading.dl){S.loading.dl=1;S.deliveries=[];loadDeliveries().finally(()=>{S.loading.dl=0})}
+  if(cur==='reports'&&D.real&&S.serverReports==null&&!S.loading.sr){S.loading.sr=1;S.serverReports=[];api('GET','/api/reports').then(r=>{S.serverReports=r.items;if(route()==='reports'&&!typing())render()}).catch(()=>{}).finally(()=>{S.loading.sr=0})}
   if(cur==='referrals'&&!S.refs&&!S.loading.refs){S.loading.refs=1;api('GET','/api/referrals').then(r=>{S.refs=r;if(route()==='referrals')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.refs=0})}
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
@@ -414,14 +516,26 @@ const ACT={
   themesw(b){S.d.theme=b.checked?'dark':'light';save('Switched to '+S.d.theme+' mode');render()},
   demo(){S.d.demo=!S.d.demo;save(S.d.demo?'Turned demo data on':'Turned demo data off');render()},
   period(b){S.d.period=b.dataset.p;save();render()},
-  rep(b){S.rep=b.dataset.k;render()},
+  rep(b){S.rep=b.dataset.k;S.repI=0;render()},
+  ap(b){S.ap=b.dataset.p;render()},
+  print(){window.print()},
+  repcsv(){const c=S.curReport;if(!c)return;const name=`TEMPOFX_${c.type}_report_${c.label.replace(/[^A-Za-z0-9]+/g,'_')}.csv`;download(name,TFXA.reportCsv(c.r,c.r.account))},
+  async nread(b){const n=(S.notifs||[]).find(x=>x.id===b.dataset.id);if(n&&!n.read_at){n.read_at=new Date().toISOString();S.unread=Math.max(0,(S.unread||0)-1);paintBadge();api('POST','/api/notifications/'+encodeURIComponent(n.id)+'/read',{}).catch(()=>{})}
+    const d=n&&n.data;closeSheet();if(n&&n.kind==='report'){S.rep=d&&d.type||'weekly';S.repI=1;location.hash='reports'}else if(n&&['open','close','sl','tp','nosl'].includes(n.kind)){location.hash=n.kind==='open'||n.kind==='nosl'?'live-trading':'history'}else if(n&&['mt5','delay','restored'].includes(n.kind))location.hash='accounts';else if(route()==='notifications')render()},
+  async nreadall(){try{await api('POST','/api/notifications/read-all',{});(S.notifs||[]).forEach(n=>{if(!n.read_at)n.read_at=new Date().toISOString()});S.unread=0;paintBadge();closeSheet();render();toast('All marked as read')}catch(e){toast(e.message)}},
+  nfilter(b){S.notifFilter=b.dataset.k;render()},
+  async nmore(){await loadNotifs(true);render()},
+  async ntest(){try{await api('POST','/api/notifications/test',{});await loadNotifs();toast('Test sent — check the bell'+(S.d.notifPush?', your phone':'')+(S.d.notifEmail&&S.caps.email?' and your email':''));setTimeout(loadDeliveries,8000)}catch(e){toast(e.message)}},
+  pushon(){pushOn()},pushoff(){pushOff()},
   more(){S.hist.n+=25;render()},
   menu(){openSheet(`<div class="ch"><a class="logo" href="#dashboard" data-act="close">${logoHTML(28)}</a><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div><nav class="nav">${navHTML(route())}</nav>${S.install?`<button class="btn pri" style="width:100%;margin-top:12px" data-act="install">Install TEMPOFX app</button>`:''}<div class="tools" style="margin-top:12px;justify-content:space-between"><div class="sync">${$('#sync').innerHTML}</div><button class="btn sm" data-act="logout">Sign out</button></div>`)},
   close(){closeSheet()},
-  bell(){const a=ACC();openSheet(`<div class="ch"><h2>Notifications</h2><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div><ul class="list"><li><span class="wait">${icon('alert')}</span><span><b>${a?'MT5 #'+esc(a.login):'MT5 not connected'}</b><br><span class="small muted">${esc(health().t)}</span></span></li><li><span class="ok">${icon('check')}</span><span><b>Phase 2: MT5 bridge</b><br><span class="small muted">Real balance, equity, positions and closed trades sync from MT5. Live trading stays locked.</span></span></li><li><span class="muted">${icon('bot')}</span><span><b>Bot offline</b><br><span class="small muted">Trade alerts start once the engine runs in demo mode (Phase 4).</span></span></li></ul><p class="small muted">Choose which alerts you want in <a href="#profile" data-act="close">Profile & preferences</a>.</p>`)},
+  async bell(){openSheet(`<div class="ch"><h2>Notifications</h2><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div><p class="muted">Loading…</p>`);await loadNotifs();const top=(S.notifs||[]).slice(0,8);
+    if(!$('#veil').classList.contains('open'))return;
+    $('#sheet').innerHTML=`<div class="ch"><h2>Notifications</h2><span class="sp"></span>${S.unread?'<button class="btn sm" data-act="nreadall">Mark all read</button>':''}<button class="btn sm" data-act="close">Close</button></div>${top.length?`<ul class="list nlist">${top.map(notifItem).join('')}</ul>`:`<div class="empty"><span class="ei">${icon('bell')}</span><p>No notifications yet.</p></div>`}<div class="tools" style="margin-top:12px"><a class="btn" href="#notifications" data-act="close">See all notifications</a><a class="btn" href="#profile" data-act="close">Preferences</a></div>`},
   trade(b){const t=D.trades.find(x=>x.id===b.dataset.id);if(!t)return;const why=t.side==='BUY'?'H1 bullish above MA 50 · M15 pullback with RSI turning up · M5 closed above the swing high':'H1 bearish below MA 50 · M15 pullback with RSI turning down · M5 closed below the swing low';
     openSheet(`<div class="ch"><h2>Trade ${esc(t.id)}</h2><span class="side-b ${t.side}">${t.side}</span><span class="res ${t.res}">${t.res}</span><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div>${t.real?'<span class="chip">Real · from MT5 history</span>':'<span class="chip amb">Demo trade</span>'}<div class="kvlist small" style="margin-top:10px">${[['Trade ID',t.id],['Trading account',t.acct],['Currency pair',t.sym],['Lot size',t.lot.toFixed(2)],['Entry price',fp(t.entry)],['Exit price',fp(t.exit)],['Stop loss',t.real?fp(t.sl):fp(t.sl)+' ('+t.slp+' pips)'],['Take profit',fp(t.tp)],['Opened',fdt(t.open)],['Closed',fdt(t.close)],...(t.real?[['Result in R',t.slp?(t.pips/t.slp).toFixed(2)+' R':'— (no stop loss)']]:[['Result in pips',(t.pips>0?'+':'')+t.pips.toFixed(1)]]),['Gross P/L',money(t.gross,1)],['Commission',money(t.comm)],['Swap',money(t.swap)],['Other fees',money(t.fees)],['Net P/L',money(t.net,1)],['Strategy',t.strat]].map(([a,v])=>`<div><span>${a}</span><b>${esc(v)}</b></div>`).join('')}</div>${t.real?`<div class="rule"><b>How it closed</b><p>${t.res==='TP'?'Take profit was hit.':t.res==='SL'?'Stop loss was hit.':t.res==='Stop out'?'Closed by the broker (stop out).':t.res==='EA'?'Closed by an Expert Advisor.':'Closed manually.'} Opened by: ${esc(t.strat)}.</p></div>`:`<div class="rule"><b>Why it was taken</b><p>${why}</p></div>`}`)},
-  csv(b){if(b.dataset.what==='history'){const T=histFiltered();copyText(csvOf([['Trade ID','Account','Pair','Type','Entry','Exit','Lot','Stop loss','Take profit','Opened','Closed','Gross','Commission','Swap','Fees','Net','Strategy','Result'],...T.map(t=>[t.id,t.acct,t.sym,t.side,t.entry,t.exit,t.lot,t.sl,t.tp,fdt(t.open),fdt(t.close),t.gross,t.comm,t.swap,t.fees,t.net,t.strat,t.res])]),T.length+' trades copied as CSV')}else{const G=groups(S.rep);copyText(csvOf([['Period','Trades','Won','Lost','Win rate %','Gross','Fees & swap','Net'],...G.map(r=>[r.l,r.n,r.w,r.lo,r.wr.toFixed(1),r.gross.toFixed(2),r.fees.toFixed(2),r.net.toFixed(2)])]),'Report copied as CSV')}},
+  csv(b){if(b.dataset.what==='history'){const T=histFiltered();copyText(csvOf([['Trade ID','Account','Pair','Type','Entry','Exit','Lot','Stop loss','Take profit','Opened','Closed','Gross','Commission','Swap','Fees','Net','Strategy','Result'],...T.map(t=>[t.id,t.acct,t.sym,t.side,t.entry,t.exit,t.lot,t.sl,t.tp,fdt(t.open),fdt(t.close),t.gross,t.comm,t.swap,t.fees,t.net,t.strat,t.res])]),T.length+' trades copied as CSV')}},
   copy(b){copyText(b.dataset.v,b.dataset.l||'Copied')},
   share(b){navigator.share({title:'TEMPOFX',text:'Join me on TEMPOFX — an intelligent, rules-based trading system.',url:b.dataset.v}).catch(()=>{})},
   disconnect(){openSheet(`<h2>Disconnect this account?</h2><p class="muted">The bridge key stops working and TEMPOFX deletes this account's synced figures and history. Your money and trades on Exness are not affected.</p><div class="tools"><button class="btn dan" data-act="disc2">Disconnect</button><button class="btn" data-act="close">Cancel</button></div>`)},
@@ -448,6 +562,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.bind){let v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;if(t.type==='number'){if(isNaN(v))return;const mn=parseFloat(t.min),mx=parseFloat(t.max);if(!isNaN(mn)&&v<mn)v=mn;if(!isNaN(mx)&&v>mx)v=mx;t.value=v}
     setPath(t.dataset.bind,v);const lab=t.labels&&t.labels[0]?t.labels[0].textContent:(t.getAttribute('aria-label')||t.dataset.bind);save('Changed '+lab.replace(/\s*\(.*\)$/,'')+' to '+(t.type==='checkbox'?(v?'on':'off'):v));toast('Saved');if(t.dataset.bind==='demo')render();return}
   if(t.dataset.h){S.hist[t.dataset.h]=t.value;S.hist.n=25;render();return}
+  if(t.dataset.r){S.repI=+t.value||0;render();return}
   if(t.id==='photo'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=async()=>{const c=document.createElement('canvas'),z=160,sc=Math.max(z/im.width,z/im.height);c.width=c.height=z;const x=c.getContext('2d');x.drawImage(im,(z-im.width*sc)/2,(z-im.height*sc)/2,im.width*sc,im.height*sc);try{const r=await api('PUT','/api/profile',{photo:c.toDataURL('image/jpeg',0.82)});S.user=r.user;render();toast('Photo updated');loadActivity()}catch(err){toast(err.message)}};im.onerror=()=>toast('That file is not an image');im.src=fr.result};fr.readAsDataURL(t.files[0])}
   if(route()==='risk'&&t.closest('#calc'))calc();
 });
@@ -499,7 +614,7 @@ function buildReal(r){
   const flows=(r.flows||[]).map(f=>({...f,t:new Date(f.t)}));
   const events=[...flows.map(f=>({t:f.t,d:f.amt,kind:'flow'})),...trades.map(t=>({t:t.close,d:t.net,kind:'trade'}))].sort((a,b)=>a.t-b.t);
   const positions=(r.positions||[]).map(p=>({...p,open:new Date(p.opened_at)}));
-  return {real:true,snap,trades,flows,events,positions,fl:sum(positions,p=>(+p.profit||0)+(+p.swap||0)),pos:null};
+  return {real:true,snap,trades,flows,events,positions,fl:sum(positions,p=>(+p.profit||0)+(+p.swap||0)),pos:null,equity:r.equity||[]};
 }
 const typing=()=>{const e=document.activeElement;return !!(e&&e.closest&&e.closest('#main')&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName))};
 async function loadReal(force){
@@ -513,10 +628,12 @@ async function loadReal(force){
   }catch(e){if(e.status===401)showAuth('login')}
   finally{S.loading.real=0}
 }
-setInterval(()=>{if(S.user&&ACC()&&document.visibilityState==='visible')loadReal()},30000);
+setInterval(()=>{if(S.user&&document.visibilityState==='visible'){if(ACC())loadReal();pollUnread()}},30000);
 document.addEventListener('visibilitychange',()=>{if(S.user&&ACC()&&document.visibilityState==='visible')loadReal()});
 function enter(me){
-  S.user=me.user;S.owner=['founder','admin'].includes(me.user.role);S.d=merge(DEF,me.settings||{});S.accounts=me.accounts||[];
+  S.user=me.user;S.owner=['founder','admin'].includes(me.user.role);S.d=merge(DEF,me.settings||{});S.accounts=me.accounts||[];S.caps=me.caps||{};S.notifs=null;S.deliveries=null;S.serverReports=null;S.unread=0;S.lastNotif=undefined;
+  if(S.d.tz!==TZ){S.d.tz=TZ;save()}
+  pollUnread();
   try{localStorage.setItem('tempofx-theme',S.d.theme||'')}catch(e){}
   $('#auth').hidden=true;$('#auth').innerHTML='';$('.app').hidden=false;$('#tabbar').hidden=false;
   setSync('Synced to your account',1);D=DEMO;CUR='$';render();loadActivity();if(ACC())loadReal(true);

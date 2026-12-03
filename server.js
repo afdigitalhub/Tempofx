@@ -9,6 +9,9 @@ const path = require('path');
 const crypto = require('crypto');
 const db = require('./src/db');
 const bridge = require('./src/bridge');
+const A = require('./public/analytics.js');
+const notifier = require('./src/notify');
+const jobs = require('./src/jobs');
 
 const PORT = Number(process.env.PORT) || 3000;
 const FOUNDER_EMAIL = (process.env.FOUNDER_EMAIL || '').trim().toLowerCase();
@@ -147,6 +150,7 @@ const logActivity = (userId, action, ip) =>
   db.q('INSERT INTO activity_log (user_id, action, ip) VALUES ($1, $2, $3)', [userId, String(action).slice(0, 160), ip || null]).catch(() => {});
 
 /* ---------- settings validation ---------- */
+const NOTIF_KINDS = ['open', 'close', 'sl', 'tp', 'nosl', 'dailyLoss', 'dd', 'mt5', 'delay', 'restored', 'report', 'subscription', 'botStart', 'botStop'];
 function cleanSettings(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw bad('Invalid settings.');
   const num = (v, min, max, def) => (typeof v === 'number' && isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
@@ -154,12 +158,17 @@ function cleanSettings(d) {
   const time = (v, def) => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) ? v : def);
   const s = d.strategy || {}, r = d.risk || {}, n = d.notif || {};
   const notif = {};
-  for (const k of ['botStart', 'botStop', 'open', 'close', 'sl', 'tp', 'daily', 'risk', 'mt5', 'sync']) notif[k] = bool(n[k], true);
+  for (const k of NOTIF_KINDS) notif[k] = bool(n[k], true);
+  const rp = d.reports || {};
   return {
     theme: d.theme === 'dark' || d.theme === 'light' ? d.theme : null,
     demo: bool(d.demo, true),
     period: ['today', 'week', 'month', '3m', 'year', 'all'].includes(d.period) ? d.period : 'week',
     notif,
+    notifEmail: bool(d.notifEmail, false),
+    notifPush: bool(d.notifPush, false),
+    reports: { daily: bool(rp.daily, false), weekly: bool(rp.weekly, true), monthly: bool(rp.monthly, true) },
+    tz: typeof d.tz === 'string' && d.tz.length <= 64 && A.validTz(d.tz) ? d.tz : 'Africa/Accra',
     strategy: {
       symbol: 'EURUSD', ma: num(s.ma, 5, 400, 50), rsi: num(s.rsi, 2, 50, 14), atr: num(s.atr, 2, 50, 14),
       atrMult: num(s.atrMult, 0.5, 5, 1.5), rr: num(s.rr, 1, 5, 2), rsiLow: num(s.rsiLow, 10, 50, 40), rsiHigh: num(s.rsiHigh, 50, 90, 60), closedOnly: true,
@@ -280,7 +289,8 @@ route('GET', /^\/api\/me$/, async (req, res) => {
     db.q('SELECT data FROM user_settings WHERE user_id = $1', [u.id]),
     db.q(`${ACCOUNT_FIELDS} WHERE a.user_id = $1 ORDER BY a.created_at DESC`, [u.id]),
   ]);
-  json(res, 200, { user: publicUser(u), settings: s.rows[0] ? s.rows[0].data : {}, accounts: a.rows });
+  json(res, 200, { user: publicUser(u), settings: s.rows[0] ? s.rows[0].data : {}, accounts: a.rows,
+    caps: { email: notifier.EMAIL_ON, push: notifier.PUSH_ON, vapid: notifier.VAPID_PUBLIC_KEY } });
 });
 
 route('PUT', /^\/api\/settings$/, async (req, res) => {
@@ -372,17 +382,26 @@ route('GET', /^\/api\/referrals$/, async (req, res) => {
 });
 
 route('GET', /^\/api\/admin\/overview$/, async (req, res) => {
-  await requireAdmin(req);
+  const admin = await requireAdmin(req);
   const [c, list, acts, errs] = await Promise.all([
     db.q(`SELECT (SELECT count(*)::int FROM users) AS users,
                  (SELECT count(*)::int FROM users WHERE last_seen_at > now() - interval '7 days') AS active7d,
                  (SELECT count(*)::int FROM trading_accounts) AS accounts,
                  (SELECT count(*)::int FROM trading_accounts WHERE last_sync_at > now() - interval '10 minutes') AS syncing`),
     db.q('SELECT id, email, display_name, role, status, created_at, last_seen_at FROM users ORDER BY created_at DESC LIMIT 50'),
-    db.q(`SELECT a.action, a.created_at, u.email FROM activity_log a LEFT JOIN users u ON u.id = a.user_id ORDER BY a.created_at DESC LIMIT 25`),
+    db.q(`SELECT a.action, a.created_at, u.email FROM activity_log a LEFT JOIN users u ON u.id = a.user_id
+          WHERE a.action ~* '^(Created TEMPOFX account|Signed in|Changed password|Suspended|Reactivated)' OR a.user_id = $1
+          ORDER BY a.created_at DESC LIMIT 25`, [admin.id]),
     db.q('SELECT path, message, created_at FROM error_log ORDER BY created_at DESC LIMIT 20'),
   ]);
-  json(res, 200, { ...c.rows[0], db: true, list: list.rows, activity: acts.rows, errors: errs.rows });
+  const [del, jr] = await Promise.all([
+    db.q(`SELECT channel, status, count(*)::int AS n FROM deliveries WHERE created_at > now() - interval '7 days' GROUP BY channel, status`),
+    db.q('SELECT name, last_run_at, last_ok_at, last_error FROM job_runs ORDER BY name'),
+  ]);
+  // Founder sees platform health only: no member's trades, alerts, reports or account numbers.
+  const mask = (s) => String(s || '').replace(/#\d{3,}/g, '#•••');
+  json(res, 200, { ...c.rows[0], db: true, list: list.rows, activity: acts.rows.map((a) => ({ ...a, action: mask(a.action) })), errors: errs.rows,
+    deliveries: del.rows, jobs: jr.rows, caps: { email: notifier.EMAIL_ON, push: notifier.PUSH_ON } });
 });
 
 route('POST', /^\/api\/admin\/users\/([0-9a-f-]{36})\/status$/, async (req, res, m) => {
@@ -453,7 +472,7 @@ route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
   if ((p.trade_mode === 'real') !== (acc.account_type === 'Real')) await reject(`This key is for a ${acc.account_type} account, but MT5 reports a ${p.trade_mode === 'real' ? 'Real' : 'Demo'} account.`);
 
   const wasSilent = !acc.last_sync_at || Date.now() - new Date(acc.last_sync_at).getTime() > 10 * 60 * 1000;
-  let cursor = Number(acc.deals_cursor) || 0;
+  let cursor = Number(acc.deals_cursor) || 0, prevTickets = [], newDeals = [];
   await db.tx(async (c) => {
     await c.query(`INSERT INTO account_snapshots (account_id, balance, equity, margin, margin_free, margin_level, currency, leverage, company, trade_mode, updated_at)
       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10, now())
@@ -461,6 +480,7 @@ route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
         margin_free = EXCLUDED.margin_free, margin_level = EXCLUDED.margin_level, currency = EXCLUDED.currency, leverage = EXCLUDED.leverage,
         company = EXCLUDED.company, trade_mode = EXCLUDED.trade_mode, updated_at = now()`,
       [acc.id, p.balance, p.equity, p.margin, p.margin_free, p.margin_level, p.currency, p.leverage, p.company, p.trade_mode]);
+    prevTickets = (await c.query('SELECT ticket FROM account_positions WHERE account_id = $1', [acc.id])).rows.map((x) => String(x.ticket));
     await c.query('DELETE FROM account_positions WHERE account_id = $1', [acc.id]);
     if (p.positions.length) {
       const P = p.positions, col = (k) => P.map((x) => x[k]);
@@ -473,21 +493,76 @@ route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
       const L = p.deals, col = (k) => L.map((x) => x[k]);
       await c.query(`INSERT INTO account_deals (account_id, ticket, position_id, order_id, deal_time, deal_type, entry, reason, symbol, volume, price, sl, tp, commission, swap, fee, profit, magic, comment)
         SELECT $1::uuid, * FROM unnest($2::bigint[], $3::bigint[], $4::bigint[], $5::timestamptz[], $6::int[], $7::int[], $8::int[], $9::text[], $10::numeric[], $11::numeric[], $12::numeric[], $13::numeric[], $14::numeric[], $15::numeric[], $16::numeric[], $17::numeric[], $18::bigint[], $19::text[])
-        ON CONFLICT (account_id, ticket) DO NOTHING`,
-        [acc.id, col('ticket'), col('position_id'), col('order_id'), col('deal_time'), col('deal_type'), col('entry'), col('reason'), col('symbol'), col('volume'), col('price'), col('sl'), col('tp'), col('commission'), col('swap'), col('fee'), col('profit'), col('magic'), col('comment')]);
+        ON CONFLICT (account_id, ticket) DO NOTHING RETURNING ticket, position_id, entry, deal_type, deal_time`,
+        [acc.id, col('ticket'), col('position_id'), col('order_id'), col('deal_time'), col('deal_type'), col('entry'), col('reason'), col('symbol'), col('volume'), col('price'), col('sl'), col('tp'), col('commission'), col('swap'), col('fee'), col('profit'), col('magic'), col('comment')]).then((r) => { newDeals = r.rows; });
       cursor = Math.max(cursor, p.lastDealTime);
     }
     await c.query(`UPDATE trading_accounts SET status = 'connected', ownership_verified = true, last_sync_at = now(), last_error = NULL, last_error_at = NULL,
         bridge_version = $2, currency = $3, deals_cursor = GREATEST(deals_cursor, $4), sync_count = sync_count + 1 WHERE id = $1`,
       [acc.id, p.version || null, p.currency, cursor]);
     await c.query('UPDATE bridge_tokens SET last_used_at = now() WHERE id = $1', [acc.token_id]);
+    await c.query(`INSERT INTO equity_points (account_id, ts, balance, equity) SELECT $1, now(), $2, $3
+      WHERE NOT EXISTS (SELECT 1 FROM equity_points WHERE account_id = $1 AND ts > now() - interval '10 minutes')`, [acc.id, p.balance, p.equity]);
   });
   if (wasSilent) {
     syncEvent(acc.id, acc.last_sync_at ? 'reconnected' : 'connected', `MT5 #${p.login} on ${p.server} synced (${p.positions.length} open, ${p.deals.length} new deals).`);
     if (!acc.last_sync_at) logActivity(acc.user_id, `Exness MT5 account #${acc.login} connected and verified`, clientIp(req));
   }
   json(res, 200, { ok: true, cursor, received: { positions: p.positions.length, deals: p.deals.length } });
+  afterSync(acc, p, prevTickets, newDeals, wasSilent).catch((e) => {
+    console.error('After-sync alerts failed:', e.message);
+    db.q('INSERT INTO error_log (path, message) VALUES ($1, $2)', ['after-sync', String(e.message).slice(0, 300)]).catch(() => {});
+  });
 });
+
+// Turns a sync into alerts. Each alert has a unique key, so repeated syncs of the same event never alert twice.
+async function afterSync(acc, p, prevTickets, newDeals, wasSilent) {
+  const settings = await notifier.settingsFor(acc.user_id), tz = jobs.tzOf(settings), R = settings.risk || {}, cur = p.currency;
+  const first = Number(acc.sync_count) === 0, base = { userId: acc.user_id, accountId: acc.id, settings };
+  const m = (v, sign) => jobs.money(v, cur, sign), price = (v) => (v ? (+v).toFixed(+v < 20 ? 5 : +v < 1000 ? 3 : 2) : 'not set');
+  if (!first && wasSilent && ['offline', 'delayed'].includes(acc.sync_state)) {
+    await notifier.notify({ ...base, kind: 'restored', key: `restored:${acc.id}:${new Date().toISOString().slice(0, 16)}`, severity: 'good', title: 'MT5 sync restored', body: `MT5 #${acc.login} is sending updates again. Figures are live.` });
+  }
+  await db.q(`UPDATE trading_accounts SET sync_state = 'live' WHERE id = $1`, [acc.id]);
+  const prev = new Set(prevTickets);
+  for (const x of p.positions) {
+    if (!first && !prev.has(x.ticket)) await notifier.notify({ ...base, kind: 'open', key: `open:${acc.id}:${x.ticket}`, title: `Trade opened: ${x.side} ${x.volume.toFixed(2)} ${x.symbol}`, body: `Entry ${price(x.price_open)} · stop loss ${price(x.sl)} · take profit ${price(x.tp)}.` });
+    if (!x.sl) await notifier.notify({ ...base, kind: 'nosl', key: `nosl:${acc.id}:${x.ticket}`, severity: 'warn', title: `No stop loss on ${x.side} ${x.symbol}`, body: `Position ${x.ticket} (${x.volume.toFixed(2)} lot) is open without a stop loss. Your rules require one on every trade. Add it in MT5.` });
+  }
+  if (!first) {
+    const recent = Date.now() - 48 * 3600 * 1000;
+    const pids = [...new Set(newDeals.filter((d) => (d.entry === 1 || d.entry === 3) && (d.deal_type === 0 || d.deal_type === 1) && new Date(d.deal_time).getTime() > recent).map((d) => String(d.position_id)))];
+    for (const pid of pids) {
+      const ds = (await db.q('SELECT * FROM account_deals WHERE account_id = $1 AND position_id = $2', [acc.id, pid])).rows;
+      const t = bridge.buildTrades(ds, '').trades[0];
+      if (!t) continue;
+      const kind = t.res === 'SL' ? 'sl' : t.res === 'TP' ? 'tp' : 'close';
+      const title = kind === 'sl' ? `Stop loss reached: ${t.sym} ${m(t.net, true)}` : kind === 'tp' ? `Take profit reached: ${t.sym} ${m(t.net, true)}` : `Trade closed: ${t.sym} ${m(t.net, true)}`;
+      await notifier.notify({ ...base, kind, key: `closed:${acc.id}:${pid}`, severity: t.net >= 0 ? 'good' : 'warn', title,
+        body: `${t.side} ${t.lot.toFixed(2)} ${t.sym} from ${price(t.entry)} to ${price(t.exit)}. Profit ${m(t.gross, true)}, commission ${m(t.comm)}, swap ${m(t.swap)}, net ${m(t.net, true)}.` });
+    }
+  }
+  // Daily loss: today's change in equity, not counting deposits or withdrawals made today.
+  const day = A.periodBounds('daily', new Date(), tz), dk = A.dayKey(new Date(), tz);
+  const q1 = (await db.q(`SELECT coalesce(sum(profit + commission + swap + fee) FILTER (WHERE deal_time < $2), 0) AS start_bal,
+      coalesce(sum(profit) FILTER (WHERE deal_time >= $2 AND deal_type IN (2,3,6)), 0) AS today_flows,
+      coalesce(sum(profit) FILTER (WHERE deal_type IN (2,3,6)), 0) AS flows_total FROM account_deals WHERE account_id = $1`, [acc.id, day.start])).rows[0];
+  const startBal = +q1.start_bal, dayResult = p.equity - +q1.today_flows - startBal, maxDaily = R.maxDaily || 2;
+  if (startBal > 0 && dayResult <= -(maxDaily / 100) * startBal) {
+    await notifier.notify({ ...base, kind: 'dailyLoss', key: `dailyloss:${acc.id}:${dk}`, severity: 'critical', title: 'Daily loss limit reached',
+      body: `Today's result is ${m(dayResult, true)} (${((dayResult / startBal) * 100).toFixed(2)}%), past your ${maxDaily}% limit. Stop trading for today.` });
+  }
+  // Drawdown: equity below its highest point, with deposits and withdrawals moving the high point so they never count as profit or loss.
+  const flowsTotal = +q1.flows_total;
+  let peak = acc.peak_equity == null ? p.equity : +acc.peak_equity + (flowsTotal - (+acc.flows_total || 0));
+  peak = Math.max(peak, p.equity);
+  await db.q('UPDATE trading_accounts SET peak_equity = $2, flows_total = $3 WHERE id = $1', [acc.id, peak, flowsTotal]);
+  const dd = peak > 0 ? ((peak - p.equity) / peak) * 100 : 0, maxDD = R.maxDD || 8;
+  if (dd >= maxDD) {
+    await notifier.notify({ ...base, kind: 'dd', key: `dd:${acc.id}:${dk}`, severity: 'critical', title: 'Drawdown limit reached',
+      body: `Equity is ${dd.toFixed(2)}% below its high of ${m(peak)}; your limit is ${maxDD}%. Pause and review before trading again.` });
+  }
+}
 
 // Everything synced for one of the signed-in user's own accounts.
 route('GET', /^\/api\/accounts\/([0-9a-f-]{36})\/data$/, async (req, res, m) => {
@@ -499,6 +574,8 @@ route('GET', /^\/api\/accounts\/([0-9a-f-]{36})\/data$/, async (req, res, m) => 
     db.q('SELECT * FROM (SELECT * FROM account_deals WHERE account_id = $1 ORDER BY deal_time DESC LIMIT 20000) d ORDER BY deal_time', [acc.id]),
     db.q('SELECT kind, message, created_at FROM sync_events WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20', [acc.id]),
   ]);
+  const eq = (await db.q(`SELECT ts, balance, equity FROM equity_points WHERE account_id = $1 AND ts > now() - interval '120 days' ORDER BY ts`, [acc.id])).rows;
+  const step = Math.max(1, Math.ceil(eq.length / 1500));
   const label = `Exness MT5 · ${acc.account_type} #${acc.login}`;
   const accRow = (await db.q(`${ACCOUNT_FIELDS} WHERE a.id = $1`, [acc.id])).rows[0];
   const { trades, flows } = bridge.buildTrades(deals.rows, label);
@@ -510,7 +587,100 @@ route('GET', /^\/api\/accounts\/([0-9a-f-]{36})\/data$/, async (req, res, m) => 
     positions: pos.rows.map((x) => ({ ticket: String(x.ticket), symbol: x.symbol, side: x.side, volume: n(x.volume), price_open: n(x.price_open), sl: n(x.sl), tp: n(x.tp),
       price_current: n(x.price_current), swap: n(x.swap), profit: n(x.profit), opened_at: x.opened_at, magic: String(x.magic || 0), comment: x.comment })),
     trades, flows, events: ev.rows, account: accRow, server_time: new Date().toISOString(),
+    equity: eq.filter((x, i) => i % step === 0 || i === eq.length - 1).map((x) => ({ t: x.ts, b: Number(x.balance), e: Number(x.equity) })),
   });
+});
+
+/* ---------- notifications (Phase 3) ---------- */
+route('GET', /^\/api\/notifications$/, async (req, res) => {
+  const u = await requireUser(req);
+  const url = new URL(req.url, 'http://x'), before = Number(url.searchParams.get('before')) || null;
+  const [items, unread] = await Promise.all([
+    db.q(`SELECT id, kind, title, body, severity, data, read_at, created_at FROM notifications WHERE user_id = $1 ${before ? 'AND id < $2' : ''}
+          ORDER BY id DESC LIMIT 50`, before ? [u.id, before] : [u.id]),
+    db.q('SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL', [u.id]),
+  ]);
+  json(res, 200, { items: items.rows.map((x) => ({ ...x, id: String(x.id) })), unread: unread.rows[0].n });
+});
+route('GET', /^\/api\/notifications\/unread$/, async (req, res) => {
+  const u = await requireUser(req);
+  const r = await db.q('SELECT count(*)::int AS n, max(id) AS last FROM notifications WHERE user_id = $1 AND read_at IS NULL', [u.id]);
+  json(res, 200, { unread: r.rows[0].n, last: r.rows[0].last ? String(r.rows[0].last) : null });
+});
+route('POST', /^\/api\/notifications\/(\d{1,18})\/read$/, async (req, res, m) => {
+  const u = await requireUser(req);
+  await db.q('UPDATE notifications SET read_at = coalesce(read_at, now()) WHERE id = $1 AND user_id = $2', [m[1], u.id]);
+  json(res, 200, { ok: true });
+});
+route('POST', /^\/api\/notifications\/read-all$/, async (req, res) => {
+  const u = await requireUser(req);
+  const r = await db.q('UPDATE notifications SET read_at = now() WHERE user_id = $1 AND read_at IS NULL', [u.id]);
+  json(res, 200, { ok: true, updated: r.rowCount });
+});
+// Sends a test alert through every channel the user has turned on, to check delivery.
+route('POST', /^\/api\/notifications\/test$/, async (req, res) => {
+  const u = await requireUser(req);
+  limit('ntest:' + u.id, 5, 60 * 60 * 1000);
+  const id = await notifier.notify({ userId: u.id, kind: 'test', key: `test:${Date.now()}`, title: 'Test notification', body: 'If you can read this, TEMPOFX alerts reach you on this channel.', severity: 'good', force: true });
+  json(res, 200, { ok: true, id: id ? String(id) : null });
+});
+route('GET', /^\/api\/notifications\/deliveries$/, async (req, res) => {
+  const u = await requireUser(req);
+  const r = await db.q(`SELECT d.channel, d.status, d.attempts, d.last_error, d.sent_at, d.created_at, n.title FROM deliveries d
+    JOIN notifications n ON n.id = d.notification_id WHERE n.user_id = $1 ORDER BY d.id DESC LIMIT 30`, [u.id]);
+  json(res, 200, { items: r.rows });
+});
+
+/* ---------- browser push ---------- */
+route('POST', /^\/api\/push\/subscribe$/, async (req, res) => {
+  const u = await requireUser(req);
+  if (!notifier.PUSH_ON) throw new HttpError(503, 'Phone notifications are not switched on for TEMPOFX yet.');
+  const b = await readJson(req);
+  const ep = String(b.endpoint || ''), keys = b.keys || {};
+  if (!/^https:\/\/[^\s]{10,800}$/.test(ep) || !/^[A-Za-z0-9_-]{40,200}$/.test(String(keys.p256dh || '')) || !/^[A-Za-z0-9_-]{10,60}$/.test(String(keys.auth || ''))) throw bad('Invalid push subscription.');
+  await db.q(`INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent) VALUES ($1, $2, $3, $4, $5)
+    ON CONFLICT (endpoint) DO UPDATE SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, user_agent = EXCLUDED.user_agent`,
+    [u.id, ep, keys.p256dh, keys.auth, String(req.headers['user-agent'] || '').slice(0, 200)]);
+  logActivity(u.id, 'Turned on phone notifications on a device', clientIp(req));
+  json(res, 201, { ok: true });
+});
+route('POST', /^\/api\/push\/unsubscribe$/, async (req, res) => {
+  const u = await requireUser(req);
+  const b = await readJson(req);
+  await db.q('DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2', [u.id, String(b.endpoint || '')]);
+  json(res, 200, { ok: true });
+});
+
+/* ---------- reports ---------- */
+route('GET', /^\/api\/reports$/, async (req, res) => {
+  const u = await requireUser(req);
+  const r = await db.q(`SELECT id, account_id, period_type, period_start, period_end, tz, created_at,
+      data->'net' AS net, data->'trades' AS trades, data->'winRate' AS win_rate, data->'startBalance' AS start_balance, data->'endBalance' AS end_balance, data->>'currency' AS currency
+    FROM reports WHERE user_id = $1 ORDER BY period_start DESC, period_type LIMIT 200`, [u.id]);
+  json(res, 200, { items: r.rows });
+});
+const ownReport = async (u, id) => {
+  const r = await db.q('SELECT * FROM reports WHERE id = $1 AND user_id = $2', [id, u.id]);
+  if (!r.rowCount) throw new HttpError(404, 'Report not found.');
+  return r.rows[0];
+};
+route('GET', /^\/api\/reports\/([0-9a-f-]{36})$/, async (req, res, m) => {
+  const u = await requireUser(req);
+  const r = await ownReport(u, m[1]);
+  json(res, 200, { report: { id: r.id, type: r.period_type, ...r.data } });
+});
+route('GET', /^\/api\/reports\/([0-9a-f-]{36})\/csv$/, async (req, res, m) => {
+  const u = await requireUser(req);
+  const r = await ownReport(u, m[1]);
+  const name = `TEMPOFX_${r.period_type}_report_${new Date(r.period_start).toISOString().slice(0, 10)}.csv`;
+  send(res, 200, A.reportCsv(r.data, r.data.account || ''), { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': `attachment; filename="${name}"`, 'Cache-Control': 'no-store' });
+});
+// Builds any finished reports that are due right now (also runs automatically every 5 minutes).
+route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
+  const u = await requireUser(req);
+  limit('rrefresh:' + u.id, 6, 60 * 60 * 1000);
+  const made = await jobs.scheduledReports();
+  json(res, 200, { ok: true, made });
 });
 
 /* ---------- static files ---------- */
@@ -539,6 +709,7 @@ function serveStatic(req, res, pathname) {
 /* ---------- server ---------- */
 const server = http.createServer(async (req, res) => {
   res.req = req;
+  if (process.env.JOBS !== 'off') jobs.maybeTick();
   const url = new URL(req.url, 'http://local');
   const p = url.pathname;
   // Render terminates HTTPS; send plain-HTTP visitors to HTTPS.
@@ -564,7 +735,10 @@ const server = http.createServer(async (req, res) => {
 });
 
 db.migrate()
-  .then(() => server.listen(PORT, () => console.log(`TEMPOFX running on port ${PORT}`)))
+  .then(() => server.listen(PORT, () => {
+    console.log(`TEMPOFX running on port ${PORT} · email ${notifier.EMAIL_ON ? 'on' : 'off'} · push ${notifier.PUSH_ON ? 'on' : 'off'}`);
+    if (process.env.JOBS !== 'off') { setTimeout(jobs.maybeTick, 20 * 1000).unref(); setInterval(jobs.maybeTick, 5 * 60 * 1000).unref(); }
+  }))
   .catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });
 
 module.exports = { cleanSettings, hashPassword, verifyPassword, strongEnough };
