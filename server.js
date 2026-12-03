@@ -150,7 +150,7 @@ const logActivity = (userId, action, ip) =>
   db.q('INSERT INTO activity_log (user_id, action, ip) VALUES ($1, $2, $3)', [userId, String(action).slice(0, 160), ip || null]).catch(() => {});
 
 /* ---------- settings validation ---------- */
-const NOTIF_KINDS = ['open', 'close', 'sl', 'tp', 'nosl', 'dailyLoss', 'dd', 'mt5', 'delay', 'restored', 'report', 'subscription', 'botStart', 'botStop'];
+const NOTIF_KINDS = ['bot', 'open', 'close', 'sl', 'tp', 'nosl', 'dailyLoss', 'dd', 'mt5', 'delay', 'restored', 'report', 'subscription', 'botStart', 'botStop'];
 function cleanSettings(d) {
   if (!d || typeof d !== 'object' || Array.isArray(d)) throw bad('Invalid settings.');
   const num = (v, min, max, def) => (typeof v === 'number' && isFinite(v) ? Math.min(max, Math.max(min, v)) : def);
@@ -170,7 +170,7 @@ function cleanSettings(d) {
     reports: { daily: bool(rp.daily, false), weekly: bool(rp.weekly, true), monthly: bool(rp.monthly, true) },
     tz: typeof d.tz === 'string' && d.tz.length <= 64 && A.validTz(d.tz) ? d.tz : 'Africa/Accra',
     strategy: {
-      symbol: 'EURUSD', ma: num(s.ma, 5, 400, 50), rsi: num(s.rsi, 2, 50, 14), atr: num(s.atr, 2, 50, 14),
+      symbol: 'EURUSD', maType: s.maType === 'SMA' ? 'SMA' : 'EMA', ma: num(s.ma, 5, 400, 50), rsi: num(s.rsi, 2, 50, 14), atr: num(s.atr, 2, 50, 14),
       atrMult: num(s.atrMult, 0.5, 5, 1.5), rr: num(s.rr, 1, 5, 2), rsiLow: num(s.rsiLow, 10, 50, 40), rsiHigh: num(s.rsiHigh, 50, 90, 60), closedOnly: true,
     },
     risk: {
@@ -185,7 +185,9 @@ function cleanSettings(d) {
 const ACCOUNT_FIELDS = `SELECT a.id, a.broker, a.platform, a.account_type, a.login, a.server, a.currency, a.status, a.ownership_verified,
     a.last_sync_at, a.created_at, a.last_error, a.last_error_at, a.bridge_version, a.sync_count,
     (SELECT json_build_object('hint', t.hint, 'created_at', t.created_at, 'last_used_at', t.last_used_at)
-       FROM bridge_tokens t WHERE t.account_id = a.id AND t.revoked_at IS NULL ORDER BY t.created_at DESC LIMIT 1) AS key
+       FROM bridge_tokens t WHERE t.account_id = a.id AND t.scope = 'read' AND t.revoked_at IS NULL ORDER BY t.created_at DESC LIMIT 1) AS key,
+    (SELECT json_build_object('hint', t.hint, 'created_at', t.created_at, 'last_used_at', t.last_used_at)
+       FROM bridge_tokens t WHERE t.account_id = a.id AND t.scope = 'trade' AND t.revoked_at IS NULL ORDER BY t.created_at DESC LIMIT 1) AS trade_key
   FROM trading_accounts a`;
 async function ownAccount(user, id) {
   const r = await db.q('SELECT * FROM trading_accounts WHERE id = $1 AND user_id = $2', [id, user.id]);
@@ -424,8 +426,8 @@ route('POST', /^\/api\/accounts\/([0-9a-f-]{36})\/key$/, async (req, res, m) => 
   const acc = await ownAccount(u, m[1]);
   const key = 'tfxb_' + crypto.randomBytes(24).toString('base64url');
   await db.tx(async (c) => {
-    await c.query('UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND revoked_at IS NULL', [acc.id]);
-    await c.query('INSERT INTO bridge_tokens (account_id, token_hash, hint) VALUES ($1, $2, $3)', [acc.id, sha256(key), key.slice(-4)]);
+    await c.query(`UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND scope = 'read' AND revoked_at IS NULL`, [acc.id]);
+    await c.query(`INSERT INTO bridge_tokens (account_id, token_hash, hint, scope) VALUES ($1, $2, $3, 'read')`, [acc.id, sha256(key), key.slice(-4)]);
   });
   syncEvent(acc.id, 'key_created', 'New bridge key created; any older key stopped working.');
   logActivity(u.id, `Created a bridge key for account #${acc.login}`, clientIp(req));
@@ -435,7 +437,7 @@ route('POST', /^\/api\/accounts\/([0-9a-f-]{36})\/key$/, async (req, res, m) => 
 route('POST', /^\/api\/accounts\/([0-9a-f-]{36})\/key\/revoke$/, async (req, res, m) => {
   const u = await requireUser(req);
   const acc = await ownAccount(u, m[1]);
-  const r = await db.q('UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND revoked_at IS NULL', [acc.id]);
+  const r = await db.q(`UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND scope = 'read' AND revoked_at IS NULL`, [acc.id]);
   if (r.rowCount) {
     await db.q(`UPDATE trading_accounts SET status = 'pending_bridge' WHERE id = $1`, [acc.id]);
     syncEvent(acc.id, 'key_revoked', 'Bridge key revoked by the owner.');
@@ -454,7 +456,7 @@ route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
   const { rows } = await db.q(
     `SELECT a.*, t.id AS token_id, u.status AS user_status FROM bridge_tokens t
      JOIN trading_accounts a ON a.id = t.account_id JOIN users u ON u.id = a.user_id
-     WHERE t.token_hash = $1 AND t.revoked_at IS NULL`, [hash]);
+     WHERE t.token_hash = $1 AND t.scope = 'read' AND t.revoked_at IS NULL`, [hash]);
   const acc = rows[0];
   if (!acc || acc.user_status !== 'active') throw new HttpError(401, 'Bridge key not recognised. Create a new key in TEMPOFX.');
   let p;
@@ -683,6 +685,8 @@ route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
   json(res, 200, { ok: true, made });
 });
 
+const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs });
+
 /* ---------- static files ---------- */
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -706,6 +710,17 @@ function serveStatic(req, res, pathname) {
   });
 }
 
+// TradingView Lightweight Charts (Apache-2.0), served from the installed package so the page needs no outside scripts.
+let vendorFile = null;
+for (const f of ['lightweight-charts.standalone.production.js', 'lightweight-charts.standalone.production.mjs']) {
+  const full = path.join(__dirname, 'node_modules', 'lightweight-charts', 'dist', f);
+  if (!vendorFile && f.endsWith('.js') && fs.existsSync(full)) vendorFile = full;
+}
+function serveVendor(req, res) {
+  if (!vendorFile) return send(res, 404, '/* chart library not installed */', { 'Content-Type': 'text/javascript' });
+  fs.readFile(vendorFile, (err, buf) => (err ? send(res, 404, '') : send(res, 200, buf, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'public, max-age=86400' })));
+}
+
 /* ---------- server ---------- */
 const server = http.createServer(async (req, res) => {
   res.req = req;
@@ -714,6 +729,7 @@ const server = http.createServer(async (req, res) => {
   const p = url.pathname;
   // Render terminates HTTPS; send plain-HTTP visitors to HTTPS.
   if (req.headers['x-forwarded-proto'] === 'http') return send(res, 301, '', { Location: `https://${req.headers.host}${req.url}` });
+  if (p === '/vendor/lightweight-charts.js') return serveVendor(req, res);
   if (!p.startsWith('/api/')) {
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     return serveStatic(req, res, p);
@@ -736,7 +752,7 @@ const server = http.createServer(async (req, res) => {
 
 db.migrate()
   .then(() => server.listen(PORT, () => {
-    console.log(`TEMPOFX running on port ${PORT} · email ${notifier.EMAIL_ON ? 'on' : 'off'} · push ${notifier.PUSH_ON ? 'on' : 'off'}`);
+    console.log(`TEMPOFX running on port ${PORT} · email ${notifier.EMAIL_ON ? 'on' : 'off'} · push ${notifier.PUSH_ON ? 'on' : 'off'} · charts ${vendorFile ? 'on' : 'missing'}`);
     if (process.env.JOBS !== 'off') { setTimeout(jobs.maybeTick, 20 * 1000).unref(); setInterval(jobs.maybeTick, 5 * 60 * 1000).unref(); }
   }))
   .catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });

@@ -133,7 +133,7 @@ function buildTrades(deals, accountLabel) {
     trades.push({
       id: pid, acct: accountLabel, sym: first.symbol, side, entry, exit, lot: r2(vin), sl, tp,
       open: first.time, close: last.time, gross, comm: commission, swap, fees, net: r2(gross + commission + swap + fees),
-      strat: magic === '0' ? 'Manual' : 'Expert Advisor #' + magic,
+      strat: magic === '0' ? 'Manual' : magic === '20261204' ? 'TEMPOFX bot' : 'Expert Advisor #' + magic, magic,
       res: REASON[last.reason] || 'Manual', pips: (exit - entry) * dir, slp: sl ? Math.abs(entry - sl) : null, real: true,
     });
   }

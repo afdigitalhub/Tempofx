@@ -72,12 +72,12 @@ const inPeriod=p=>{const f=periodStart(p);return D.trades.filter(t=>t.close>=f)}
 
 /* ---------- state & server API ---------- */
 const DEF={theme:null,demo:true,period:'week',
-  notif:{open:true,close:true,sl:true,tp:true,nosl:true,dailyLoss:true,dd:true,mt5:true,delay:true,restored:true,report:true,subscription:true,botStart:true,botStop:true},notifEmail:false,notifPush:false,reports:{daily:false,weekly:true,monthly:true},tz:null,
-  strategy:{symbol:'EURUSD',ma:50,rsi:14,atr:14,atrMult:1.5,rr:2,rsiLow:40,rsiHigh:60,closedOnly:true},
+  notif:{open:true,close:true,sl:true,tp:true,nosl:true,dailyLoss:true,dd:true,mt5:true,delay:true,restored:true,report:true,subscription:true,bot:true,botStart:true,botStop:true},notifEmail:false,notifPush:false,reports:{daily:false,weekly:true,monthly:true},tz:null,
+  strategy:{symbol:'EURUSD',ma:50,maType:'EMA',rsi:14,atr:14,atrMult:1.5,rr:2,rsiLow:40,rsiHigh:60,closedOnly:true},
   risk:{riskPct:0.5,maxDaily:2,maxDD:8,maxSpread:1.5,onePerSymbol:true,sessStart:'07:00',sessEnd:'20:00'}};
 const clone=o=>JSON.parse(JSON.stringify(o));
 function merge(a,b){const o=clone(a);if(!b||typeof b!=='object')return o;for(const k of Object.keys(a)){if(!(k in b))continue;o[k]=(a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))?merge(a[k],b[k]):b[k]}return o}
-const S={d:clone(DEF),user:null,owner:false,accounts:[],refs:null,activity:[],admin:null,errors:[],hist:{q:'',side:'all',res:'all',period:'all',n:25},rep:'daily',install:null,loading:{}};
+const S={d:clone(DEF),user:null,owner:false,accounts:[],refs:null,activity:[],admin:null,errors:[],hist:{q:'',side:'all',res:'all',period:'all',n:25},rep:'daily',install:null,loading:{},btf:{}};
 try{const l=localStorage.getItem('tempofx-theme');if(l==='dark'||l==='light')S.d.theme=l}catch(e){}
 window.addEventListener('error',e=>{S.errors.unshift({t:new Date(),x:String(e.message||'Error')});S.errors.length=Math.min(S.errors.length,20)});
 async function api(method,url,body){
@@ -102,7 +102,7 @@ const goodPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-
 const avatar=()=>{const p=S.user&&S.user.photo;return goodPhoto(p)?`<img alt="" src="${esc(p)}">`:esc(initials())};
 /* ---------- pages ---------- */
 const PAGES=[
- ['dashboard','Dashboard','home','Trading'],['live-trading','Live trading','live'],['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['strategy','Strategy','strategy'],['risk','Risk management','risk'],['bot','Bot settings','bot'],['reports','Reports','reports'],
+ ['dashboard','Dashboard','home','Trading'],['live-trading','Live trading','live'],['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['strategy','Strategy','strategy'],['risk','Risk management','risk'],['bot','Bot settings','bot'],['backtesting','Backtesting','target'],['reports','Reports','reports'],
  ['notifications','Notifications','bell','Account'],['wallet','Wallet','wallet'],['accounts','Connected accounts','acct'],['referrals','Referrals','ref'],['profile','Profile & preferences','profile'],
  ['admin','Admin command centre','admin','Founder'],['build-status','Build status','status']];
 const route=()=>{const h=location.hash.slice(1);return PAGES.some(p=>p[0]===h)?h:'dashboard'};
@@ -159,22 +159,6 @@ function pgDashboard(){
   </div>`;
 }
 
-function pgLive(){
-  const h=topbar('Live trading','What the bot sees on each timeframe, and any open position.');
-  if(!hasData())return h+emptyConnect('Market analysis and open positions stream here from MetaTrader 5 through the TEMPOFX bridge.');
-  if(D.real)return h+`<div class="grid"><section class="card s12"><div class="ch"><h2>Market analysis</h2><span class="sp"></span><span class="chip mut">Bot engine · Phase 4</span></div><p class="muted" style="margin:0">The H1 → M15 → M5 analysis with MA ${S.d.strategy.ma}, RSI ${S.d.strategy.rsi} and ATR ${S.d.strategy.atr} runs once the bot engine is built. Your open positions below are real and update with every sync.</p></section>${positionsCard(D.positions,'s12')}</div>`;
-  const p=D.pos,c=p.cur;
-  const tf=[['H1','Market direction','Bullish','pos',['Price above MA 50 ('+(c-0.0021).toFixed(5)+')','MA 50 sloping up','Higher highs and higher lows'],'Pass'],
-            ['M15','Structure & pullback','Pullback held','pos',['Pullback touched MA 50','RSI 14 dipped to 43, now 49','Structure still bullish'],'Pass'],
-            ['M5','Entry & execution','Position open','pos',['Closed candle above swing high','RSI 14 at 56','Spread 0.9 pips (max '+S.d.risk.maxSpread+')'],'Entered']];
-  return h+`<div class="grid">
-  <section class="card s12"><div class="ch"><h2>${esc(S.d.strategy.symbol)} · current bias <span class="pos">bullish</span></h2><span class="sp"></span><span class="chip amb">Demo snapshot · not a live feed</span></div>
-  <div class="tf">${tf.map(([t,n,v,cl,list,badge])=>`<div class="tfc"><div class="h"><span class="muted small" style="font-weight:700">${t} · ${n}</span><span class="chip">${icon('check')}${badge}</span></div><b class="${cl}">${v}</b><ul class="list small">${list.map(x=>`<li><span class="ok">${icon('check')}</span>${esc(x)}</li>`).join('')}</ul></div>`).join('')}</div></section>
-  <section class="card s5"><div class="ch"><h2>Indicator readings</h2></div><div class="scroll"><table><thead><tr><th>Timeframe</th><th class="r">MA ${S.d.strategy.ma}</th><th class="r">RSI ${S.d.strategy.rsi}</th><th class="r">ATR ${S.d.strategy.atr}</th></tr></thead><tbody>
-  <tr><td>H1</td><td class="r">${(c-0.0021).toFixed(5)}</td><td class="r">58.4</td><td class="r">13.8 pips</td></tr><tr><td>M15</td><td class="r">${(c-0.0007).toFixed(5)}</td><td class="r">49.1</td><td class="r">6.2 pips</td></tr><tr><td>M5</td><td class="r">${(c-0.0003).toFixed(5)}</td><td class="r">56.0</td><td class="r">3.1 pips</td></tr></tbody></table></div>
-  <p class="small muted" style="margin:10px 0 0">Readings use closed candles only. Current price ${c.toFixed(5)}.</p></section>
-  ${positionsCard(D.positions,'s7')}</div>`;
-}
 function positionsCard(list,span){return `<section class="card ${span}"><div class="ch"><h2>Open positions</h2><span class="sp"></span><span class="chip ${list.length?'':'mut'}">${list.length} open</span>${D.real?'':'<span class="chip amb">Demo</span>'}</div>${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Pair</th><th>Type</th><th class="r">Entry</th><th class="r">Stop loss</th><th class="r">Take profit</th><th class="r">Size</th><th class="r">Current</th><th class="r">Floating P/L</th><th>Opened</th></tr></thead><tbody>${list.map(p=>{const f=(+p.profit||0)+(+p.swap||0);return `<tr><td>${esc(p.symbol)}</td><td><span class="side-b ${p.side==='SELL'?'SELL':'BUY'}">${p.side==='SELL'?'SELL':'BUY'}</span></td><td class="r">${fp(p.price_open)}</td><td class="r">${fp(p.sl)}</td><td class="r">${fp(p.tp)}</td><td class="r">${(+p.volume).toFixed(2)} lot</td><td class="r">${fp(p.price_current)}</td><td class="r ${f>=0?'pos':'neg'}"><b>${money(f,1)}</b></td><td>${fdt(p.open)}</td></tr>`}).join('')}</tbody></table></div>${list.some(p=>!(+p.sl))?'<p class="small neg" style="margin:10px 0 0;font-weight:600">A position without a stop loss is open. Your rules require one on every trade.</p>':''}`:`<div class="empty"><span class="ei">${icon('live')}</span><p>No open positions right now.</p></div>`}</section>`}
 
 function histFiltered(){const f=S.hist,from=periodStart(f.period),q=f.q.trim().toLowerCase();return D.trades.filter(t=>t.close>=from&&(f.side==='all'||t.side===f.side)&&(f.res==='all'||(f.res==='win'?t.net>0:f.res==='loss'?t.net<=0:t.res===f.res))&&(!q||[t.id,t.sym,t.entry,t.exit,t.res].join(' ').toLowerCase().includes(q))).reverse()}
@@ -196,8 +180,8 @@ const num=(k,l,v,step,suf,min,max)=>`<div class="field"><label for="f-${k}">${l}
 function pgStrategy(){
   const s=S.d.strategy;
   return topbar('Strategy','The documented rules the TEMPOFX bot will follow. Nothing changes without testing and your approval.')+`<div class="grid">
-  <section class="card s7"><div class="ch"><h2>MTF strategy v1 · ${esc(s.symbol)}</h2><span class="sp"></span><span class="chip amb">Documented · engine in Phase 4</span></div>
-  <div class="rule"><b>1 · H1 decides the direction</b><p>Buy only when the last closed H1 candle is above MA ${s.ma} and MA ${s.ma} is rising with higher highs and higher lows. Sell only in the mirror case. If H1 structure is unclear, no trade.</p></div>
+  <section class="card s7"><div class="ch"><h2>MTF strategy v1 · ${esc(s.symbol)}</h2><span class="sp"></span><span class="chip">Used by the bot</span></div>
+  <div class="rule"><b>1 · H1 decides the direction</b><p>Buy only when the last closed H1 candle is above the ${s.maType==='SMA'?'simple':'exponential'} MA ${s.ma} and MA ${s.ma} is rising with higher highs and higher lows. Sell only in the mirror case. If H1 structure is unclear, no trade.</p></div>
   <div class="rule"><b>2 · M15 confirms the pullback</b><p>Wait for price to pull back to the M15 MA ${s.ma} while structure holds. For buys RSI ${s.rsi} dips to ${s.rsiLow}–50 and turns up; for sells it rises to 50–${s.rsiHigh} and turns down.</p></div>
   <div class="rule"><b>3 · M5 times the entry</b><p>Enter only after a closed M5 candle breaks the last swing in the trend direction, spread is at or below ${S.d.risk.maxSpread} pips and the session window is open.</p></div>
   <div class="rule"><b>4 · Stop loss and take profit</b><p>Stop loss beyond the M15 pullback swing, at least ${s.atrMult} × ATR ${s.atr}. Take profit at ${s.rr} × the stop distance (1:${s.rr}).</p></div>
@@ -205,9 +189,9 @@ function pgStrategy(){
   <div class="rule"><b>6 · Every decision is recorded</b><p>Taken and rejected setups are logged with the reason, so results can be measured per setup and repeated mistakes found.</p></div></section>
   <section class="card s5"><div class="ch"><h2>Configuration</h2></div><div class="form">
   <div class="field full"><label for="f-strategy.symbol">Instrument</label><select id="f-strategy.symbol" data-bind="strategy.symbol"><option${s.symbol==='EURUSD'?' selected':''}>EURUSD</option></select></div>
-  ${num('strategy.ma','Moving average',s.ma,1,'period',5,400)}${num('strategy.rsi','RSI',s.rsi,1,'period',2,50)}${num('strategy.atr','ATR',s.atr,1,'period',2,50)}${num('strategy.atrMult','Stop = ATR ×',s.atrMult,0.1,'',0.5,5)}${num('strategy.rr','Reward ratio 1:',s.rr,0.1,'',1,5)}${num('strategy.rsiLow','RSI pullback low',s.rsiLow,1,'',10,50)}</div>
+  <div class="field"><label for="f-strategy.maType">Moving average type</label><select id="f-strategy.maType" data-bind="strategy.maType"><option value="EMA"${s.maType!=='SMA'?' selected':''}>Exponential (EMA)</option><option value="SMA"${s.maType==='SMA'?' selected':''}>Simple (SMA)</option></select></div>${num('strategy.ma','Moving average',s.ma,1,'period',5,400)}${num('strategy.rsi','RSI',s.rsi,1,'period',2,50)}${num('strategy.atr','ATR',s.atr,1,'period',2,50)}${num('strategy.atrMult','Stop = ATR ×',s.atrMult,0.1,'',0.5,5)}${num('strategy.rr','Reward ratio 1:',s.rr,0.1,'',1,5)}${num('strategy.rsiLow','RSI pullback low',s.rsiLow,1,'',10,50)}</div>
   <div class="tog"><span><b>Closed candles only</b><br><span class="small muted">Required by your rules</span></span><input type="checkbox" class="sw" checked disabled aria-label="Closed candles only"></div>
-  <p class="small muted">Changes save to your account as a draft for the bot. When the engine exists, any change must pass a backtest and demo forward test before it can be used live.</p></section></div>`;
+  <p class="small muted">Changes here are a <b>draft</b>. The bot keeps using its approved version${S.eng?' ('+S.eng.engine.params_version+')':''} until you run a backtest of the draft on the Backtesting page and approve it. Risk limits on the Risk page apply to the bot straight away.</p><a class="btn sm" href="#backtesting">${icon('perf')}Test this draft</a></section></div>`;
 }
 
 function pgRisk(){
@@ -233,19 +217,6 @@ function calc(){const o=$('#cout');if(!o)return;const g=id=>parseFloat($('#'+id)
   const riskAmt=eq*rk/100,raw=riskAmt/(pips*10),lot=Math.floor(raw*100+1e-9)/100,tp=en+s*pips*rr*1e-4;
   if(lot<0.01){o.innerHTML=`<div class="demo" style="margin:0;background:var(--rs);color:var(--rt)">${icon('x')} Skip this trade: the smallest lot (0.01) would risk ${money(pips*0.1)}, more than your ${money(riskAmt)} limit.</div>`;return}
   o.innerHTML=`<div class="kvlist"><div><span>Stop distance</span><b>${pips.toFixed(1)} pips</b></div><div><span>Money at risk (limit)</span><b>${money(riskAmt)}</b></div><div><span>Lot size</span><b class="pos" style="font-size:20px">${lot.toFixed(2)}</b></div><div><span>Actual risk at that lot</span><b class="neg">${money(lot*pips*10)}</b></div><div><span>Take profit at 1:${rr}</span><b>${tp.toFixed(5)}</b></div><div><span>Profit if TP is hit</span><b class="pos">${money(lot*pips*rr*10,1)}</b></div></div>`}
-
-function pgBot(){
-  return topbar('Bot settings','Control panel for the TEMPOFX trading engine. Demo is the default; live never switches on by itself.')+`<div class="grid">
-  <section class="card s6"><div class="ch"><h2>Engine</h2><span class="sp"></span><span class="chip mut">Not built yet · Phase 4</span></div>
-  <div class="kvlist"><div><span>Mode</span><b>DEMO</b></div><div><span>Status</span><b>Offline</b></div><div><span>Market</span><b>${esc(S.d.strategy.symbol)}</b></div><div><span>Execution</span><b>MT5 Expert Advisor on Windows PC or VPS</b></div></div>
-  <div class="tools" style="margin-top:14px"><button class="btn pri" disabled>Start</button><button class="btn" disabled>Pause</button><button class="btn" disabled>Resume</button><button class="btn dan" disabled>${icon('alert')}Emergency stop</button></div>
-  <p class="small muted">These controls become active once the bridge (Phase 2) and the engine (Phase 4) are built and tested. Emergency stop will close the bot's positions and block new entries.</p></section>
-  <section class="card s6"><div class="ch"><h2>Live trading</h2><span class="sp"></span>${icon('lock')}</div>
-  <p>Live mode stays locked until all of these are true:</p><ul class="list"><li><span class="wait">${icon('clock')}</span>Backtest of the strategy completed and reviewed</li><li><span class="wait">${icon('clock')}</span>At least 4 weeks of demo forward testing</li><li><span class="wait">${icon('clock')}</span>Risk limits confirmed by you</li><li><span class="wait">${icon('clock')}</span>You type a confirmation phrase to switch on</li></ul>
-  <button class="btn" disabled style="margin-top:12px">${icon('lock')}Switch to live</button><p class="small muted">No result is ever guaranteed. Trading carries the risk of loss.</p></section>
-  <section class="card s12"><div class="ch"><h2>Decision log</h2><span class="sp"></span>${S.d.demo&&!D.real?'<span class="chip amb">Demo examples</span>':''}</div>
-  ${S.d.demo&&!D.real?`<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Decision</th><th>Reason</th></tr></thead><tbody>${[[DEMO.pos.open,'Taken','H1 bullish above MA 50 · M15 pullback, RSI 43 → 49 · M5 closed above swing high · spread 0.9'],[new Date(+DEMO.pos.open-52*6e4),'Rejected','Spread 2.1 pips above the 1.5 limit'],[new Date(+DEMO.pos.open-3*36e5),'Rejected','H1 structure unclear: price crossing MA 50'],[new Date(+DEMO.pos.open-26*36e5),'Rejected','Minimum lot would exceed 0.5% risk (stop 31 pips)']].map(([t,a,b])=>`<tr><td>${fdt(t)}</td><td><b>${a.startsWith('Taken')?'Taken · BUY '+DEMO.pos.lot.toFixed(2):a}</b></td><td style="white-space:normal">${b}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><span class="ei">${icon('bot')}</span><p>Every trade the engine takes or rejects will be recorded here with the reason.</p></div>`}</section></div>`;
-}
 
 function pgWallet(){
   const h=topbar('Wallet','Your account funding, kept separate from trading results.');
@@ -337,8 +308,8 @@ function pgAdmin(){
 
 function pgStatus(){
   const done=['Phase 3 · Notification centre with unread count, mark as read, preferences and history; phone and email alerts with retries','Phase 3 · Automatic daily, weekly and monthly reports with CSV and PDF','Phase 3 · Analytics: equity and balance curves, daily/monthly results, pairs, sessions, costs, risk to reward','Phase 3 · Plain-language insights from past trades (no predictions, no automatic rule changes)','Live on the web, works on phone and laptop, installable as an app','Secure sign-in with your own TEMPOFX account (encrypted passwords, protected sessions)','Database on Neon with private data per user','Light and dark mode saved to your account','Dashboard with all figures and 6 period filters','Live trading, history, performance, reports pages','Strategy rules documented and configurable','Risk limits and position size calculator','Wallet, referrals with real links, connected accounts, profile','Founder-only admin centre with real user counts','Demo data clearly labelled; empty and disconnected states'];
-  const pend=['Phase 3 · Subscription payment alerts: ready to switch on when subscriptions and payments are built','Phase 3 · Email alerts: need an email sending service connected (Resend)','Phase 2 · Built and deployed: read-only MT5 bridge, bridge keys, ownership check, real balance/equity/positions/closed trades, sync status. Waiting for the founder\'s end-to-end demo test before it is marked complete','Phase 4 · Rules-based bot, backtesting, demo forward testing, decision log','Phase 5 · Verified wallet records, referral programme and admin rules','Phase 6 · Security review, testing, custom domain and documentation'];
-  const you=['Turn on phone notifications in Profile & preferences and send a test','Run the founder testing guide: connect the Exness demo account through the bridge on your Windows laptop','Keep MT5 open with the bridge running whenever you want live figures','Tell Claude when the page shows Live, so the connection can be checked end to end'];
+  const pend=['Phase 3 · Subscription payment alerts: ready to switch on when subscriptions and payments are built','Phase 3 · Email alerts: need an email sending service connected (Resend)','Phase 2 · Built and deployed: read-only MT5 bridge, bridge keys, ownership check, real balance/equity/positions/closed trades, sync status. Waiting for the founder\'s end-to-end demo test before it is marked complete','Phase 4 · Built and deployed: rules-based bot engine (H1 → M15 → M5), separate demo-only TEMPOFX Trader for MT5, decision log with rejections, daily loss / drawdown / spread limits, pause, resume and emergency stop, backtesting on your broker\'s history with approval, and the Live trading terminal. Not complete until real demo orders are executed and checked in MT5','Live trading: locked. Stays off until backtest, 4+ weeks of demo forward testing and your written go-ahead','Phase 5 · Verified wallet records, referral programme and admin rules','Phase 6 · Security review, testing, custom domain and documentation'];
+  const you=['Turn on phone notifications in Profile & preferences and send a test','Run the founder testing guide: connect the Exness demo account through the bridge on your Windows laptop','Keep MT5 open with the bridge running whenever you want live figures','Tell Claude when the page shows Live, so the connection can be checked end to end','Phase 4 test: on Bot settings create a trading key, install the TEMPOFX Trader on a EURUSD chart, upload history on Backtesting, run and approve a backtest, then start the bot (demo) and watch the Live trading terminal'];
   const L=(a,c,ic)=>`<ul class="list">${a.map(x=>`<li><span class="${c}">${icon(ic)}</span>${x}</li>`).join('')}</ul>`;
   return topbar('Build status','What is finished, what is next, and what needs you.')+`<div class="col3"><section class="card"><div class="ch"><h2>Complete</h2><span class="sp"></span><span class="chip">Phases 1 and 3</span></div>${L(done,'ok','check')}</section><section class="card"><div class="ch"><h2>Pending</h2></div>${L(pend,'wait','clock')}</section><section class="card"><div class="ch"><h2>Needs your action</h2></div>${L(you,'you','user')}</section></div>`;
 }
@@ -454,7 +425,7 @@ async function pushOn(){
 async function pushOff(){try{const reg=await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub){await api('POST','/api/push/unsubscribe',{endpoint:sub.endpoint});await sub.unsubscribe()}}catch(e){}S.d.notifPush=false;save('Turned off phone notifications');render();toast('Phone notifications are off')}
 function notifPrefs(){
   const n=S.d.notif,c=S.caps||{},pushSupported=('serviceWorker' in navigator)&&('PushManager' in window);
-  const groups=[['Trades',[['open','New trade opened'],['close','Trade closed'],['sl','Stop loss reached'],['tp','Take profit reached'],['nosl','Open position without a stop loss']]],['Risk limits',[['dailyLoss','Daily loss limit reached'],['dd','Drawdown limit reached']]],['MT5 connection',[['mt5','MT5 disconnected'],['delay','Sync delayed'],['restored','Sync restored']]],['Reports',[['report','Report ready']]],['Subscription',[['subscription','Payment, renewal and expiry (when subscriptions launch)']]]];
+  const groups=[['Trades',[['open','New trade opened'],['close','Trade closed'],['sl','Stop loss reached'],['tp','Take profit reached'],['nosl','Open position without a stop loss']]],['Risk limits',[['dailyLoss','Daily loss limit reached'],['dd','Drawdown limit reached']]],['MT5 connection',[['mt5','MT5 disconnected'],['delay','Sync delayed'],['restored','Sync restored']]],['Bot',[['bot','Bot trades, orders and backtests'],['botStart','Bot started or resumed'],['botStop','Bot paused or emergency-stopped']]],['Reports',[['report','Report ready']]],['Subscription',[['subscription','Payment, renewal and expiry (when subscriptions launch)']]]];
   return `<section class="card s6"><div class="ch"><h2>Notifications</h2></div>
   <div class="tog"><span><b>In the app</b><br><span class="small muted">Always on · the bell shows unread alerts</span></span><input type="checkbox" class="sw" checked disabled aria-label="In-app notifications"></div>
   <div class="tog"><span><b>Phone notifications</b><br><span class="small muted">${!c.push?'Not switched on for TEMPOFX yet':!pushSupported?'This browser cannot show them; use Chrome or the installed app':S.d.notifPush?'On for this account':'Alerts on your phone, even when TEMPOFX is closed'}</span></span>${c.push&&pushSupported?(S.d.notifPush?'<button class="btn sm" data-act="pushoff">Turn off</button>':'<button class="btn sm pri" data-act="pushon">Turn on</button>'):'<span class="chip mut">Unavailable</span>'}</div>
@@ -464,7 +435,240 @@ function notifPrefs(){
   ${(S.deliveries||[]).length?`<h3 style="margin:16px 0 6px;font-size:14px" class="muted">Recent email and phone deliveries</h3><ul class="list small">${S.deliveries.slice(0,8).map(d=>`<li><span class="${d.status==='sent'?'ok':d.status==='failed'?'you':'wait'}">${icon(d.status==='sent'?'check':d.status==='failed'?'alert':'clock')}</span><span>${esc(d.channel)} · ${esc(d.title)} · ${esc(d.status)}${d.status!=='sent'&&d.last_error?' — '+esc(d.last_error)+(d.status==='pending'?' (retrying)':''):''}</span></li>`).join('')}</ul>`:''}
   </section>`;
 }
-const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus};
+/* ---------- Phase 4: engine, bot controls, backtesting, live trading terminal ---------- */
+const BOT_MAGIC='20261204';
+const STATE_LABEL={off:'Off',running:'Running',paused:'Paused',stopped:'Stopped (emergency)'};
+const isBotTrade=t=>t&&(t.strat==='TEMPOFX bot'||String(t.magic)===BOT_MAGIC);
+async function loadEngine(){if(!ACC())return;try{S.eng=await api('GET','/api/engine');if(['bot','backtesting','strategy'].includes(route())&&!typing())render()}catch(e){if(e.status===401)showAuth('login')}}
+function btPoll(){clearTimeout(btPoll.t);btPoll.t=setTimeout(async()=>{if(!S.btWait||!S.user)return;try{const r=await api('GET','/api/backtests/'+encodeURIComponent(S.btWait));const b=r.backtest;if(b.status==='done'||b.status==='failed'){S.btWait=null;await loadEngine();if(b.status==='done'){S.btSel=b;toast('Backtest finished')}else toast('Backtest failed: '+(b.error||''));if(route()==='backtesting'&&!typing())render()}else btPoll()}catch(e){btPoll()}},3000)}
+function termSide(){const pc=$('#tpos');if(pc)pc.outerHTML=positionsCard(D.real?D.positions:[],'s6').replace('<section class="card s6"','<section id="tpos" class="card s6"');const rl=$('#treplaylist');if(rl)rl.innerHTML=tradeReplayList();if(TERM.data&&!TERM.replay)termSeries(TERM.data.bars,TERM.data.digits,false);termFeed()}
+const since=d=>d?ago((Date.now()-new Date(d))/1000):'never';
+function traderOnline(e){return !!(e&&e.last_poll_at&&Date.now()-new Date(e.last_poll_at)<60000)}
+function outcomeChip(o){return `<span class="chip ${o==='filled'?'':o==='order'?'amb':o==='failed'||o==='blocked'?'neg':'mut'}">${esc({no_setup:'No setup',rejected:'Rejected',order:'Order sent',filled:'Filled',failed:'Failed',blocked:'Blocked'}[o]||o)}</span>`}
+
+function pgBot(){
+  const h=topbar('Bot settings','The TEMPOFX engine: demo only, rules-based, every decision recorded.');
+  if(!ACC())return h+`<div class="card empty"><span class="ei">${icon('bot')}</span><h3>Save your Exness MT5 demo account first</h3><p>The bot trades only your own demo account.</p><a class="btn pri" href="#accounts">Connected accounts</a></div>`;
+  const E=S.eng;if(!E)return h+loadingCard('Loading the engine…');
+  const e=E.engine,st=e.state,online=traderOnline(e),demo=E.account.account_type==='Demo',t=E.today||{},key=E.key;
+  const ctrl=st==='running'?`<button class="btn" data-act="bot" data-a="pause">Pause</button><button class="btn dan" data-act="bot" data-a="stop">${icon('alert')}Emergency stop</button>`:st==='paused'?`<button class="btn pri" data-act="bot" data-a="resume">Resume</button><button class="btn dan" data-act="bot" data-a="stop">${icon('alert')}Emergency stop</button>`:`<button class="btn pri" data-act="bot" data-a="start"${demo&&key?'':' disabled'}>Start bot (demo)</button>`;
+  const bt=(D.real?D.trades:[]).filter(isBotTrade),fs=TFXA.summarize(bt),appr=(E.backtests||[]).find(b=>b.id===e.approved_backtest_id);
+  const step=(n,done,title,body)=>`<li class="${done?'done':''}"><div><b>${title}</b>${body}</div></li>`;
+  return h+`<div class="grid">
+  <section class="card s6"><div class="ch"><h2>Engine</h2><span class="sp"></span><span class="chip amb">DEMO</span><span class="chip ${st==='running'?'':st==='stopped'?'neg':'mut'}">${STATE_LABEL[st]}</span></div>
+  <div class="kvlist"><div><span>Account</span><b>Exness MT5 ${esc(E.account.account_type)} #${esc(E.account.login)}</b></div><div><span>Market</span><b>${esc(e.symbol)}</b></div><div><span>Strategy</span><b>${esc((e.params&&e.params.version)||'MTF v1')} · version ${e.params_version}${e.approved_at?' · approved '+fd(new Date(e.approved_at)):' · baseline'}</b></div>
+  <div><span>TEMPOFX Trader in MT5</span><b class="${online?'pos':''}">${online?'Connected':'Not connected'}${e.last_poll_at?' · '+since(e.last_poll_at):''}</b></div><div><span>Last analysis</span><b>${e.last_tick_at?fdt(new Date(e.last_tick_at)):'—'}</b></div>${e.trader_status?`<div><span>Trader says</span><b class="small" style="font-weight:600">${esc(e.trader_status)}</b></div>`:''}${e.command==='close_all'?'<div><span>Emergency stop</span><b class="neg">Waiting for the Trader to close bot positions</b></div>':''}</div>
+  <div class="tools" style="margin-top:14px">${ctrl}<a class="btn" href="#live-trading">${icon('live')}Open terminal</a></div>
+  ${!demo?'<p class="small neg" style="font-weight:600">This account is Real. Live trading is locked, so the bot cannot run on it.</p>':''}${demo&&!key?'<p class="small muted">Create a trading key and start the TEMPOFX Trader (steps on the right) before starting the bot.</p>':''}
+  <p class="small muted">Pause: no new trades; open trades keep their stop loss and take profit. Emergency stop: no new trades and the Trader closes the bot's positions.</p></section>
+  <section class="card s6"><div class="ch"><h2>Live trading</h2><span class="sp"></span>${icon('lock')}<span class="chip neg">Locked</span></div><p style="margin-top:0">Live trading stays locked until all of these are true and you confirm in writing:</p><ul class="list"><li><span class="wait">${icon('clock')}</span>Backtest on your broker's history reviewed and approved</li><li><span class="wait">${icon('clock')}</span>At least 4 weeks of demo forward testing with real demo orders</li><li><span class="wait">${icon('clock')}</span>Risk limits confirmed by you</li><li><span class="wait">${icon('clock')}</span>A separate written go-ahead</li></ul><button class="btn" data-act="botlive" style="margin-top:12px">${icon('lock')}Switch to live</button><p class="small muted">No result is ever guaranteed. Trading carries the risk of loss.</p></section>
+  <section class="card s6"><div class="ch"><h2>Set up the TEMPOFX Trader</h2></div><ol class="steps">
+  ${step(1,!!key,'Create your trading key',key?`<p>Key ending ••••${esc(key.hint)}${key.last_used_at?' · last used '+since(key.last_used_at):' · not used yet'}.</p><button class="btn sm" data-act="tkey" style="margin-top:6px">Create a new key</button>`:`<p>A separate key that only the Trader uses. Your read-only bridge key cannot trade.</p><button class="btn pri sm" data-act="tkey" style="margin-top:6px"${demo?'':' disabled'}>${icon('lock')}Create trading key</button>`)}
+  ${step(2,false,'Download the Trader',`<a class="btn sm" href="/downloads/TEMPOFX_Trader.mq5" download style="margin-top:6px">${icon('ext')}Download TEMPOFX_Trader.mq5</a>`)}
+  ${step(3,false,'Put it into MT5 and compile',`<p>Same as the bridge: <b>File → Open Data Folder → MQL5 → Experts</b>, paste the file, press <b>F4</b>, double-click <b>TEMPOFX_Trader</b>, press <b>F7</b> → <b>0 errors</b>.</p>`)}
+  ${step(4,false,'Turn on Algo Trading',`<p>Click <b>Algo Trading</b> on the MT5 toolbar so it turns green. The WebRequest address is the same one you added for the bridge.</p>`)}
+  ${step(5,online,'Start the Trader on EURUSD',`<p>Open a <b>EURUSD</b> chart (any timeframe), drag <b>TEMPOFX_Trader</b> onto it. In <b>Inputs</b> paste the trading key; in <b>Common</b> tick <b>Allow Algo Trading</b> → OK. The chart says <b>Connected</b>.</p>`)}
+  ${step(6,st==='running','Start the bot',`<p>Tap <b>Start bot (demo)</b>. Keep the read-only bridge running too, so trades and limits stay up to date.</p>`)}</ol></section>
+  <section class="card s6"><div class="ch"><h2>Last 24 hours</h2></div><div class="kvlist"><div><span>Candles analysed (no setup)</span><b>${t.no_setup||0}</b></div><div><span>Setups rejected by rules or limits</span><b>${t.rejected||0}</b></div><div><span>Orders sent</span><b>${(t.order||0)+(t.filled||0)+(t.failed||0)}</b></div><div><span>Orders filled</span><b class="pos">${t.filled||0}</b></div><div><span>Orders failed</span><b class="${t.failed?'neg':''}">${t.failed||0}</b></div><div><span>Blocked (not demo / wrong chart)</span><b>${t.blocked||0}</b></div></div>
+  <div class="ch" style="margin-top:16px"><h2>Demo forward test</h2><span class="sp"></span><span class="chip amb">DEMO</span></div>${bt.length?`<div class="kvlist"><div><span>Closed bot trades</span><b>${bt.length}</b></div><div><span>Win rate</span><b>${pct(fs.winRate)}</b></div><div><span>Profit factor</span><b>${pf(fs.pf)}</b></div><div><span>Net result</span><b class="${fs.net>=0?'pos':'neg'}">${money(fs.net,1)}</b></div>${appr&&appr.win_rate!=null?`<div><span>Approved backtest expected</span><b>${pct(+appr.win_rate)} win rate · PF ${appr.pf==null?'—':(+appr.pf).toFixed(2)}</b></div>`:''}</div>`:'<p class="muted small" style="margin:0">No bot trades have closed yet. Results appear here from real demo orders only.</p>'}</section>
+  <section class="card s12"><div class="ch"><h2>Decision log</h2><span class="sp"></span><span class="small muted">setups, rejections and orders · every candle is in the terminal feed</span></div>${(E.decisions||[]).length?`<div class="scroll"><table class="stack"><thead><tr><th>Candle (your time)</th><th>Outcome</th><th>Side</th><th>Reason</th><th class="r">Lots</th><th class="r">Risk</th><th class="r">Spread</th></tr></thead><tbody>${E.decisions.map(d=>`<tr><td>${fdt(new Date(d.bar_time))}</td><td>${outcomeChip(d.outcome)}</td><td>${d.side?`<span class="side-b ${d.side}">${d.side}</span>`:'—'}</td><td style="white-space:normal;min-width:260px">${esc(d.reason)}${d.exec_message?`<br><span class="small muted">MT5: ${esc(d.exec_message)}${d.ticket?' · ticket '+esc(d.ticket):''}</span>`:''}</td><td class="r">${d.volume!=null?(+d.volume).toFixed(2):'—'}</td><td class="r">${d.risk_money!=null?money(+d.risk_money):'—'}</td><td class="r">${d.spread_pips!=null?(+d.spread_pips).toFixed(1):'—'}</td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><span class="ei">${icon('bot')}</span><p>No setups yet. When the bot runs, every setup it finds, takes or rejects is listed here with the reason.</p></div>`}</section>
+  ${(E.events||[]).length?`<section class="card s12"><div class="ch"><h2>Your engine actions</h2></div><ul class="list small">${E.events.map(x=>`<li><span class="ok">${icon('check')}</span><span>${fdt(new Date(x.created_at))} · ${esc(x.action.replace(/_/g,' '))}${x.detail?' — '+esc(x.detail):''}</span></li>`).join('')}</ul></section>`:''}
+  </div>`;
+}
+
+/* ---------- backtesting ---------- */
+function pgBacktesting(){
+  const h=topbar('Backtesting','Test the exact bot rules on your broker\'s past EURUSD prices before anything changes.');
+  if(!ACC())return h+emptyConnect('Backtests use price history uploaded by the TEMPOFX Trader from your own MT5.');
+  const E=S.eng;if(!E)return h+loadingCard('Loading…');
+  const hist=E.history,req=E.engine.history_request,online=traderOnline(E.engine),same=E.draft.hash===E.approvedHash;
+  const list=E.backtests||[],sel=S.btSel&&S.btSel.id?S.btSel:null;
+  return h+`<div class="demo" style="background:var(--soft);color:var(--ink)"><span class="tag" style="background:var(--ink)">i</span><span>Backtests replay the same code the bot uses, on your broker's real past candles. They describe the past only, are never a forecast, and never change the bot by themselves.</span></div>
+  <div class="grid"><section class="card s6"><div class="ch"><h2>1 · Price history</h2></div><div class="kvlist"><div><span>M5 candles stored</span><b>${hist.candles.toLocaleString('en-US')}</b></div><div><span>From</span><b>${hist.from?fd(new Date(hist.from)):'—'}</b></div><div><span>To</span><b>${hist.to?fdt(new Date(hist.to)):'—'}</b></div></div>
+  ${req?`<p class="small" style="font-weight:600;color:var(--at)">Upload of ${req.months} months requested ${since(req.requested_at)}. ${online?'The Trader is uploading — this page updates as candles arrive.':'Waiting for the TEMPOFX Trader to come online in MT5.'}</p>`:''}
+  <div class="tools" style="margin-top:12px"><div class="field" style="flex:0 0 140px"><label for="hmonths">Months</label><select id="hmonths">${[3,6,12].map(m=>`<option${m===+(S.btf.hmonths||6)?' selected':''}>${m}</option>`).join('')}</select></div><button class="btn" data-act="histreq" style="align-self:flex-end">${icon('ext')}Upload from MT5</button></div><p class="small muted">The TEMPOFX Trader must be running in MT5. Needs at least about two weeks of candles.</p></section>
+  <section class="card s6"><div class="ch"><h2>2 · Run a backtest</h2></div><div class="form">
+  <div class="field full"><label for="btwhich">Rules to test</label><select id="btwhich"><option value="draft"${S.btf.btwhich==='approved'?'':' selected'}>Your settings from the Strategy page${same?' (same as the approved bot)':' (draft, not approved)'}</option><option value="approved"${S.btf.btwhich==='approved'?' selected':''}>The bot's approved version ${E.engine.params_version}</option></select></div>
+  <div class="field"><label for="bteq">Starting balance</label><input id="bteq" type="number" inputmode="decimal" value="${esc(S.btf.bteq||10000)}" min="100"></div><div class="field"><label for="btcomm">Commission per lot (round turn)</label><input id="btcomm" type="number" inputmode="decimal" value="${esc(S.btf.btcomm||0)}" min="0" step="0.5"></div>
+  <div class="field"><label for="btmonths">Months of history</label><select id="btmonths">${[1,3,6,12].map(m=>`<option${m===+(S.btf.btmonths||12)?' selected':''}>${m}</option>`).join('')}</select></div>
+  <div class="full"><button class="btn pri" data-act="btrun"${hist.candles<3000||S.btWait?' disabled':''}>${icon('perf')}Run backtest</button></div></div>
+  <p class="small muted">${hist.candles<3000?'Upload price history first (step 1).':'Uses your risk settings: '+S.d.risk.riskPct+'% per trade, max spread '+S.d.risk.maxSpread+' pips, daily loss '+S.d.risk.maxDaily+'%, drawdown '+S.d.risk.maxDD+'%, session '+esc(S.d.risk.sessStart)+'–'+esc(S.d.risk.sessEnd)+'.'} Exness Standard accounts charge no commission; spread is taken from each candle.</p></section>
+  <section class="card s12"><div class="ch"><h2>3 · Results</h2></div>${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>Run</th><th>Rules</th><th>Status</th><th class="r">Trades</th><th class="r">Win rate</th><th class="r">Profit factor</th><th class="r">Net</th><th class="r">Max drawdown</th><th></th></tr></thead><tbody>${list.map(b=>`<tr><td>${fdt(new Date(b.created_at))}</td><td>${b.params_hash===E.approvedHash?'<span class="chip">Approved rules</span>':'<span class="chip mut">Draft</span>'}${b.id===E.engine.approved_backtest_id?' <span class="chip">Approved</span>':''}</td><td>${b.status==='done'?'Done':b.status==='failed'?'<span class="neg">Failed</span>':'Running…'}${b.error?`<br><span class="small neg">${esc(b.error)}</span>`:''}</td><td class="r">${b.trades??'—'}</td><td class="r">${b.win_rate!=null?pct(+b.win_rate):'—'}</td><td class="r">${b.pf!=null?(+b.pf).toFixed(2):'—'}</td><td class="r ${+b.net>=0?'pos':'neg'}">${b.net!=null?money(+b.net,1):'—'}</td><td class="r">${b.dd!=null?pct(+b.dd,1):'—'}</td><td>${b.status==='done'?`<button class="btn sm" data-act="btopen" data-id="${esc(b.id)}">Open</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted small" style="margin:0">No backtests yet.</p>'}</section>
+  ${sel?btView(sel,E):''}</div>`;
+}
+function btView(b,E){
+  const r=b.result;if(!r)return '';const s=r.summary,trades=(r.trades||[]).map(t=>({...t,open:new Date(t.open),close:new Date(t.close)}));
+  lineChart('btc',[{pts:(r.curve||[]).map(p=>({t:p.t,v:p.v})),color:'#1DBF73'}]);
+  const rej=Object.entries(r.stats.rejected||{}).sort((a,b)=>b[1]-a[1]),ns=Object.entries(r.stats.noSetup||{}).sort((a,b)=>b[1]-a[1]);
+  const canApprove=b.id!==E.engine.approved_backtest_id&&b.params_hash!==E.approvedHash&&r.tradeCount>0;
+  const bar=(rows,tot)=>`<div class="bars lab">${rows.map(([k,v])=>`<div class="bar"><span>${esc(k)}</span><span class="t plain"><i style="left:0;width:${v/Math.max(1,tot)*100}%"></i></span><b class="num" style="text-align:right">${v.toLocaleString('en-US')}</b></div>`).join('')}</div>`;
+  return `<section class="card s12"><div class="ch"><div><h2>Backtest · ${fd(new Date(r.from))} – ${fd(new Date(r.to))}</h2><span class="small muted">${esc(r.dataSource||'')}</span></div><span class="sp"></span><span class="chip amb">BACKTEST · past data, not a forecast</span>${canApprove?'<button class="btn pri sm" data-act="btapprove" data-id="'+esc(b.id)+'">Approve these rules for demo</button>':''}</div>
+  <div class="kpis btk">${kpi('up','Net result',money(r.netProfit,1),'<span class="chip mut">'+r.returnPct.toFixed(1)+'% of '+money(r.startEquity)+'</span>',r.netProfit<0)}${kpi('target','Win rate',s.n?pct(s.winRate):'—','<span class="chip mut">'+r.tradeCount+' trades</span>')}${kpi('perf','Profit factor',pf(s.pf))}${kpi('strategy','Expectancy',money(s.expectancy,1),'<span class="chip mut">per trade</span>',s.expectancy<0)}${kpi('down','Max drawdown',pct(r.maxDrawdown,2),'',true)}</div>
+  <div class="grid"><div class="s12"><div class="fig" style="min-height:220px"><svg id="btc" role="img" aria-label="Backtest balance curve"></svg></div></div>
+  <div class="s6"><h3 style="margin:6px 0">Where setups came from</h3><div class="kvlist small"><div><span>Closed candles analysed</span><b>${r.stats.evaluations.toLocaleString('en-US')}</b></div><div><span>Setups found</span><b>${r.stats.setups}</b></div><div><span>Trades taken</span><b>${r.stats.taken}</b></div><div><span>Average result</span><b>${s.avgR==null?'—':s.avgR.toFixed(2)+' R'}</b></div><div><span>Longest losing streak</span><b>${s.lossStreak}</b></div></div>
+  <h3 style="margin:14px 0 6px">Why setups were rejected</h3>${rej.length?bar(rej,r.stats.setups):'<p class="muted small">None rejected.</p>'}</div>
+  <div class="s6"><h3 style="margin:6px 0">Why most candles had no setup</h3>${bar(ns.slice(0,6),r.stats.evaluations)}
+  <h3 style="margin:14px 0 6px">Weaknesses found</h3>${(r.weaknesses||[]).length?`<ul class="list small">${r.weaknesses.map(w=>`<li><span class="${w.level==='warn'?'you':'wait'}">${icon(w.level==='warn'?'alert':'bulb')}</span><span><b>${esc(w.title)}</b><br>${esc(w.text)}</span></li>`).join('')}</ul>`:'<p class="muted small">No clear weakness on this data.</p>'}<p class="small muted">Suggestions only. Nothing changes unless you edit the Strategy page, run a new backtest and approve it.</p></div>
+  <div class="s12"><h3 style="margin:6px 0">Rules tested</h3><p class="small muted" style="margin:0">MA ${r.params.ma} (${esc(r.params.maType)}) · RSI ${r.params.rsi} (pullback ${r.params.rsiLow}–50 / 50–${r.params.rsiHigh}) · ATR ${r.params.atr} × ${r.params.atrMult} · reward 1:${r.params.rr} · risk ${r.risk.riskPct}% · max spread ${r.risk.maxSpread} pips · session ${esc(r.risk.sessStart)}–${esc(r.risk.sessEnd)}</p></div>
+  <div class="s12"><h3 style="margin:10px 0 6px">Trades (latest ${Math.min(100,trades.length)} of ${r.tradeCount})</h3>${trades.length?`<div class="scroll tall"><table class="stack"><thead><tr><th>Opened</th><th>Side</th><th class="r">Lots</th><th class="r">Entry</th><th class="r">Exit</th><th>Result</th><th class="r">Net</th></tr></thead><tbody>${trades.slice(-100).reverse().map(t=>`<tr><td>${fdt(t.open)}</td><td><span class="side-b ${t.side}">${t.side}</span></td><td class="r">${t.lot.toFixed(2)}</td><td class="r">${fp(t.entry)}</td><td class="r">${fp(t.exit)}</td><td><span class="res ${t.res}">${t.res}</span></td><td class="r ${t.net>=0?'pos':'neg'}"><b>${money(t.net,1)}</b></td></tr>`).join('')}</tbody></table></div>`:'<p class="muted small">No trades.</p>'}</div></div></section>`;
+}
+
+/* ---------- live trading terminal ---------- */
+const TERM={tf:15,charts:null,data:null,feed:null,timer:null,replay:null,show:{struct:true,zones:true,levels:true},full:false,lines:[]};
+const TFS=[[60,'H1'],[15,'M15'],[5,'M5']];
+function loadLW(){return window.LightweightCharts?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='/vendor/lightweight-charts.js';s.onload=()=>window.LightweightCharts?res():rej(new Error('missing'));s.onerror=()=>rej(new Error('Chart library could not load'));document.head.appendChild(s)})}
+const TOFF=new Date().getTimezoneOffset()*60;const LT=t=>t-TOFF; // chart times in the member's own clock (one fixed offset keeps candles in order)
+function smaA(v,n){const o=new Array(v.length).fill(null);let s=0;for(let i=0;i<v.length;i++){s+=v[i];if(i>=n)s-=v[i-n];if(i>=n-1)o[i]=s/n}return o}
+function emaA(v,n){const o=new Array(v.length).fill(null),k=2/(n+1);let p=null;for(let i=0;i<v.length;i++){p=i===0?v[0]:v[i]*k+p*(1-k);if(i>=n-1)o[i]=p}return o}
+function rsiA(c,n){const o=new Array(c.length).fill(null);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=d>0?d:0,w=d<0?-d:0;if(i<=n){g+=u;l+=w;if(i===n){g/=n;l/=n;o[i]=l===0?100:100-100/(1+g/l)}}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;o[i]=l===0?100:100-100/(1+g/l)}}return o}
+function atrA(b,n){return smaA(b.map((x,i)=>i===0?x.h-x.l:Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c))),n)}
+// Swing points: a high/low with 3 lower highs/higher lows on each side, labelled against the previous swing.
+function swings(b,k=3){const out=[];let lastH=null,lastL=null;for(let i=k;i<b.length-k;i++){let hi=true,lo=true;for(let j=1;j<=k;j++){if(!(b[i].h>b[i-j].h&&b[i].h>=b[i+j].h))hi=false;if(!(b[i].l<b[i-j].l&&b[i].l<=b[i+j].l))lo=false}
+  if(hi){out.push({i,t:b[i].t,p:b[i].h,type:'H',label:lastH==null?'H':b[i].h>lastH?'HH':'LH'});lastH=b[i].h}if(lo){out.push({i,t:b[i].t,p:b[i].l,type:'L',label:lastL==null?'L':b[i].l>lastL?'HL':'LL'});lastL=b[i].l}}return out}
+// Support/resistance zones: swing prices that cluster within 0.3 ATR, touched at least twice.
+function zones(sw,atrNow,price){const pts=sw.map(s=>s.p).sort((a,b)=>a-b),z=[];for(const p of pts){const last=z[z.length-1];if(last&&p-last.hi<=0.3*atrNow){last.hi=p;last.n++}else z.push({lo:p,hi:p,n:1})}
+  return z.filter(x=>x.n>=2).map(x=>({...x,mid:(x.lo+x.hi)/2,kind:(x.lo+x.hi)/2>price?'R':'S'})).sort((a,b)=>Math.abs(a.mid-price)-Math.abs(b.mid-price)).slice(0,4)}
+function nearestBar(bars,t){let lo=0,hi=bars.length-1,ans=null;while(lo<=hi){const m=(lo+hi)>>1;if(bars[m].t<=t){ans=bars[m].t;lo=m+1}else hi=m-1}return ans}
+
+function pgLive(){
+  const h=topbar('Live trading terminal','Your broker\'s real prices and every decision the TEMPOFX bot makes.');
+  if(!ACC())return h+emptyConnect('The terminal shows your broker\'s live EURUSD prices from the TEMPOFX Trader in MT5.');
+  return h+`<div class="tstatus" id="tstatus"><span class="chip amb">DEMO environment · live trading locked</span><span class="chip mut">Loading…</span></div>
+  <div class="grid">
+  <section class="card s8 tchart" id="tcard"><div class="ch tbar"><div class="filters" style="margin:0">${TFS.map(([v,l])=>`<button class="${TERM.tf===v?'on':''}" data-act="ttf" data-v="${v}">${l}</button>`).join('')}</div><span class="sp"></span>
+  <span class="tquote" id="tquote"></span>
+  <button class="btn sm${TERM.show.struct?' on':''}" data-act="tshow" data-k="struct" title="Swing structure points">HH/LL</button><button class="btn sm${TERM.show.zones?' on':''}" data-act="tshow" data-k="zones" title="Support and resistance zones">S/R</button><button class="btn sm${TERM.show.levels?' on':''}" data-act="tshow" data-k="levels" title="Bot levels: zones, triggers, stop loss and take profit">Bot</button>
+  <button class="btn sm" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div>
+  <div id="treplay"></div><div class="tleg" id="tleg"></div>
+  <div class="tpane"><div id="tc-main" class="tc-main"></div><div class="tmsg" id="tmsg" hidden></div></div><div class="tlab">RSI ${S.d.strategy.rsi||14}</div><div id="tc-rsi" class="tc-sub"></div><div class="tlab">ATR ${S.d.strategy.atr||14}</div><div id="tc-atr" class="tc-sub"></div>
+  <p class="small muted" style="margin:8px 0 0" id="tsrc"></p><p class="small muted" style="margin:2px 0 0">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p></section>
+  <section class="card s4 tfeedcard"><div class="ch"><h2>Live decision feed</h2><span class="sp"></span><span class="chip mut" id="tfeedn"></span></div><div id="tfeed" class="tfeed"><p class="muted small">Loading real bot events…</p></div></section>
+  <section class="card s6"><div class="ch"><h2>What the bot sees now</h2></div><div id="tanalysis"><p class="muted small">Waiting for the first analysis from the Trader.</p></div></section>
+  ${positionsCard(D.real?D.positions:[],'s6').replace('<section class="card s6"','<section id="tpos" class="card s6"')}
+  <section class="card s12"><div class="ch"><h2>Trade replay</h2><span class="sp"></span><span class="small muted">see the chart around each entry and exit</span></div><div id="treplaylist">${tradeReplayList()}</div></section></div>`;
+}
+function tradeReplayList(){const T=(D.real?D.trades:[]).slice(-(TERM.more?60:(innerWidth<600?6:12))).reverse();return T.length?`<div class="scroll"><table class="stack"><thead><tr><th>Closed</th><th>Pair</th><th>Type</th><th>By</th><th class="r">Lots</th><th>Result</th><th class="r">Net</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${fdt(t.close)}</td><td>${esc(t.sym)}</td><td><span class="side-b ${t.side}">${t.side}</span></td><td>${isBotTrade(t)?'<span class="chip">TEMPOFX bot</span>':esc(t.strat)}</td><td class="r">${t.lot.toFixed(2)}</td><td><span class="res ${t.res}">${t.res}</span></td><td class="r ${t.net>=0?'pos':'neg'}"><b>${money(t.net,1)}</b></td><td><button class="btn sm" data-act="treplay" data-id="${esc(t.id)}">Replay</button></td></tr>`).join('')}</tbody></table></div>${!TERM.more&&D.trades.length>T.length?'<button class="btn sm" data-act="tmore" style="margin-top:10px">Show more trades</button>':''}`:'<p class="muted small" style="margin:0">No closed trades from your MT5 account yet. Real trades appear here once the bridge syncs them.</p>'}
+
+function termStop(){clearInterval(TERM.timer);TERM.timer=null;if(TERM.charts){try{TERM.charts.main.remove();TERM.charts.rsi.remove();TERM.charts.atr.remove()}catch(e){}TERM.charts=null}}
+async function termInit(){
+  termStop();
+  try{await loadLW()}catch(e){const m=$('#tmsg');if(m){m.hidden=false;m.textContent='The chart could not load. Check your connection and reopen this page.'}return}
+  if(route()!=='live-trading'||!$('#tc-main'))return;
+  const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
+  const base={autoSize:true,layout:{background:{type:'solid',color:v('--card')},textColor:v('--mut'),fontFamily:"'Plus Jakarta Sans',system-ui,sans-serif"},grid:{vertLines:{color:v('--line')},horzLines:{color:v('--line')}},rightPriceScale:{borderColor:v('--line'),minimumWidth:72},timeScale:{borderColor:v('--line'),timeVisible:true,secondsVisible:false,rightOffset:4},crosshair:{mode:0},handleScroll:true,handleScale:true};
+  const LW=window.LightweightCharts,main=LW.createChart($('#tc-main'),base),rsiC=LW.createChart($('#tc-rsi'),{...base,timeScale:{...base.timeScale,visible:false}}),atrC=LW.createChart($('#tc-atr'),base);
+  const c=main.addCandlestickSeries({upColor:'#1DBF73',downColor:'#E5484D',borderUpColor:'#1DBF73',borderDownColor:'#E5484D',wickUpColor:'#1DBF73',wickDownColor:'#E5484D'});
+  const ma=main.addLineSeries({color:'#3B82F6',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+  const rsi=rsiC.addLineSeries({color:'#8B5CF6',lineWidth:2,priceLineVisible:false});
+  for(const [p,col] of [[70,v('--mut')],[50,v('--line')],[30,v('--mut')]])rsi.createPriceLine({price:p,color:col,lineWidth:1,lineStyle:2,axisLabelVisible:false});
+  const atr=atrC.addLineSeries({color:'#F59E0B',lineWidth:2,priceLineVisible:false});
+  let syncing=false;const sync=(from,tos)=>from.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||syncing)return;syncing=true;tos.forEach(t=>t.timeScale().setVisibleLogicalRange(r));syncing=false});
+  sync(main,[rsiC,atrC]);sync(atrC,[main,rsiC]);
+  main.subscribeCrosshairMove(p=>{const leg=$('#tleg');if(!leg||!TERM.data)return;const b=p&&p.time&&TERM.data.byTime.get(p.time);if(!b){leg.textContent='';return}const d=TERM.data.digits;leg.textContent=`${new Date((p.time)*1000).toISOString().slice(0,16).replace('T',' ')} · O ${b.o.toFixed(d)} H ${b.h.toFixed(d)} L ${b.l.toFixed(d)} C ${b.c.toFixed(d)}${b.ma!=null?' · MA '+b.ma.toFixed(d):''}${b.rsi!=null?' · RSI '+b.rsi.toFixed(1):''}`});
+  TERM.charts={main,rsi:rsiC,atr:atrC,c,ma,rsiS:rsi,atrS:atr};
+  await termLoad(true);
+  TERM.timer=setInterval(()=>{if(document.visibilityState==='visible'&&route()==='live-trading'&&!TERM.replay)termLoad(false)},15000);
+}
+async function termLoad(first){
+  if(!TERM.charts)return;
+  try{
+    const [cd,fd2]=await Promise.all([api('GET','/api/terminal/candles?tf='+TERM.tf),api('GET','/api/engine/feed')]);
+    TERM.feed=fd2;termDraw(cd,first);termFeed();termStatus(cd);termAnalysis();
+  }catch(e){if(e.status===401)showAuth('login');else{const s=$('#tsrc');if(s)s.textContent='Could not reach TEMPOFX: '+e.message}}
+}
+function termDraw(cd,fit){
+  const C=TERM.charts,m=$('#tmsg');if(!C)return;
+  let bars=(cd.bars||[]).map(a=>({t:a[0],o:a[1],h:a[2],l:a[3],c:a[4]}));
+  if(cd.forming)bars.push({t:cd.forming[0],o:cd.forming[1],h:cd.forming[2],l:cd.forming[3],c:cd.forming[4],forming:true});
+  if(!bars.length){m.hidden=false;m.innerHTML=`<b>No market data yet.</b><br>${esc(cd.message||'Start the TEMPOFX Trader on a EURUSD chart in MT5.')}<br><a href="#bot">Set up the Trader</a>`;C.c.setData([]);C.ma.setData([]);C.rsiS.setData([]);C.atrS.setData([]);return}
+  m.hidden=true;
+  termSeries(bars,cd.digits||5,fit);
+  const s=$('#tsrc');if(s)s.textContent=`Data: ${cd.source} · last closed candle ${cd.lastClosedAt?fdt(new Date(cd.lastClosedAt)):'—'}${cd.forming?' · the last candle is still forming':''}`;
+  const q=$('#tquote');if(q)q.innerHTML=cd.quote?`<span class="${cd.quote.fresh?'pos':'muted'}">Bid ${(+cd.quote.bid).toFixed(cd.digits)} · Ask ${(+cd.quote.ask).toFixed(cd.digits)}</span> <span class="muted">${since(cd.quote.at)}</span>`:'';
+}
+function termSeries(bars,digits,fit){
+  const C=TERM.charts,p=(S.eng&&S.eng.engine.params)||{ma:50,maType:'EMA',rsi:14,atr:14,touchAtr:0.25},cl=bars.map(b=>b.c);
+  const maV=(p.maType==='SMA'?smaA:emaA)(cl,p.ma||50),rsV=rsiA(cl,p.rsi||14),atV=atrA(bars,p.atr||14);
+  const byTime=new Map();bars.forEach((b,i)=>{b.ma=maV[i];b.rsi=rsV[i];byTime.set(LT(b.t),b)});
+  TERM.data={bars,digits,byTime};
+  const pf2={type:'price',precision:digits,minMove:1/10**digits};C.c.applyOptions({priceFormat:pf2});C.ma.applyOptions({priceFormat:pf2});C.atrS.applyOptions({priceFormat:{type:'price',precision:digits,minMove:1/10**digits}});
+  C.c.setData(bars.map(b=>({time:LT(b.t),open:b.o,high:b.h,low:b.l,close:b.c,...(b.forming?{color:'rgba(150,150,150,.55)',wickColor:'rgba(150,150,150,.75)',borderColor:'rgba(150,150,150,.75)'}:{})})));
+  C.ma.setData(bars.map((b,i)=>maV[i]==null?null:{time:LT(b.t),value:maV[i]}).filter(Boolean));
+  C.rsiS.setData(bars.map((b,i)=>rsV[i]==null?null:{time:LT(b.t),value:rsV[i]}).filter(Boolean));
+  C.atrS.setData(bars.map((b,i)=>atV[i]==null?null:{time:LT(b.t),value:atV[i]}).filter(Boolean));
+  // overlays
+  for(const l of TERM.lines){try{C.c.removePriceLine(l)}catch(e){}}TERM.lines=[];
+  const line=(price,color,title,style)=>{if(!(price>0))return;TERM.lines.push(C.c.createPriceLine({price:+price,color,lineWidth:1,lineStyle:style??2,axisLabelVisible:true,title}))};
+  const markers=[],sw=swings(bars.filter(b=>!b.forming)),last=bars[bars.length-1],atrNow=atV[atV.length-1]||0;
+  if(TERM.show.struct)for(const s of sw.slice(-24))markers.push({time:LT(s.t),position:s.type==='H'?'aboveBar':'belowBar',color:s.label==='HH'||s.label==='HL'?'#1DBF73':s.label==='LH'||s.label==='LL'?'#E5484D':'#8A8F8C',shape:'circle',size:0.6,text:s.label});
+  if(TERM.show.zones&&atrNow)for(const z of zones(sw,atrNow,last.c))line(z.mid,z.kind==='R'?'#E5484D':'#1DBF73',`${z.kind==='R'?'Resistance':'Support'} ×${z.n}`,1);
+  const A=TERM.feed&&TERM.feed.analysis;
+  if(TERM.show.levels&&A&&!TERM.replay){
+    if(TERM.tf===15&&A.m15&&A.m15.ma&&A.m15.atr){line(A.m15.ma+(p.touchAtr||0.25)*A.m15.atr,'#3B82F6','M15 pullback zone',3);line(A.m15.ma-(p.touchAtr||0.25)*A.m15.atr,'#3B82F6','',3)}
+    if(TERM.tf===5&&A.m5&&A.m5.level)line(A.m5.level,'#8B5CF6','M5 entry trigger',3);
+  }
+  // bot setups and orders from real recorded decisions
+  const dec=((TERM.feed&&TERM.feed.decisions)||[]).filter(d=>d.side&&d.outcome!=='no_setup');
+  for(const d of dec){const tb=nearestBar(bars,Math.floor(new Date(d.bar_time)/1000));if(tb==null)continue;const buy=d.side==='BUY',ok=d.outcome==='filled'||d.outcome==='order';
+    markers.push({time:LT(tb),position:buy?'belowBar':'aboveBar',color:ok?(buy?'#1DBF73':'#E5484D'):'#8A8F8C',shape:buy?'arrowUp':'arrowDown',text:ok?`${d.side} ${d.volume!=null?(+d.volume).toFixed(2):''}`:'Rejected'})}
+  // open positions: entry, stop loss, take profit, reward-to-risk
+  if(TERM.show.levels&&!TERM.replay)for(const ps of (D.real?D.positions:[])){const e=+ps.price_open,sl=+ps.sl,tp=+ps.tp,fl=(+ps.profit||0)+(+ps.swap||0),bot=String(ps.magic)===BOT_MAGIC;
+    line(e,'#3B82F6',`${bot?'Bot ':''}${ps.side} ${(+ps.volume).toFixed(2)} · ${money(fl,1)}`,0);if(sl)line(sl,'#E5484D','Stop loss',0);if(tp)line(tp,'#1DBF73',`Take profit${sl?' · 1:'+(Math.abs(tp-e)/Math.abs(e-sl)).toFixed(2):''}`,0);
+    const tb=nearestBar(bars,Math.floor(new Date(ps.opened_at||ps.open)/1000));if(tb!=null)markers.push({time:LT(tb),position:ps.side==='BUY'?'belowBar':'aboveBar',color:'#3B82F6',shape:ps.side==='BUY'?'arrowUp':'arrowDown',text:'Entry'})}
+  // closed trades in view (or the trade being replayed)
+  const T=TERM.replay?[TERM.replay]:(D.real?D.trades:[]).filter(t=>t.close/1000>=bars[0].t);
+  for(const t of T){const a=nearestBar(bars,Math.floor(t.open/1000)),b2=nearestBar(bars,Math.floor(t.close/1000));
+    if(a!=null)markers.push({time:LT(a),position:t.side==='BUY'?'belowBar':'aboveBar',color:'#3B82F6',shape:t.side==='BUY'?'arrowUp':'arrowDown',text:`${t.side} ${t.lot.toFixed(2)}`});
+    if(b2!=null)markers.push({time:LT(b2),position:'aboveBar',color:t.net>=0?'#1DBF73':'#E5484D',shape:'circle',text:`${t.res} ${money(t.net,1)}`})}
+  if(TERM.replay){const t=TERM.replay;line(t.entry,'#3B82F6','Entry',0);if(t.sl)line(t.sl,'#E5484D','Stop loss',0);if(t.tp)line(t.tp,'#1DBF73',`Take profit${t.sl?' · 1:'+(Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl)).toFixed(2):''}`,0);line(t.exit,t.net>=0?'#1DBF73':'#E5484D',`Exit ${money(t.net,1)}`,2)}
+  markers.sort((a,b)=>a.time-b.time);C.c.setMarkers(markers);
+  if(fit){const n=bars.length;C.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(window.innerWidth<600?70:140)),to:n+3})}
+}
+function termStatus(cd){
+  const f=TERM.feed,s=f&&f.status,el=$('#tstatus');if(!el||!s)return;
+  const online=s.last_poll_at&&Date.now()-new Date(s.last_poll_at)<60000,analysing=s.state==='running'&&s.last_tick_at&&Date.now()-new Date(s.last_tick_at)<7*60000;
+  const bridge=s.last_sync_at&&Date.now()-new Date(s.last_sync_at)<3*60000;
+  const c=(ok,t)=>`<span class="chip ${ok===true?'':ok===false?'neg':'mut'}"><span class="dot ${ok===true?'on':ok===false?'err':'off'}" style="width:8px;height:8px"></span>${t}</span>`;
+  el.innerHTML=`<span class="chip amb">${s.account_type==='Demo'?'DEMO':'REAL'} · live trading locked</span>${c(s.state==='running'?true:s.state==='stopped'?false:null,'Bot '+(STATE_LABEL[s.state]||s.state).toLowerCase())}${c(analysing?true:s.state==='running'?false:null,analysing?'Analysing every M5 close':s.state==='running'?'Waiting for the Trader':'Not analysing')}${c(online?true:false,online?'MT5 Trader online':'MT5 Trader offline')}${c(bridge?true:s.last_sync_at?false:null,bridge?'Bridge synced '+since(s.last_sync_at):s.last_sync_at?'Bridge last sync '+since(s.last_sync_at):'Bridge not connected')}${c(null,esc(s.symbol)+' · '+(TFS.find(x=>x[0]===TERM.tf)||[])[1])}${c(null,'Last analysis '+since(s.last_tick_at))}`;
+}
+function decSteps(d){
+  const a=d.analysis||{},L=[],n5=v=>v==null?'—':(+v).toFixed(5);
+  if(a.h1)L.push(['Analysing H1',a.h1.reason+(a.h1.ma!=null?` · MA ${n5(a.h1.ma)} · RSI ${a.h1.rsi??'—'}`:''),a.h1.ok]);
+  if(a.m15)L.push(['Confirming M15',a.m15.reason+(a.m15.ma!=null?` · MA ${n5(a.m15.ma)} · RSI ${a.m15.rsi??'—'} · ATR ${n5(a.m15.atr)}`:''),a.m15.ok]);
+  if(a.m5)L.push(['Checking M5',a.m5.reason,a.m5.ok]);
+  if(d.side&&d.outcome!=='no_setup'){if(d.spread_pips!=null)L.push(['Checking spread',(+d.spread_pips).toFixed(1)+' pips',!/Spread/.test(d.reason)]);
+    if(d.outcome==='rejected'||d.outcome==='blocked')L.push(['Checking risk limits',d.reason,false]);
+    else{L.push(['Checking risk limits','Within daily loss, drawdown and position limits',true]);if(d.volume!=null)L.push(['Calculating lot size',`${(+d.volume).toFixed(2)} lots · risk ${money(+d.risk_money)} · SL ${n5(d.sl)} · TP ${n5(d.tp)}`,true])}}
+  return L;
+}
+function termFeed(){
+  const el=$('#tfeed'),f=TERM.feed;if(!el||!f)return;const ds=f.decisions||[];const cnt=$('#tfeedn');if(cnt)cnt.textContent=ds.length?'latest '+ds.length:'';
+  const evs=(f.events||[]).map(x=>({t:new Date(x.created_at),html:`<div class="fi ev"><b>${esc(x.action.replace(/_/g,' '))}</b>${x.detail?' — '+esc(x.detail):''}</div>`}));
+  const closes=(D.real?D.trades:[]).filter(t=>isBotTrade(t)&&Date.now()-t.close<3*864e5).map(t=>({t:t.close,html:`<div class="fi ${t.net>=0?'okk':'bad'}"><b>Trade closed</b> · ${t.side} ${t.lot.toFixed(2)} ${esc(t.sym)} · ${t.res} · ${money(t.net,1)}</div>`}));
+  let full=0;const items=ds.map(d=>{const out=d.outcome;if(out==='no_setup'&&full++>0)return{t:new Date(d.created_at),html:`<div class="fi ns"><div class="fh"><span>No setup · ${esc(d.reason)}</span><span class="sp"></span><span class="small">${fdt(new Date(d.created_at))}</span></div></div>`};const L=decSteps(d);const head=out==='no_setup'?'No setup — waiting':out==='rejected'?'Setup rejected':out==='blocked'?'Blocked':out==='order'?'Trade submitted to MT5':out==='filled'?'Trade opened':'Order failed';
+    return{t:new Date(d.created_at),html:`<div class="fi ${out==='filled'?'okk':out==='failed'||out==='blocked'?'bad':out==='rejected'?'warn':''}"><div class="fh"><b>${head}</b>${d.side?` <span class="side-b ${d.side}">${d.side}</span>`:''}<span class="sp"></span><span class="small muted">${fdt(new Date(d.created_at))}</span></div><ul>${L.map(([k,v,ok])=>`<li class="${ok?'y':'n'}"><span>${ok?'✓':'✗'}</span><span><b>${k}:</b> ${esc(v)}</span></li>`).join('')}${out==='filled'?`<li class="y"><span>✓</span><span><b>Trade opened:</b> ticket ${esc(d.ticket||'')} at ${d.fill_price!=null?(+d.fill_price).toFixed(5):'—'}</span></li>`:''}${out==='failed'?`<li class="n"><span>✗</span><span><b>MT5:</b> ${esc(d.exec_message||'')}</span></li>`:''}</ul></div>`}});
+  const all=[...items,...evs,...closes].sort((a,b)=>b.t-a.t).slice(0,40);
+  el.innerHTML=all.length?all.map(x=>x.html).join(''):`<div class="empty"><span class="ei">${icon('bot')}</span><p>No bot events yet. When the bot is running, each closed M5 candle adds a real entry here: what it checked, what it found and what it did.</p></div>`;
+}
+function termAnalysis(){
+  const el=$('#tanalysis'),A=TERM.feed&&TERM.feed.analysis;if(!el)return;
+  if(!A){el.innerHTML='<p class="muted small" style="margin:0">No analysis yet. It appears after the TEMPOFX Trader sends its first closed M5 candle.</p>';return}
+  const row=(tf,x,extra)=>x?`<div class="tfc"><div class="h"><span class="muted small" style="font-weight:700">${tf}</span><span class="chip ${x.ok?'':'mut'}">${x.ok?icon('check')+'Pass':'Waiting'}</span></div><span class="small">${esc(x.reason)}</span><span class="small muted">${extra}</span></div>`:`<div class="tfc"><div class="h"><span class="muted small" style="font-weight:700">${tf}</span><span class="chip mut">Not reached</span></div><span class="small muted">Checked only after the timeframe above passes.</span></div>`;
+  const n5=v=>v==null?'—':(+v).toFixed(5);
+  el.innerHTML=`<div class="kvlist small" style="margin-bottom:10px"><div><span>Analysed at</span><b>${fdt(new Date(A.at))} (${since(A.at)})</b></div><div><span>Direction (H1)</span><b class="${A.h1&&A.h1.bias==='BUY'?'pos':A.h1&&A.h1.bias==='SELL'?'neg':''}">${A.h1&&A.h1.bias?A.h1.bias==='BUY'?'Bullish':'Bearish':'Unclear'}</b></div><div><span>Spread then</span><b>${A.spreadPips} pips</b></div><div><span>Result</span><b>${A.side?A.side+' setup':esc(A.stage==='h1'?'Waiting for H1':A.stage==='m15'?'Waiting for M15':'Waiting for M5')}</b></div></div>
+  <div class="tf">${row('H1 · direction',A.h1,A.h1?`MA ${n5(A.h1.ma)} · slope ${n5(A.h1.slope)} · RSI ${A.h1.rsi??'—'} · ${esc(A.h1.structure||'')}`:'')}${row('M15 · pullback',A.m15,A.m15?`MA ${n5(A.m15.ma)} · RSI ${A.m15.rsi??'—'} (extreme ${A.m15.rsiExtreme??'—'}) · ATR ${n5(A.m15.atr)}`:'')}${row('M5 · entry',A.m5,A.m5?`Trigger ${n5(A.m5.level)} · RSI ${A.m5.rsi??'—'}`:'')}</div>`;
+}
+async function termReplay(id){
+  const t=D.trades.find(x=>String(x.id)===String(id));if(!t||!TERM.charts)return;
+  const span=Math.max(3*3600,(t.close-t.open)/1000),from=Math.floor(t.open/1000-span),to=Math.floor(t.close/1000+span/2);
+  try{const cd=await api('GET',`/api/terminal/candles?tf=5&from=${from}&to=${to}`);TERM.tf=5;TERM.replay=t;
+    document.querySelectorAll('[data-act=ttf]').forEach(b=>b.classList.toggle('on',+b.dataset.v===5));
+    const r=$('#treplay');if(r)r.innerHTML=`<div class="demo" style="margin:0 0 10px"><span class="tag">REPLAY</span><span>${t.side} ${t.lot.toFixed(2)} ${esc(t.sym)} · ${fdt(t.open)} → ${fdt(t.close)} · ${t.res} · ${money(t.net,1)}</span><button class="btn sm" data-act="tlive">Back to live</button></div>`;
+    if(!(cd.bars||[]).length){const m=$('#tmsg');m.hidden=false;m.innerHTML='No stored candles cover this trade. Upload price history on the Backtesting page to replay older trades.';return}
+    termDraw({...cd,forming:null},true);window.scrollTo({top:$('#tcard').offsetTop-70,behavior:'smooth'})}catch(e){toast(e.message)}
+}
+
+const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -505,6 +709,8 @@ async function copyText(t,label){try{await navigator.clipboard.writeText(t);toas
 async function loadDeliveries(){try{S.deliveries=(await api('GET','/api/notifications/deliveries')).items;if(route()==='profile'&&!typing())render()}catch(e){}}
 function afterRender(cur){
   paintBadge();
+  if(cur==='live-trading')termInit().then(()=>{if(TERM.pending){const id=TERM.pending;TERM.pending=null;termReplay(id)}});else{termStop();if(TERM.full){TERM.full=false;document.body.classList.remove('tfull')}}
+  if(['bot','backtesting','live-trading','strategy'].includes(cur)&&ACC()&&!S.eng&&!S.loading.eng){S.loading.eng=1;loadEngine().finally(()=>{S.loading.eng=0})}
   if(cur==='notifications'&&S.notifs==null&&!S.loading.n){S.loading.n=1;loadNotifs().then(()=>{if(route()==='notifications')render()}).finally(()=>{S.loading.n=0})}
   if(cur==='profile'&&S.deliveries==null&&!S.loading.dl){S.loading.dl=1;S.deliveries=[];loadDeliveries().finally(()=>{S.loading.dl=0})}
   if(cur==='reports'&&D.real&&S.serverReports==null&&!S.loading.sr){S.loading.sr=1;S.serverReports=[];api('GET','/api/reports').then(r=>{S.serverReports=r.items;if(route()==='reports'&&!typing())render()}).catch(()=>{}).finally(()=>{S.loading.sr=0})}
@@ -534,7 +740,7 @@ const ACT={
     if(!$('#veil').classList.contains('open'))return;
     $('#sheet').innerHTML=`<div class="ch"><h2>Notifications</h2><span class="sp"></span>${S.unread?'<button class="btn sm" data-act="nreadall">Mark all read</button>':''}<button class="btn sm" data-act="close">Close</button></div>${top.length?`<ul class="list nlist">${top.map(notifItem).join('')}</ul>`:`<div class="empty"><span class="ei">${icon('bell')}</span><p>No notifications yet.</p></div>`}<div class="tools" style="margin-top:12px"><a class="btn" href="#notifications" data-act="close">See all notifications</a><a class="btn" href="#profile" data-act="close">Preferences</a></div>`},
   trade(b){const t=D.trades.find(x=>x.id===b.dataset.id);if(!t)return;const why=t.side==='BUY'?'H1 bullish above MA 50 · M15 pullback with RSI turning up · M5 closed above the swing high':'H1 bearish below MA 50 · M15 pullback with RSI turning down · M5 closed below the swing low';
-    openSheet(`<div class="ch"><h2>Trade ${esc(t.id)}</h2><span class="side-b ${t.side}">${t.side}</span><span class="res ${t.res}">${t.res}</span><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div>${t.real?'<span class="chip">Real · from MT5 history</span>':'<span class="chip amb">Demo trade</span>'}<div class="kvlist small" style="margin-top:10px">${[['Trade ID',t.id],['Trading account',t.acct],['Currency pair',t.sym],['Lot size',t.lot.toFixed(2)],['Entry price',fp(t.entry)],['Exit price',fp(t.exit)],['Stop loss',t.real?fp(t.sl):fp(t.sl)+' ('+t.slp+' pips)'],['Take profit',fp(t.tp)],['Opened',fdt(t.open)],['Closed',fdt(t.close)],...(t.real?[['Result in R',t.slp?(t.pips/t.slp).toFixed(2)+' R':'— (no stop loss)']]:[['Result in pips',(t.pips>0?'+':'')+t.pips.toFixed(1)]]),['Gross P/L',money(t.gross,1)],['Commission',money(t.comm)],['Swap',money(t.swap)],['Other fees',money(t.fees)],['Net P/L',money(t.net,1)],['Strategy',t.strat]].map(([a,v])=>`<div><span>${a}</span><b>${esc(v)}</b></div>`).join('')}</div>${t.real?`<div class="rule"><b>How it closed</b><p>${t.res==='TP'?'Take profit was hit.':t.res==='SL'?'Stop loss was hit.':t.res==='Stop out'?'Closed by the broker (stop out).':t.res==='EA'?'Closed by an Expert Advisor.':'Closed manually.'} Opened by: ${esc(t.strat)}.</p></div>`:`<div class="rule"><b>Why it was taken</b><p>${why}</p></div>`}`)},
+    openSheet(`<div class="ch"><h2>Trade ${esc(t.id)}</h2><span class="side-b ${t.side}">${t.side}</span><span class="res ${t.res}">${t.res}</span><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div>${t.real?'<span class="chip">Real · from MT5 history</span>':'<span class="chip amb">Demo trade</span>'}<div class="kvlist small" style="margin-top:10px">${[['Trade ID',t.id],['Trading account',t.acct],['Currency pair',t.sym],['Lot size',t.lot.toFixed(2)],['Entry price',fp(t.entry)],['Exit price',fp(t.exit)],['Stop loss',t.real?fp(t.sl):fp(t.sl)+' ('+t.slp+' pips)'],['Take profit',fp(t.tp)],['Opened',fdt(t.open)],['Closed',fdt(t.close)],...(t.real?[['Result in R',t.slp?(t.pips/t.slp).toFixed(2)+' R':'— (no stop loss)']]:[['Result in pips',(t.pips>0?'+':'')+t.pips.toFixed(1)]]),['Gross P/L',money(t.gross,1)],['Commission',money(t.comm)],['Swap',money(t.swap)],['Other fees',money(t.fees)],['Net P/L',money(t.net,1)],['Strategy',t.strat]].map(([a,v])=>`<div><span>${a}</span><b>${esc(v)}</b></div>`).join('')}</div>${t.real?`<div class="rule"><b>How it closed</b><p>${t.res==='TP'?'Take profit was hit.':t.res==='SL'?'Stop loss was hit.':t.res==='Stop out'?'Closed by the broker (stop out).':t.res==='EA'?'Closed by an Expert Advisor.':'Closed manually.'} Opened by: ${esc(t.strat)}.</p></div><button class="btn" data-act="treplay" data-id="${esc(t.id)}" style="margin-top:10px">${icon('live')}Replay on the chart</button>`:`<div class="rule"><b>Why it was taken</b><p>${why}</p></div>`}`)},
   csv(b){if(b.dataset.what==='history'){const T=histFiltered();copyText(csvOf([['Trade ID','Account','Pair','Type','Entry','Exit','Lot','Stop loss','Take profit','Opened','Closed','Gross','Commission','Swap','Fees','Net','Strategy','Result'],...T.map(t=>[t.id,t.acct,t.sym,t.side,t.entry,t.exit,t.lot,t.sl,t.tp,fdt(t.open),fdt(t.close),t.gross,t.comm,t.swap,t.fees,t.net,t.strat,t.res])]),T.length+' trades copied as CSV')}},
   copy(b){copyText(b.dataset.v,b.dataset.l||'Copied')},
   share(b){navigator.share({title:'TEMPOFX',text:'Join me on TEMPOFX — an intelligent, rules-based trading system.',url:b.dataset.v}).catch(()=>{})},
@@ -545,11 +751,30 @@ const ACT={
       render();loadActivity()}catch(e){toast(e.message)}},
   async rvkey(b){const a=ACC();if(!a)return;if(!b.dataset.ok){openSheet(`<h2>Revoke the bridge key?</h2><p class="muted">MT5 stops sending updates until you create a new key and paste it into the bridge. Data already synced stays.</p><div class="tools"><button class="btn dan" data-act="rvkey" data-ok="1">Revoke key</button><button class="btn" data-act="close">Cancel</button></div>`);return}
     try{await api('POST','/api/accounts/'+encodeURIComponent(a.id)+'/key/revoke',{});closeSheet();toast('Key revoked');loadReal(true);loadActivity()}catch(e){toast(e.message)}},
-  async disc2(){const a=ACC();if(!a)return;try{await api('DELETE','/api/accounts/'+encodeURIComponent(a.id));S.accounts=S.accounts.filter(x=>x.id!==a.id);D=DEMO;CUR='$';S.syncEvents=[];closeSheet();render();toast('Account disconnected');loadActivity()}catch(e){toast(e.message)}},
+  async disc2(){const a=ACC();if(!a)return;try{await api('DELETE','/api/accounts/'+encodeURIComponent(a.id));S.accounts=S.accounts.filter(x=>x.id!==a.id);S.eng=null;D=DEMO;CUR='$';S.syncEvents=[];closeSheet();render();toast('Account disconnected');loadActivity()}catch(e){toast(e.message)}},
   async rmphoto(){try{const r=await api('PUT','/api/profile',{photo:''});S.user=r.user;render();toast('Photo removed')}catch(e){toast(e.message)}},
   async logout(){try{await api('POST','/api/auth/logout',{})}catch(e){}closeSheet();showAuth('login')},
   async install(){const p=S.install;if(!p)return;S.install=null;closeSheet();try{p.prompt();await p.userChoice}catch(e){}render()},
   async ustatus(b){try{await api('POST','/api/admin/users/'+encodeURIComponent(b.dataset.id)+'/status',{status:b.dataset.s});S.admin=await api('GET','/api/admin/overview');render();toast('User updated')}catch(e){toast(e.message)}},
+  /* Phase 4: bot, backtests, terminal */
+  async bot(b){const a=b.dataset.a,E=S.eng;if(!E)return;
+    if(a==='stop'&&!b.dataset.ok){openSheet(`<h2>Emergency stop?</h2><p class="muted">The bot stops at once and opens no new trades. The TEMPOFX Trader closes the bot's open positions on your demo account within about 15 seconds while MT5 is running. Your own manual trades are not touched.</p><div class="tools"><button class="btn dan" data-act="bot" data-a="stop" data-ok="1">${icon('alert')}Stop everything</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+    if(a==='start'&&E.engine.state==='stopped'&&!b.dataset.ok){openSheet(`<h2>Start the bot again?</h2><p class="muted">It was emergency-stopped. It will trade your demo account again under the approved rules and your risk limits.</p><div class="tools"><button class="btn pri" data-act="bot" data-a="start" data-ok="1">Start again (demo)</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+    try{await api('POST','/api/engine/state',{action:a,confirm:b.dataset.ok==='1'});closeSheet();toast({start:'Bot started on demo',resume:'Bot resumed',pause:'Bot paused',stop:'Emergency stop sent'}[a]||'Done');await loadEngine();render();loadActivity()}catch(e){closeSheet();toast(e.message)}},
+  botlive(){openSheet(`<h2>${icon('lock')} Live trading is locked</h2><p class="muted">The bot can only trade a demo account. Live trading opens only after a reviewed backtest, at least 4 weeks of demo forward testing with real demo orders, your confirmed risk limits and a separate written go-ahead. No result is ever guaranteed.</p><div class="tools"><button class="btn" data-act="close">OK</button></div>`)},
+  async tkey(b){const E=S.eng;if(!E)return;if(E.key&&!b.dataset.ok){openSheet(`<h2>Create a new trading key?</h2><p class="muted">The current key (••••${esc(E.key.hint)}) stops working at once. Paste the new key into the TEMPOFX Trader in MT5.</p><div class="tools"><button class="btn pri" data-act="tkey" data-ok="1">Create new key</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+    try{const r=await api('POST','/api/engine/trade-key',{});openSheet(`<div class="ch"><h2>Your trading key</h2><span class="sp"></span><button class="btn sm" data-act="close">Done</button></div><p class="muted" style="margin-top:0">Copy it now and paste it into the TEMPOFX Trader in MT5 (step 5). It is shown only once and works only for your demo account. Never share it.</p><div class="field"><label for="tkey">Trading key</label><input id="tkey" readonly value="${esc(r.key)}" style="font-family:ui-monospace,monospace"></div><button class="btn pri" style="margin-top:12px" data-act="copy" data-v="${esc(r.key)}" data-l="Trading key copied">${icon('copy')}Copy key</button>`);loadEngine();loadActivity()}catch(e){toast(e.message)}},
+  async histreq(){const m=+(($('#hmonths')||{}).value||6);try{await api('POST','/api/engine/history-request',{months:m});toast('Upload requested — keep the TEMPOFX Trader running in MT5');await loadEngine();render()}catch(e){toast(e.message)}},
+  async btrun(){const v=id=>($('#'+id)||{}).value;try{const r=await api('POST','/api/backtests',{which:v('btwhich'),equity:+v('bteq'),commissionPerLot:+v('btcomm'),months:+v('btmonths')});toast('Backtest started');S.btWait=r.id;await loadEngine();render();btPoll()}catch(e){toast(e.message)}},
+  async btopen(b){try{const r=await api('GET','/api/backtests/'+encodeURIComponent(b.dataset.id));S.btSel=r.backtest;render();setTimeout(()=>{const c=$('#btc');if(c)c.closest('section').scrollIntoView({behavior:'smooth'})},60)}catch(e){toast(e.message)}},
+  btapprove(b){openSheet(`<h2>Approve these rules for the bot?</h2><p class="muted">The bot will use the exact rules from this backtest on your <b>demo</b> account from its next analysis. A backtest describes the past only and does not promise future results. Type <b>APPROVE</b> to confirm.</p><div class="field"><label for="apv">Type APPROVE</label><input id="apv" autocomplete="off" autocapitalize="characters"></div><div class="tools" style="margin-top:12px"><button class="btn pri" data-act="btapprove2" data-id="${esc(b.dataset.id)}">Approve for demo</button><button class="btn" data-act="close">Cancel</button></div>`);const i=$('#apv');if(i)i.focus()},
+  async btapprove2(b){try{const r=await api('POST','/api/engine/approve',{backtestId:b.dataset.id,confirm:(($('#apv')||{}).value||'').trim().toUpperCase()});closeSheet();toast('Strategy version '+r.version+' approved for demo');await loadEngine();render();loadActivity()}catch(e){toast(e.message)}},
+  ttf(b){TERM.tf=+b.dataset.v;TERM.replay=null;const r=$('#treplay');if(r)r.innerHTML='';document.querySelectorAll('[data-act=ttf]').forEach(x=>x.classList.toggle('on',x===b));termLoad(true)},
+  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);if(TERM.data)termSeries(TERM.data.bars,TERM.data.digits,false)},
+  tfull(b){TERM.full=!TERM.full;document.body.classList.toggle('tfull',TERM.full);b.textContent=TERM.full?'Exit full screen':'⤢ Full screen';if(TERM.full&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(!TERM.full&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock()}catch(e){}},
+  treplay(b){closeSheet();if(route()!=='live-trading'){TERM.pending=b.dataset.id;location.hash='live-trading';return}termReplay(b.dataset.id)},
+  tmore(){TERM.more=true;const rl=$('#treplaylist');if(rl)rl.innerHTML=tradeReplayList()},
+  tlive(){TERM.replay=null;const r=$('#treplay');if(r)r.innerHTML='';termLoad(true)},
   authtab(b){showAuth(b.dataset.m)},
   showpw(){const i=$('#au-pw');if(i)i.type=i.type==='password'?'text':'password'},
   retry(){location.reload()}
@@ -561,6 +786,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.act==='themesw'){ACT.themesw(t);return}
   if(t.dataset.bind){let v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;if(t.type==='number'){if(isNaN(v))return;const mn=parseFloat(t.min),mx=parseFloat(t.max);if(!isNaN(mn)&&v<mn)v=mn;if(!isNaN(mx)&&v>mx)v=mx;t.value=v}
     setPath(t.dataset.bind,v);const lab=t.labels&&t.labels[0]?t.labels[0].textContent:(t.getAttribute('aria-label')||t.dataset.bind);save('Changed '+lab.replace(/\s*\(.*\)$/,'')+' to '+(t.type==='checkbox'?(v?'on':'off'):v));toast('Saved');if(t.dataset.bind==='demo')render();return}
+  if(['hmonths','btwhich','bteq','btcomm','btmonths'].includes(t.id)){(S.btf=S.btf||{})[t.id]=t.value;return}
   if(t.dataset.h){S.hist[t.dataset.h]=t.value;S.hist.n=25;render();return}
   if(t.dataset.r){S.repI=+t.value||0;render();return}
   if(t.id==='photo'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=async()=>{const c=document.createElement('canvas'),z=160,sc=Math.max(z/im.width,z/im.height);c.width=c.height=z;const x=c.getContext('2d');x.drawImage(im,(z-im.width*sc)/2,(z-im.height*sc)/2,im.width*sc,im.height*sc);try{const r=await api('PUT','/api/profile',{photo:c.toDataURL('image/jpeg',0.82)});S.user=r.user;render();toast('Photo updated');loadActivity()}catch(err){toast(err.message)}};im.onerror=()=>toast('That file is not an image');im.src=fr.result};fr.readAsDataURL(t.files[0])}
@@ -587,7 +813,7 @@ window.addEventListener('appinstalled',()=>{S.install=null;const ib=$('#installB
 
 /* ---------- sign-in screen ---------- */
 function showAuth(mode){
-  S.user=null;S.refs=null;S.admin=null;S.accounts=[];S.activity=[];applyTheme();
+  termStop();S.eng=null;S.btSel=null;S.user=null;S.refs=null;S.admin=null;S.accounts=[];S.activity=[];applyTheme();
   $('.app').hidden=true;$('#tabbar').hidden=true;closeSheet();
   let ref='';try{ref=localStorage.getItem('tempofx-ref')||''}catch(e){}
   const reg=mode==='register',a=$('#auth');a.hidden=false;
@@ -624,14 +850,14 @@ async function loadReal(force){
     if(r.account){const i=S.accounts.findIndex(x=>x.id===r.account.id);if(i>=0)S.accounts[i]=r.account}
     S.syncEvents=r.events||[];
     if(r.snapshot)D=buildReal(r);else{D=DEMO;CUR='$'}
-    if(force||!typing())render();
+    if(route()==='live-trading'&&TERM.charts&&!force)termSide();else if(force||!typing())render();
   }catch(e){if(e.status===401)showAuth('login')}
   finally{S.loading.real=0}
 }
-setInterval(()=>{if(S.user&&document.visibilityState==='visible'){if(ACC())loadReal();pollUnread()}},30000);
+setInterval(()=>{if(S.user&&document.visibilityState==='visible'){if(ACC())loadReal();pollUnread();if(ACC()&&['bot','backtesting'].includes(route()))loadEngine()}},30000);
 document.addEventListener('visibilitychange',()=>{if(S.user&&ACC()&&document.visibilityState==='visible')loadReal()});
 function enter(me){
-  S.user=me.user;S.owner=['founder','admin'].includes(me.user.role);S.d=merge(DEF,me.settings||{});S.accounts=me.accounts||[];S.caps=me.caps||{};S.notifs=null;S.deliveries=null;S.serverReports=null;S.unread=0;S.lastNotif=undefined;
+  S.user=me.user;S.owner=['founder','admin'].includes(me.user.role);S.d=merge(DEF,me.settings||{});S.accounts=me.accounts||[];S.caps=me.caps||{};S.notifs=null;S.deliveries=null;S.serverReports=null;S.eng=null;S.btSel=null;S.btf={};S.unread=0;S.lastNotif=undefined;
   if(S.d.tz!==TZ){S.d.tz=TZ;save()}
   pollUnread();
   try{localStorage.setItem('tempofx-theme',S.d.theme||'')}catch(e){}
