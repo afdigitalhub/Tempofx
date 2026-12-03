@@ -39,6 +39,8 @@ module.exports = function register(ctx) {
     }
     return r.rows[0];
   }
+  // The TEMPOFX order number travels in the MT5 comment (max 31 characters) so every position can be matched to its decision.
+  const orderComment = (p, id) => `TFX ${String(p.version || '').slice(0, 12)} #${id}`;
   const event = (acc, userId, action, detail) => db.q('INSERT INTO engine_events (account_id, user_id, action, detail) VALUES ($1, $2, $3, $4)', [acc.id, userId, action, detail || null]).catch(() => {});
 
   // Authenticates the TEMPOFX Trader: trade-scope key, active member, terminal logged into exactly this account.
@@ -105,6 +107,8 @@ module.exports = function register(ctx) {
     await saveCandles(acc.id, symbol, m5);
 
     const reply = (o) => json(res, 200, { state: eng.state, reason: o.reason || r.reason, ...o });
+    // Money ceiling for the Trader's own re-check at the moment it sends the order (never above 0.5% of equity).
+    const riskMax = (eq) => Math.floor(Math.max(0, eq) * risk.riskPct) / 100;
     const barTime = brokerToUtc(m5[m5.length - 1].t, off);
     const record = async (outcome, reason, extra = {}) => {
       const q = await db.q(`INSERT INTO engine_decisions (account_id, user_id, symbol, bar_time, outcome, side, stage, reason, analysis, entry, sl, tp, volume, risk_money, spread_pips, params_version)
@@ -125,12 +129,17 @@ module.exports = function register(ctx) {
     // Same candle sent again (retry): answer with the same decision, never a second order.
     const prior = (await db.q('SELECT * FROM engine_decisions WHERE account_id = $1 AND symbol = $2 AND bar_time = $3', [acc.id, symbol, barTime])).rows[0];
     if (prior) {
-      if (prior.outcome === 'order' && !prior.executed_at) return reply({ action: 'open', id: String(prior.id), side: prior.side, volume: n(prior.volume), sl: n(prior.sl), tp: n(prior.tp), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: 'TEMPOFX ' + p.version, reason: prior.reason });
+      if (prior.outcome === 'order' && !prior.executed_at) return reply({ action: 'open', id: String(prior.id), side: prior.side, volume: n(prior.volume), sl: n(prior.sl), tp: n(prior.tp), risk_max: riskMax(equity), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, prior.id), reason: prior.reason });
       return reply({ action: 'none', reason: prior.reason });
     }
     if (!r.side) { await record('no_setup', r.reason); return reply({ action: 'none' }); }
     if (eng.state === 'paused') { await record('rejected', 'Bot paused: setup not taken'); return reply({ action: 'none', reason: 'Bot paused: setup not taken' }); }
 
+    // Risk limits need fresh account figures from the read-only bridge; without them the bot does not trade.
+    if (!acc.last_sync_at || Date.now() - new Date(acc.last_sync_at).getTime() > 10 * 60 * 1000) {
+      const why = `${r.side} setup rejected: risk limits cannot be checked because the read-only TEMPOFX Bridge has not synced in the last 10 minutes`;
+      await record('rejected', why, { entry: r.entry, sl: r.sl, tp: r.tp }); return reply({ action: 'none', reason: why });
+    }
     // Risk limits.
     const day = A.periodBounds('daily', new Date(), tz);
     const q1 = (await db.q(`SELECT coalesce(sum(profit + commission + swap + fee) FILTER (WHERE deal_time < $2), 0) AS start_bal,
@@ -148,7 +157,7 @@ module.exports = function register(ctx) {
     const reason = `${r.side} ${size.volume} lots: ${r.h1.reason}; ${r.m15.reason}; ${r.m5.reason}. Risk ${size.actualRisk.toFixed(2)} (${risk.riskPct}%), target 1:${p.rr}`;
     const id = await record('order', reason, { entry: rd(r.entry), sl: rd(r.sl), tp: rd(r.tp), volume: size.volume, riskMoney: Math.round(size.actualRisk * 100) / 100 });
     if (!id) return reply({ action: 'none' });
-    return reply({ action: 'open', id, side: r.side, volume: size.volume, sl: rd(r.sl), tp: rd(r.tp), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: 'TEMPOFX ' + p.version, reason });
+    return reply({ action: 'open', id, side: r.side, volume: size.volume, sl: rd(r.sl), tp: rd(r.tp), risk_max: riskMax(equity), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, id), reason });
   });
 
   // The Trader reports what happened to an order.
@@ -159,10 +168,10 @@ module.exports = function register(ctx) {
     if (!/^\d{1,18}$/.test(id)) throw bad('Invalid decision id.');
     const ok = b.ok === true, msg = String(b.message || '').slice(0, 300), ticket = /^\d{1,19}$/.test(String(b.ticket || '')) ? String(b.ticket) : null;
     const r = await db.q(`UPDATE engine_decisions SET outcome = $3, ticket = $4, fill_price = $5, exec_message = $6, executed_at = now()
-      WHERE id = $1 AND account_id = $2 AND outcome = 'order' AND executed_at IS NULL RETURNING side, volume, symbol`, [id, acc.id, ok ? 'filled' : 'failed', ticket, isFinite(+b.price) && +b.price > 0 ? +b.price : null, msg || (ok ? 'Order filled' : 'Order failed')]);
+      WHERE id = $1 AND account_id = $2 AND ((outcome = 'order' AND executed_at IS NULL) OR (outcome = 'failed' AND $3 = 'filled')) RETURNING side, volume, symbol`, [id, acc.id, ok ? 'filled' : 'failed', ticket, isFinite(+b.price) && +b.price > 0 ? +b.price : null, msg || (ok ? 'Order filled' : 'Order failed')]);
     if (r.rowCount) {
       const d = r.rows[0];
-      await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'bot', key: `bot:${id}`, severity: ok ? 'info' : 'critical',
+      await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'bot', key: `bot:${id}:${ok ? 'filled' : 'failed'}`, severity: ok ? 'info' : 'critical',
         title: ok ? `Bot opened ${d.side} ${(+d.volume).toFixed(2)} ${d.symbol} (demo)` : `Bot order failed on ${d.symbol}`,
         body: ok ? `Filled at ${b.price}. Ticket ${ticket}. Stop loss and take profit were set with the order.` : `MT5 said: ${msg || 'unknown error'}. No position was opened.` });
     }
@@ -428,5 +437,14 @@ module.exports = function register(ctx) {
     });
   });
 
-  return { ENGINE_MAGIC, runBacktest };
+  // Called after each bridge sync: bot deals found in MT5 history confirm (or correct) the decision they belong to.
+  async function reconcile(accountId) {
+    const r = await db.q(`UPDATE engine_decisions d SET outcome = 'filled', ticket = x.position_id, fill_price = x.price, executed_at = coalesce(d.executed_at, x.deal_time),
+        exec_message = CASE WHEN d.outcome = 'filled' THEN d.exec_message ELSE 'Confirmed from MT5 history (bridge)' END
+      FROM (SELECT DISTINCT ON (substring(comment from '#([0-9]+)')) substring(comment from '#([0-9]+)')::bigint AS did, position_id, price, deal_time FROM account_deals
+            WHERE account_id = $1 AND magic = $2 AND entry = 0 AND comment ~ '#[0-9]+' ORDER BY substring(comment from '#([0-9]+)'), deal_time) x
+      WHERE d.account_id = $1 AND d.id = x.did AND (d.outcome IN ('order','failed') OR d.ticket IS DISTINCT FROM x.position_id) RETURNING d.id`, [accountId, ENGINE_MAGIC]);
+    return r.rowCount;
+  }
+  return { ENGINE_MAGIC, runBacktest, reconcile };
 };

@@ -18,6 +18,10 @@
 //  - Never sees or sends your MT5 password. Uses a trading key from TEMPOFX.
 //  - Emergency stop in TEMPOFX closes the positions this Trader opened.
 //  - Only touches positions with its own magic number (20261204).
+//  - Never places the same TEMPOFX order twice: every order carries its TEMPOFX
+//    number (#id) in the comment, and after a restart the Trader checks MT5
+//    positions and history for it before doing anything.
+//  - Re-checks the 0.5% risk at the moment of sending and lowers the lot if needed.
 //
 // MT5 setting: Tools -> Options -> Expert Advisors -> tick "Allow WebRequest
 // for listed URL" and add https://tempofx.onrender.com . Algo Trading must be ON
@@ -25,7 +29,7 @@
 //
 #property copyright   "TEMPOFX"
 #property link        "https://tempofx.onrender.com"
-#property version     "1.00"
+#property version     "1.10"
 #property description "TEMPOFX Trader (DEMO ONLY)"
 #property description "Executes the TEMPOFX bot's demo orders with stop loss and take profit."
 #property description "Refuses to run on real accounts. Never sends your password."
@@ -36,14 +40,14 @@ input string InpTradeKey    = "";                             // TEMPOFX trading
 input string InpServerUrl   = "https://tempofx.onrender.com"; // TEMPOFX address
 input int    InpPollSeconds = 15;                             // Check TEMPOFX every (seconds, min 5)
 
-#define TRADER_VERSION "1.0"
+#define TRADER_VERSION "1.1"
 #define BOT_MAGIC      20261204
 #define BARS_SENT      150
 #define HIST_CHUNK     1500
 #define TIMEOUT_MS     60000
 
 CTrade   trade;
-string   g_url = "", g_key = "", g_status = "Starting...", g_reason = "", g_state = "unknown", g_lastOrderId = "";
+string   g_url = "", g_key = "", g_status = "Starting...", g_reason = "", g_state = "unknown", g_lastOrderId = "", g_pendReport = "";
 bool     g_ready = false, g_busy = false, g_histActive = false;
 datetime g_lastBar = 0;
 MqlRates g_hist[];
@@ -111,6 +115,12 @@ void OnTimer()
       ShowStatus();
       g_busy = false;
       return;
+     }
+   if(g_pendReport != "")
+     {
+      string r0 = "";
+      if(Post("/api/engine/result", g_pendReport, r0) == 200)
+         g_pendReport = "";
      }
    Poll();
    datetime bar = iTime(_Symbol, PERIOD_M5, 0);
@@ -197,8 +207,19 @@ void Execute(const string resp)
    double volume = JsonDouble(resp, "volume");
    double sl = JsonDouble(resp, "sl");
    double tp = JsonDouble(resp, "tp");
+   double riskMax = JsonDouble(resp, "risk_max");
    long maxSpread = (long)JsonDouble(resp, "max_spread_points");
    string comment = JsonString(resp, "comment");
+   g_lastOrderId = id;
+   // 1. Already placed before a restart? Report what MT5 actually has; never place it twice.
+   ulong fTicket = 0;
+   double fPrice = 0;
+   if(FindOrderInMT5(id, fTicket, fPrice))
+     { Report(id, true, (long)fTicket, fPrice, "Already in MT5 (found after restart) - not placed again"); return; }
+   string gv = "TFXT_" + IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)) + "_last";
+   if(GlobalVariableCheck(gv) && StringToDouble(id) <= GlobalVariableGet(gv))
+     { Report(id, false, 0, 0, "Not placed again: this order was already tried before MT5 restarted and is not in MT5 history"); return; }
+   // 2. Safety checks inside MT5.
    if(AccountInfoInteger(ACCOUNT_TRADE_MODE) != ACCOUNT_TRADE_MODE_DEMO)
      { Report(id, false, 0, 0, "Refused: not a demo account (live trading is locked)"); return; }
    if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED))
@@ -208,21 +229,34 @@ void Execute(const string resp)
      { Report(id, false, 0, 0, "Spread " + IntegerToString(spread) + " points is above the limit of " + IntegerToString(maxSpread)); return; }
    if(HasBotPosition())
      { Report(id, false, 0, 0, "A TEMPOFX position is already open on " + _Symbol); return; }
+   double bid = SymbolInfoDouble(_Symbol, SYMBOL_BID), ask = SymbolInfoDouble(_Symbol, SYMBOL_ASK);
+   if(side == "BUY" && !(sl < bid && tp > ask))
+     { Report(id, false, 0, 0, "Price moved past the stop loss or take profit before sending - skipped"); return; }
+   if(side == "SELL" && !(sl > ask && tp < bid))
+     { Report(id, false, 0, 0, "Price moved past the stop loss or take profit before sending - skipped"); return; }
    double step = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_STEP);
    double vmin = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MIN);
    double vmax = SymbolInfoDouble(_Symbol, SYMBOL_VOLUME_MAX);
    if(step <= 0)
       step = 0.01;
    double vol = MathFloor(volume / step + 1e-9) * step;
+   // 3. Re-check the risk at today's price: never more than the 0.5% planned by TEMPOFX.
+   double loss1 = LossPerLot(side, side == "BUY" ? ask : bid, sl);
+   if(riskMax > 0 && loss1 > 0)
+     {
+      double cap = MathFloor(riskMax / loss1 / step + 1e-9) * step;
+      if(vol > cap)
+         vol = cap;
+     }
    if(vol > vmax)
       vol = vmax;
    if(vol < vmin || sl <= 0 || tp <= 0)
-     { Report(id, false, 0, 0, "Order details out of range (volume, stop loss or take profit)"); return; }
+     { Report(id, false, 0, 0, "Skipped: even the smallest lot would risk more than the limit, or order details are out of range"); return; }
    int dg = Digs();
    vol = NormalizeDouble(vol, 2);
    sl = NormalizeDouble(sl, dg);
    tp = NormalizeDouble(tp, dg);
-   g_lastOrderId = id;
+   GlobalVariableSet(gv, StringToDouble(id));   // remembered across restarts before anything is sent
    bool sent = false;
    if(side == "BUY")
       sent = trade.Buy(vol, _Symbol, 0.0, sl, tp, comment);
@@ -232,16 +266,66 @@ void Execute(const string resp)
    uint rc = trade.ResultRetcode();
    bool ok = sent && (rc == TRADE_RETCODE_DONE || rc == TRADE_RETCODE_PLACED || rc == TRADE_RETCODE_DONE_PARTIAL);
    string msg = trade.ResultRetcodeDescription() + " (" + IntegerToString((long)rc) + ")";
-   Report(id, ok, (long)trade.ResultOrder(), trade.ResultPrice(), msg);
+   if(ok && vol < NormalizeDouble(volume, 2))
+      msg += " - lot lowered from " + DoubleToString(volume, 2) + " to " + DoubleToString(vol, 2) + " to stay within the risk limit";
+   ulong ticket = ok ? (trade.ResultDeal() > 0 && HistoryDealSelect(trade.ResultDeal()) ? (ulong)HistoryDealGetInteger(trade.ResultDeal(), DEAL_POSITION_ID) : trade.ResultOrder()) : 0;
+   Report(id, ok, (long)ticket, trade.ResultPrice(), msg);
    g_status = ok ? "Connected. Demo order filled: " + side + " " + DoubleToString(vol, 2) + " " + _Symbol : "Connected. Demo order failed: " + msg;
    Print("TEMPOFX Trader: ", g_status);
+  }
+
+// Money lost on 1 lot if price goes from `price` to the stop loss (broker's own calculation).
+double LossPerLot(const string side, const double price, const double sl)
+  {
+   double pr = 0;
+   if(!OrderCalcProfit(side == "BUY" ? ORDER_TYPE_BUY : ORDER_TYPE_SELL, _Symbol, 1.0, price, sl, pr))
+      return(0);
+   return(pr < 0 ? -pr : 0);
+  }
+
+// True when the comment carries exactly this TEMPOFX order number (#id).
+bool HasTag(const string c, const string id)
+  {
+   int k = StringFind(c, "#" + id);
+   if(k < 0)
+      return(false);
+   int e = k + 1 + StringLen(id);
+   if(e >= StringLen(c))
+      return(true);
+   ushort ch = StringGetCharacter(c, e);
+   return(ch < '0' || ch > '9');
+  }
+
+// Looks for a TEMPOFX order in open positions and in the last 3 days of MT5 history.
+bool FindOrderInMT5(const string id, ulong &ticket, double &price)
+  {
+   for(int i = PositionsTotal() - 1; i >= 0; i--)
+     {
+      ulong t = PositionGetTicket(i);
+      if(t == 0 || PositionGetInteger(POSITION_MAGIC) != BOT_MAGIC)
+         continue;
+      if(HasTag(PositionGetString(POSITION_COMMENT), id))
+        { ticket = t; price = PositionGetDouble(POSITION_PRICE_OPEN); return(true); }
+     }
+   if(!HistorySelect(TimeCurrent() - 3 * 86400, TimeCurrent() + 86400))
+      return(false);
+   for(int i = HistoryDealsTotal() - 1; i >= 0; i--)
+     {
+      ulong d = HistoryDealGetTicket(i);
+      if(d == 0 || HistoryDealGetInteger(d, DEAL_MAGIC) != BOT_MAGIC || HistoryDealGetInteger(d, DEAL_ENTRY) != DEAL_ENTRY_IN)
+         continue;
+      if(HasTag(HistoryDealGetString(d, DEAL_COMMENT), id))
+        { ticket = (ulong)HistoryDealGetInteger(d, DEAL_POSITION_ID); price = HistoryDealGetDouble(d, DEAL_PRICE); return(true); }
+     }
+   return(false);
   }
 
 void Report(const string id, const bool ok, const long ticket, const double price, const string msg)
   {
    string j = "{" + Base() + "," + Q("id", id) + ",\"ok\":" + (ok ? "true" : "false") + "," + Q("ticket", IntegerToString(ticket)) + "," + N("price", price, Digs()) + "," + Q("message", msg) + "}";
    string resp = "";
-   Post("/api/engine/result", j, resp);
+   if(Post("/api/engine/result", j, resp) != 200)
+      g_pendReport = j;   // retried on the next timer until TEMPOFX has it
   }
 
 bool HasBotPosition()

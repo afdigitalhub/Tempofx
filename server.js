@@ -526,6 +526,8 @@ async function afterSync(acc, p, prevTickets, newDeals, wasSilent) {
     await notifier.notify({ ...base, kind: 'restored', key: `restored:${acc.id}:${new Date().toISOString().slice(0, 16)}`, severity: 'good', title: 'MT5 sync restored', body: `MT5 #${acc.login} is sending updates again. Figures are live.` });
   }
   await db.q(`UPDATE trading_accounts SET sync_state = 'live' WHERE id = $1`, [acc.id]);
+  // Bot orders seen in MT5 history confirm the bot's recorded decisions (or correct them).
+  if (newDeals.length) await engine.reconcile(acc.id).catch((e) => console.error('Reconcile failed', e.message));
   const prev = new Set(prevTickets);
   for (const x of p.positions) {
     if (!first && !prev.has(x.ticket)) await notifier.notify({ ...base, kind: 'open', key: `open:${acc.id}:${x.ticket}`, title: `Trade opened: ${x.side} ${x.volume.toFixed(2)} ${x.symbol}`, body: `Entry ${price(x.price_open)} · stop loss ${price(x.sl)} · take profit ${price(x.tp)}.` });
