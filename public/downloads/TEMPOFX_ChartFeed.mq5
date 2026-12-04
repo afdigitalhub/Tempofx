@@ -28,7 +28,7 @@
 //
 #property copyright   "TEMPOFX"
 #property link        "https://tempofx.onrender.com"
-#property version     "1.00"
+#property version     "1.10"
 #property description "TEMPOFX Chart Feed (read-only market data)"
 #property description "Sends this chart's candles M1-D1 with tick volume, Bid/Ask and MT5 indicator values."
 #property description "Contains no trading code. Never sends your password or account data."
@@ -36,7 +36,8 @@
 input string InpChartKey  = "";                             // TEMPOFX Chart Feed key (tfxc_...)
 input string InpServerUrl = "https://tempofx.onrender.com"; // TEMPOFX address
 
-#define FEED_VERSION   "1.0"
+#define FEED_VERSION   "1.1"
+#define CATCHUP_MAX    500     // closed candles re-sent per timeframe after a disconnection
 #define NTF            7
 #define CHUNK          500     // history candles per request
 #define HEARTBEAT_SEC  15      // send at least this often, even when prices do not move
@@ -51,6 +52,7 @@ int      g_ma[NTF];
 int      g_rsi[NTF];
 int      g_atr[NTF];
 datetime g_barTime[NTF];       // open time of the forming bar last seen, per timeframe
+datetime g_lastClosed[NTF];    // newest closed bar TEMPOFX has confirmed, per timeframe
 bool     g_newBar[NTF];        // a bar just closed and has not been sent yet
 int      g_histSent[NTF];      // history candles already sent, per timeframe
 int      g_histTries[NTF];
@@ -98,6 +100,7 @@ int OnInit()
       g_rsi[i] = iRSI(_Symbol, g_tf[i], 14, PRICE_CLOSE);
       g_atr[i] = iATR(_Symbol, g_tf[i], 14);
       g_barTime[i] = 0;
+      g_lastClosed[i] = 0;
       g_newBar[i] = false;
       g_histSent[i] = 0;
       g_histTries[i] = 0;
@@ -163,6 +166,8 @@ void Step()
             g_newBar[i] = true;
             anyNew = true;
            }
+         else
+            g_lastClosed[i] = iTime(_Symbol, g_tf[i], 1);   // history covers everything before this
          g_barTime[i] = t0;
         }
      }
@@ -177,7 +182,9 @@ void Step()
                  + Q("version", FEED_VERSION) + ","
                  + I("digits", (long)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS)) + ","
                  + N("point", SymbolInfoDouble(_Symbol, SYMBOL_POINT), 10) + ","
-                 + I("gmt_offset", (long)TimeTradeServer() - (long)TimeGMT());
+                 + I("gmt_offset", (long)TimeTradeServer() - (long)TimeGMT()) + ","
+                 + I("server_time", (long)TimeTradeServer()) + ","          // TEMPOFX works out the broker clock from this, not from this computer's clock
+                 + "\"mt5_connected\":" + (TerminalInfoInteger(TERMINAL_CONNECTED) != 0 ? "true" : "false");
    int dg = (int)SymbolInfoInteger(_Symbol, SYMBOL_DIGITS);
    if(haveTick && tick.bid > 0 && tick.ask > 0)
       body += "," + N("bid", tick.bid, dg) + "," + N("ask", tick.ask, dg) + "," + I("tick_time", (long)(tick.time_msc / 1000));
@@ -199,13 +206,21 @@ void Step()
    // closed candles: the ones that just closed, plus one history chunk
    string bars = "";
    int doneTf = 0;
+   int histAdded = 0;           // history candles added to this request (sent again if it fails)
    for(int i = 0; i < NTF; i++)
      {
       string list = "";
       if(g_newBar[i])
         {
+         // every candle that closed since the last one TEMPOFX confirmed (fills gaps after a disconnection)
+         int cnt = 2;
+         if(g_lastClosed[i] > 0)
+           {
+            int sh = iBarShift(_Symbol, g_tf[i], g_lastClosed[i], false);
+            cnt = (sh < 1) ? CATCHUP_MAX : MinI(sh, CATCHUP_MAX);
+           }
          MqlRates r[];
-         int n = CopyRates(_Symbol, g_tf[i], 1, 2, r);
+         int n = CopyRates(_Symbol, g_tf[i], 1, MaxI(cnt, 1), r);
          for(int k = 0; k < n; k++)
             list += (list == "" ? "" : ",") + Bar(r[k], dg);
         }
@@ -222,6 +237,7 @@ void Step()
                for(int k = 0; k < n; k++)
                   list += (list == "" ? "" : ",") + Bar(r[k], dg);
                g_histSent[i] += n;
+               histAdded = n;
               }
             else
                g_histTries[i]++;   // MT5 may still be downloading history; try again next second
@@ -270,19 +286,26 @@ void Step()
       if(haveTick)
          g_lastTickMsc = tick.time_msc;
       for(int i = 0; i < NTF; i++)
+        {
+         if(g_newBar[i])
+            g_lastClosed[i] = iTime(_Symbol, g_tf[i], 1);
          g_newBar[i] = false;
+        }
       if(doneTf > 0)
          g_histTf++;
       if(g_histTf < NTF)
          g_status = "Connected. Sending price history: " + TfName(g_histTf) + " (" + IntegerToString(g_histTf + 1) + " of 7)";
       else
-         g_status = "Live. Last update " + TimeToString(TimeLocal(), TIME_SECONDS) + " (computer time)";
+         if(TerminalInfoInteger(TERMINAL_CONNECTED) == 0)
+            g_status = "MT5 is not connected to the broker. TEMPOFX shows prices as delayed until MT5 reconnects.";
+         else
+            g_status = "Live. Last update " + TimeToString(TimeLocal(), TIME_SECONDS) + " (computer time)";
      }
    else
      {
       // the history chunk was not accepted: send it again
-      if(history && g_histTf < NTF && doneTf == 0)
-         g_histSent[g_histTf] = MaxI(0, g_histSent[g_histTf] - CHUNK);
+      if(history && g_histTf < NTF)
+         g_histSent[g_histTf] = MaxI(0, g_histSent[g_histTf] - histAdded);
       g_connected = false;
       g_failCount++;
       int wait = MinI(60, 2 * g_failCount);   // back off: 2 s, 4 s, ... up to 60 s

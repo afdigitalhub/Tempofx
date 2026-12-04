@@ -114,9 +114,12 @@ module.exports = function register(ctx) {
     const st = await liveOf(acc.id);
     const symbol = String(b.symbol || '').slice(0, 40);
     if (!/^[A-Za-z0-9._#-]{3,40}$/.test(symbol)) throw bad('Invalid symbol from MT5.');
-    const off = Math.round((num(b.gmt_offset, -50400, 50400) || 0) / 900) * 900; // whole quarter hours: removes clock noise
+    // Broker clock offset: from MT5's server time against TEMPOFX's own UTC clock (independent of the member's computer clock),
+    // rounded to whole quarter hours; older feeds send only gmt_offset.
+    const srvT = num(b.server_time, 1e9, 4e9);
+    const off = Math.round((srvT != null ? srvT - Date.now() / 1000 : (num(b.gmt_offset, -50400, 50400) || 0)) / 900) * 900;
     if (st.symbol && st.symbol !== symbol) { st.forming = {}; st.lastClosed = {}; st.ind = {}; st.historyDone = {}; }
-    Object.assign(st, { symbol, off, digits: Math.round(num(b.digits, 0, 10) ?? 5), point: num(b.point, 1e-10, 1) || 0.00001, version: String(b.version || '').slice(0, 10), receivedAt: Date.now() });
+    Object.assign(st, { symbol, off, digits: Math.round(num(b.digits, 0, 10) ?? 5), point: num(b.point, 1e-10, 1) || 0.00001, version: String(b.version || '').slice(0, 10), receivedAt: Date.now(), brokerConnected: b.mt5_connected === false ? false : b.mt5_connected === true ? true : null });
     let changed = false, saved = 0, dropped = 0;
     const bid = num(b.bid, 0, 1e7), ask = num(b.ask, 0, 1e7);
     if (bid > 0 && ask >= bid) {
@@ -162,7 +165,7 @@ module.exports = function register(ctx) {
   function quoteOf(st, eng, spec) {
     if (st && st.receivedAt && st.bid != null) {
       return { source: 'feed', bid: st.bid, ask: st.ask, point: st.point, digits: st.digits, tickAt: st.tickAt ? new Date(st.tickAt).toISOString() : null,
-        receivedAt: new Date(st.receivedAt).toISOString(), movedAt: st.movedAt ? new Date(st.movedAt).toISOString() : null };
+        receivedAt: new Date(st.receivedAt).toISOString(), movedAt: st.movedAt ? new Date(st.movedAt).toISOString() : null, brokerConnected: st.brokerConnected ?? null };
     }
     const q = eng && eng.last_quote;
     if (q && q.bid != null) {
