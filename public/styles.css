@@ -490,3 +490,21 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
 .sgres{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft,rgba(127,127,127,.07))}
 .sgt{font-size:14px;margin:14px 0 6px}
 @media (max-width:700px){.sgmodes{grid-template-columns:1fr}}
+
+/* Prop firm + subscription */
+.pbar{margin:8px 0}
+.pbl{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:4px;flex-wrap:wrap}
+.pbl b{font-weight:600}
+.pbt{height:8px;border-radius:99px;background:var(--soft);overflow:hidden}
+.pbt i{display:block;height:100%;background:#1DBF73;border-radius:99px}
+.pbt i.amb{background:#F5B301}.pbt i.neg{background:#E5484D}
+.pform{display:grid;grid-template-columns:1fr 1fr;gap:8px 12px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.plan{border:1px solid var(--line);border-radius:14px;padding:14px}
+.plan.on{border-color:#1DBF73;box-shadow:0 0 0 1px #1DBF73 inset}
+.plan h3{margin:0 0 4px}
+.plan .price{margin:8px 0}
+.plan ul{padding-left:18px;margin:6px 0 10px}
+.pprice{flex-wrap:wrap;margin-bottom:6px}
+.pprice .inp{max-width:120px}
+@media (max-width:600px){.pform{grid-template-columns:1fr}}

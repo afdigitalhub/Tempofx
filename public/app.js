@@ -114,19 +114,19 @@ const vbadge=u=>u&&u.verified===true?`<span class="vb" role="img" aria-label="Ve
 const nameTag=u=>`<span class="nm">${esc(u.display_name)}</span>${vbadge(u)}`;
 /* ---------- pages ---------- */
 const PAGES=[
- ['dashboard','Overview','home'],['academy','Academy','book'],['bot','Bot','bot'],['signals','Signals','live'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
+ ['dashboard','Overview','home'],['academy','Academy','book'],['bot','Bot','bot'],['signals','Signals','live'],['prop','Prop firm','target'],['subscription','Subscription','wallet'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
  ['live-trading','Chart','candles'],['market-watch','Market Watch','market'],
  ['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
  ['news','News','news'],['community','Community','people'],
  ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Build status','status']];
 // Six main destinations. Every earlier page is kept and grouped under one of them.
 const GROUPS=[
- ['trade','Trade','home',['dashboard','signals','bot','academy','strategy','risk','backtesting']],
+ ['trade','Trade','home',['dashboard','signals','bot','academy','strategy','risk','backtesting','prop']],
  ['chart','Chart','candles',['live-trading','market-watch']],
  ['results','Results','perf',['history','performance','insights','reports']],
  ['news','News','news',['news']],
  ['community','Community','people',['community']],
- ['account','Account','profile',['profile','accounts','notifications','wallet','referrals','admin','build-status']]];
+ ['account','Account','profile',['profile','accounts','subscription','notifications','wallet','referrals','admin','build-status']]];
 const pageTitle=id=>(PAGES.find(p=>p[0]===id)||[])[1]||'';
 const groupOf=id=>GROUPS.find(g=>g[3].includes(id))||GROUPS[0];
 const pagesOf=g=>g[3].filter(id=>S.owner||!['admin','build-status'].includes(id));
@@ -631,6 +631,56 @@ function pgLive(){
   <section class="card s12"><div class="ch"><h2>Trade replay</h2><span class="sp"></span><span class="small muted">see the chart around each entry and exit</span></div><div id="treplaylist">${tradeReplayList()}</div></section></div>`;
 }
 function tradeReplayList(){const T=(D.real?D.trades:[]).slice(-(TERM.more?60:(innerWidth<600?6:12))).reverse();return T.length?`<div class="scroll"><table class="stack"><thead><tr><th>Closed</th><th>Pair</th><th>Type</th><th>By</th><th class="r">Lots</th><th>Result</th><th class="r">Net</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${fdt(t.close)}</td><td>${esc(t.sym)}</td><td><span class="side-b ${t.side}">${t.side}</span></td><td>${isBotTrade(t)?'<span class="chip">TEMPOFX bot</span>':esc(t.strat)}</td><td class="r">${t.lot.toFixed(2)}</td><td><span class="res ${t.res}">${t.res}</span></td><td class="r ${t.net>=0?'pos':'neg'}"><b>${money(t.net,1)}</b></td><td><button class="btn sm" data-act="treplay" data-id="${esc(t.id)}">Replay</button></td></tr>`).join('')}</tbody></table></div>${!TERM.more&&D.trades.length>T.length?'<button class="btn sm" data-act="tmore" style="margin-top:10px">Show more trades</button>':''}`:'<p class="muted small" style="margin:0">No closed trades from your MT5 account yet. Real trades appear here once the bridge syncs them.</p>'}
+
+/* ---------- Prop-firm area (stage 5) ---------- */
+function bar(p,label,right,danger){const v=Math.max(0,Math.min(100,p??0));return `<div class="pbar"><div class="pbl"><span>${label}</span><b>${right}</b></div><div class="pbt"><i style="width:${v}%" class="${danger?'neg':v>=80?'amb':''}"></i></div></div>`}
+function pgProp(){
+  const h=topbar('Prop-firm challenges','Your prop-firm evaluation accounts, checked against each firm\'s own written rules.');
+  const P=S.prop;if(!P)return h+loadingCard('Loading…');
+  const cards=P.items.map(c=>{const g=c.progress||{},r=c.rules,d=g.daily||{},m=g.maxDd||{},t=g.target,cur=x=>x==null?'—':money(x);
+    return `<section class="card s12"><div class="ch"><h2>${icon('target')}${esc(c.firm)}${c.program?' · '+esc(c.program):''}</h2><span class="sp"></span><span class="chip mut">${esc(c.phase)}</span><span class="chip ${c.status==='active'?'':c.status==='passed'?'':'neg'}">${esc(c.status)}</span></div>
+    <p class="small muted" style="margin-top:0">MT5 #${esc(c.login)} · ${esc(c.server)} · ${esc(c.broker)} · size ${money(c.accountSize)} · started ${esc(String(c.startedOn).slice(0,10))} · equity ${cur(g.equity)}${g.syncedAt?' · synced '+since(g.syncedAt):' · not synced yet: add the read-only Bridge to this account'}</p>
+    ${r.eaAllowed!=='yes'?`<div class="demo err" style="margin:0 0 10px"><span class="tag">BOT OFF</span><span>${r.eaAllowed==='no'?esc(c.firm)+'\'s rules do not allow Expert Advisors, so the bot never trades this account.':'Confirm from '+esc(c.firm)+'\'s written rules that Expert Advisors are allowed (edit the rules) — until then the bot never trades this account.'}</span></div>`:''}
+    ${bar(d.pctUsed,'Daily loss used',`${cur(d.used)} of ${cur(d.limit)} (${r.dailyLossPct}% of the account size)`,d.breached)}
+    ${bar(m.pctUsed,`Maximum loss used (${r.maxDdType})`,`floor ${cur(m.floor)} · room ${cur(m.room)}`,m.breached)}
+    ${t?bar(t.pct,'Profit target',`${t.profit!=null?money(t.profit,1):'—'} of ${cur(t.money)}${t.reached?' · reached':''}`,false):''}
+    <p class="small" style="margin:6px 0 0">Trading days: <b>${g.days?g.days.traded:0}</b>${r.minTradingDays!=null?' of '+r.minTradingDays+' required':''} · News: <b>${r.newsRestricted?'restricted ±'+r.newsMinutes+' min':'allowed'}</b> · Overnight: <b>${r.overnightAllowed?'allowed':'not allowed'}</b> · Weekend: <b>${r.weekendAllowed?'allowed':'not allowed'}</b> · EAs: <b>${r.eaAllowed}</b>${r.eaSource?` <span class="muted">(${esc(r.eaSource)})</span>`:''}</p>
+    <p class="small muted">The bot stops ${r.safetyBufferPct}% before each firm limit (daily loss at ${cur(d.botStopsAt)}, equity floor at ${cur(m.botStopsAt)}). TEMPOFX never buys a challenge and never promises a pass.</p>
+    <div class="tools"><button class="btn sm" data-act="propedit" data-id="${c.id}">Edit rules</button>${c.status==='active'?`<button class="btn sm" data-act="propst" data-id="${c.id}" data-s="passed">Mark passed</button><button class="btn sm" data-act="propst" data-id="${c.id}" data-s="failed">Mark failed</button>`:`<button class="btn sm" data-act="propst" data-id="${c.id}" data-s="active">Reactivate</button>`}</div></section>`}).join('');
+  return h+`<div class="grid">${P.allowed?'':'<section class="card s12"><p>The prop-firm area is part of the <b>Prop</b> plan. <a href="#subscription">See plans</a>.</p></section>'}
+   ${cards||'<section class="card s12"><p class="muted" style="margin-top:0">No prop challenge yet. Add one with your prop account\'s MT5 number and the firm\'s rules exactly as written on its website. Every firm is different: nothing is filled in for you.</p></section>'}
+   ${P.allowed?'<section class="card s12"><button class="btn pri" data-act="propnew">'+icon('acct')+'Add a prop challenge</button><p class="small muted">The prop account is kept separate from your Exness accounts, with its own risk checks and reports. Use the account switcher to run the bot on it.</p></section>':''}</div>`}
+function propForm(c){const r=c?c.rules:{},v=(k,d)=>esc(String(r[k]??d??''));
+  return `<h2>${c?'Edit '+esc(c.firm)+' rules':'Add a prop challenge'}</h2><p class="small muted">Copy every value from the firm's own written rules. TEMPOFX never asks for your MT5 password.</p><div class="pform">
+  ${c?'':`<div class="field"><label>Prop firm</label><input id="pf_firm"></div><div class="field"><label>Program</label><input id="pf_program" placeholder="e.g. 2-step 10k"></div><div class="field"><label>MT5 account number</label><input id="pf_login" inputmode="numeric"></div><div class="field"><label>MT5 server</label><input id="pf_server"></div><div class="field"><label>Broker / platform</label><input id="pf_broker"></div><div class="field"><label>Account size</label><input id="pf_size" inputmode="decimal"></div><div class="field"><label>Start date</label><input id="pf_start" type="date"></div>`}
+  <div class="field"><label>Daily loss limit % (of account size)</label><input id="pf_daily" inputmode="decimal" value="${v('dailyLossPct')}"></div><div class="field"><label>Maximum loss %</label><input id="pf_maxdd" inputmode="decimal" value="${v('maxDdPct')}"></div>
+  <div class="field"><label>Maximum loss type</label><select id="pf_ddtype"><option value="static"${r.maxDdType!=='trailing'?' selected':''}>Static (from the start balance)</option><option value="trailing"${r.maxDdType==='trailing'?' selected':''}>Trailing (from the highest equity)</option></select></div>
+  <div class="field"><label>Profit target % (empty if none)</label><input id="pf_target" inputmode="decimal" value="${v('profitTargetPct')}"></div><div class="field"><label>Minimum trading days</label><input id="pf_days" inputmode="numeric" value="${v('minTradingDays')}"></div>
+  <div class="field"><label>Expert Advisors allowed?</label><select id="pf_ea"><option value="unknown"${r.eaAllowed==='unknown'||!r.eaAllowed?' selected':''}>Not confirmed</option><option value="yes"${r.eaAllowed==='yes'?' selected':''}>Yes — written in the firm's rules</option><option value="no"${r.eaAllowed==='no'?' selected':''}>No</option></select></div>
+  <div class="field"><label>Where the firm says so (link or exact sentence)</label><input id="pf_easrc" value="${v('eaSource')}"></div>
+  <div class="field"><label>News restriction</label><select id="pf_news"><option value="0"${!r.newsRestricted?' selected':''}>No restriction</option><option value="1"${r.newsRestricted?' selected':''}>No trading around high-impact news</option></select></div><div class="field"><label>Minutes before/after news</label><input id="pf_newsmin" inputmode="numeric" value="${v('newsMinutes',5)}"></div>
+  <div class="field"><label>Overnight holding</label><select id="pf_on"><option value="1"${r.overnightAllowed!==false?' selected':''}>Allowed</option><option value="0"${r.overnightAllowed===false?' selected':''}>Not allowed</option></select></div><div class="field"><label>Weekend holding</label><select id="pf_we"><option value="0"${!r.weekendAllowed?' selected':''}>Not allowed</option><option value="1"${r.weekendAllowed?' selected':''}>Allowed</option></select></div>
+  <div class="field"><label>Bot safety buffer % (stops this far before a limit)</label><input id="pf_buf" inputmode="decimal" value="${v('safetyBufferPct',20)}"></div></div>
+  <div class="tools" style="margin-top:12px"><button class="btn pri" data-act="propsave" data-id="${c?c.id:''}">Save</button><button class="btn" data-act="close">Cancel</button></div>`}
+
+/* ---------- Subscription (stage 5): payments stay OFF until the founder switches them on ---------- */
+const FEAT={academy:'Trading Academy',market_watch:'Market Watch',charts:'Charts M1–D1',signals_only:'Signals',community:'Community',manual:'Manual approval trading',auto:'Automated trading',reports:'Reports',multi_account:'Several MT5 accounts',prop:'Prop-firm area'};
+function pgSub(){
+  const h=topbar('Subscription','Your TEMPOFX plan and payments.');const B=S.bill;if(!B)return h+loadingCard('Loading…');
+  const a=B.access,A=S.billAdmin;
+  const plans=B.plans.map(p=>`<div class="plan${a.plan===p.id?' on':''}"><h3>${esc(p.name)}</h3><p class="small muted">${esc(p.description||'')}</p><p class="price">${p.priceMonth!=null?`<b>${esc(p.currency)} ${p.priceMonth.toFixed(2)}</b>/month`:p.id==='free'?'<b>Free</b>':'<span class="muted">Price not set yet</span>'}${p.priceYear!=null?`<br><small>or ${esc(p.currency)} ${p.priceYear.toFixed(2)}/year</small>`:''}</p><ul class="small">${(p.features||[]).map(f=>`<li>${esc(FEAT[f]||f)}</li>`).join('')}</ul>${p.id!=='free'&&B.paymentsOn&&p.priceMonth!=null?`<div class="tools"><button class="btn pri sm" data-act="paynow" data-p="${p.id}" data-per="month">Pay monthly</button>${p.priceYear!=null?`<button class="btn sm" data-act="paynow" data-p="${p.id}" data-per="year">Pay yearly</button>`:''}</div>`:''}</div>`).join('');
+  return h+`<div class="grid"><section class="card s12"><div class="ch"><h2>${icon('wallet')}Your access</h2><span class="sp"></span><span class="chip">${esc(a.planName)}</span></div>
+   ${B.paymentsOn?'':'<div class="demo" style="background:var(--soft);color:var(--ink)"><span class="tag" style="background:var(--ink)">i</span><span><b>Payments are switched off.</b> Nobody can be charged. While TEMPOFX is in its founding phase every member can use every feature.</span></div>'}
+   ${a.end?`<p class="small">${a.status==='active'?'Active':'Status: '+esc(a.status)} until <b>${fd(new Date(a.end))}</b>${a.cancelAtEnd?' · cancelled, ends then':''}</p>${!a.cancelAtEnd&&a.period!=='grant'?'<button class="btn sm" data-act="paycancel">Cancel at the end of the period</button>':''}`:''}</section>
+   <section class="card s12"><div class="ch"><h2>Plans</h2></div><div class="plans">${plans}</div></section>
+   <section class="card s12"><div class="ch"><h2>Payment history</h2></div>${B.payments.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Reference</th><th class="r">Amount</th><th>Status</th></tr></thead><tbody>${B.payments.map(p=>`<tr><td>${fdt(new Date(p.at))}</td><td>${esc(p.reference)}</td><td class="r">${esc(p.currency)} ${p.amount.toFixed(2)}</td><td>${esc(p.status)}${p.verifiedAt?' · verified':''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No payments.</p>'}</section>
+   ${A?`<section class="card s12"><div class="ch"><h2>${icon('admin')}Billing (founder)</h2><span class="sp"></span><span class="chip ${A.paymentsOn?'':'mut'}">Payments ${A.paymentsOn?'ON':'OFF'}</span><span class="chip ${A.enforced?'':'mut'}">Plan limits ${A.enforced?'ON':'OFF'}</span></div>
+    <p class="small" style="margin-top:0">Payments switch on only when you set <b>PAYMENTS=on</b> and your <b>PAYSTACK_SECRET_KEY</b> in Render → Environment (Paystack key ${A.keySet?'set':'not set'}). First confirm that your Paystack merchant account is approved for this business.</p>
+    <h3 class="sgt">Prices</h3>${A.plans.map(p=>`<div class="tools pprice"><b style="min-width:60px">${esc(p.name)}</b><select id="pc_${p.id}">${['GHS','NGN','USD','ZAR','KES'].map(c=>`<option${p.currency===c?' selected':''}>${c}</option>`).join('')}</select><input class="inp" id="pm_${p.id}" placeholder="per month" value="${p.priceMonth??''}" inputmode="decimal"><input class="inp" id="py_${p.id}" placeholder="per year" value="${p.priceYear??''}" inputmode="decimal"><button class="btn sm" data-act="planprice" data-p="${p.id}">Save</button></div>`).join('')}
+    <h3 class="sgt">Revenue (verified payments)</h3>${A.revenue.length?A.revenue.map(r=>`<p class="small">${esc(r.month)}: <b>${esc(r.currency)} ${r.total.toFixed(2)}</b> from ${r.count} payment(s)</p>`).join(''):'<p class="small muted">No revenue yet.</p>'}
+    <h3 class="sgt">Subscriptions</h3>${A.subscriptions.length?A.subscriptions.map(x=>`<span class="chip mut">${esc(x.plan_id)} · ${esc(x.status)}: ${x.n}</span> `).join(''):'<p class="small muted">None yet.</p>'}
+    <h3 class="sgt">Failed payments</h3>${A.failed.length?A.failed.map(f=>`<p class="small">${fdt(new Date(f.created_at))} · ${esc(f.email)} · ${esc(f.currency)} ${f.amount.toFixed(2)} · ${esc(f.status)}</p>`).join(''):'<p class="small muted">None.</p>'}
+    <h3 class="sgt">Give a member a plan</h3><div class="tools"><input class="inp" id="gr_email" placeholder="member email"><select id="gr_plan">${A.plans.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select><input class="inp" id="gr_days" value="30" inputmode="numeric" style="max-width:80px"><button class="btn sm" data-act="plangrant">Grant</button></div></section>`:''}</div>`}
 
 /* ---------- Signal Centre and trading modes ---------- */
 const SG={data:null,view:'active',rej:null,stats:null,timer:null,on:false,sess:0};
@@ -1376,7 +1426,7 @@ function liveCard(E){
    </ol></section>`;
 }
 
-const RENDER={'dashboard':pgDashboard,'signals':pgSignals,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
+const RENDER={'prop':pgProp,'subscription':pgSub,'dashboard':pgDashboard,'signals':pgSignals,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -1419,6 +1469,8 @@ async function copyText(t,label){try{await navigator.clipboard.writeText(t);toas
 async function loadDeliveries(){try{S.deliveries=(await api('GET','/api/notifications/deliveries')).items;if(route()==='profile'&&!typing())render()}catch(e){}}
 function afterRender(cur){
   paintBadge();
+  if(cur==='prop'&&!S.prop&&!S.loading.prop){S.loading.prop=1;api('GET','/api/prop').then(r=>{S.prop=r;if(route()==='prop'&&!typing())render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.prop=0})}
+  if(cur==='subscription'&&!S.bill&&!S.loading.bill){S.loading.bill=1;Promise.all([api('GET','/api/billing'),S.owner?api('GET','/api/admin/billing'):null]).then(([a,b])=>{S.bill=a;S.billAdmin=b;if(route()==='subscription'&&!typing())render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.bill=0})}
   if(cur==='signals'){if(!SG.on){SG.on=true;sgInit()}}else if(SG.on){SG.on=false;clearTimeout(SG.timer)}
   if(cur==='market-watch'){if(!MW.on){MW.on=true;mwInit()}}else if(MW.on){MW.on=false;mwStop()}
   if(cur==='live-trading')termInit().then(()=>{if(TERM.pending){const id=TERM.pending;TERM.pending=null;termReplay(id)}});else{termStop();if(TERM.full){TERM.full=false;document.body.classList.remove('tfull')}}
@@ -1430,6 +1482,18 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
+  propnew(){openSheet(propForm(null))},
+  propedit(b){const c=S.prop&&S.prop.items.find(x=>x.id===b.dataset.id);if(c)openSheet(propForm(c))},
+  async propsave(b){const g=id=>(($('#'+id)||{}).value||'').trim(),id=b.dataset.id;
+    const body={daily_loss_pct:g('pf_daily'),max_dd_pct:g('pf_maxdd'),max_dd_type:g('pf_ddtype'),profit_target_pct:g('pf_target'),min_trading_days:g('pf_days'),ea_allowed:g('pf_ea'),ea_source:g('pf_easrc'),news_restricted:g('pf_news')==='1',news_minutes:g('pf_newsmin'),overnight_allowed:g('pf_on')==='1',weekend_allowed:g('pf_we')==='1',safety_buffer_pct:g('pf_buf')};
+    try{if(id){const c=S.prop.items.find(x=>x.id===id);await api('PUT','/api/prop/'+id,{...body,firm:c.firm,program:c.program,phase:c.phase,account_size:c.accountSize,start_balance:c.startBalance})}
+      else await api('POST','/api/prop',{...body,firm:g('pf_firm'),program:g('pf_program'),login:g('pf_login'),server:g('pf_server'),broker:g('pf_broker'),account_size:g('pf_size'),started_on:g('pf_start')});
+      closeSheet();toast('Saved');S.prop=null;if(!id)loadReal(true);render()}catch(e){toast(e.message)}},
+  async propst(b){try{await api('POST','/api/prop/'+b.dataset.id+'/status',{status:b.dataset.s});S.prop=null;render()}catch(e){toast(e.message)}},
+  async paynow(b){try{const r=await api('POST','/api/billing/checkout',{plan:b.dataset.p,period:b.dataset.per});location.href=r.url}catch(e){toast(e.message)}},
+  async paycancel(){try{await api('POST','/api/billing/cancel',{});toast('Cancelled: you keep access until the end of the period');S.bill=null;render()}catch(e){toast(e.message)}},
+  async planprice(b){const p=b.dataset.p,g=id=>(($('#'+id)||{}).value||'').trim();try{await api('PUT','/api/admin/plans/'+p,{priceMonth:g('pm_'+p)||null,priceYear:g('py_'+p)||null,currency:g('pc_'+p)});toast('Prices saved');S.bill=null;render()}catch(e){toast(e.message)}},
+  async plangrant(){const g=id=>(($('#'+id)||{}).value||'').trim();try{await api('POST','/api/admin/billing/grant',{email:g('gr_email'),plan:g('gr_plan'),days:g('gr_days')});toast('Plan granted');S.bill=null;render()}catch(e){toast(e.message)}},
   async insadd(){const v=(($('#insadd')||{}).value||'').trim();try{await api('POST','/api/instruments',{symbol:v});toast(v.toUpperCase()+' added');S.ins=null;render()}catch(e){toast(e.message)}},
   async inshist(b){try{const r=await api('POST','/api/instruments/'+b.dataset.s+'/history',{months:18});openSheet(`<h2>Collect ${esc(b.dataset.s)} history</h2><ol class="small cfsteps">${r.steps.map(x=>`<li>${esc(x)}</li>`).join('')}</ol><div class="tools"><button class="btn" data-act="close">OK</button></div>`);S.ins=null;render()}catch(e){toast(e.message)}},
   async insbt(b){try{await api('POST','/api/instruments/'+b.dataset.s+'/backtest',{months:18});toast(b.dataset.s+' backtest started on broker history');S.ins=null;render();setTimeout(()=>{S.ins=null;if(route()==='backtesting')render()},20000)}catch(e){toast(e.message)}},
@@ -1583,7 +1647,10 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   if(f.id==='acctForm'){const login=$('#a-login').value.trim(),server=$('#a-server').value.trim();if(!/^\d{5,12}$/.test(login)){toast('Account number should be 5–12 digits');return}if(!server){toast('Add the server name');return}
     busy(f,true);try{const r=await api('POST','/api/accounts',{type:$('#a-type').value,login,server,currency:$('#a-cur').value});S.accounts=[r.account,...S.accounts];render();toast('Account saved');loadActivity();loadReal(true)}catch(x){toast(x.message);busy(f,false)}}
 });
-window.addEventListener('hashchange',()=>{closeSheet();if(S.user){render();window.scrollTo(0,0)}});
+// Back from Paystack: #subscription?ref=… → the server verifies the payment with Paystack (never trusted from the browser)
+function payReturn(){const m=location.hash.match(/^#subscription\?ref=([A-Z0-9-]{6,60})$/);if(!m)return;history.replaceState(null,'','#subscription');if(!S.user)return;
+  api('GET','/api/billing/verify?reference='+m[1]).then(r=>{toast(r.status==='success'?'Payment verified. Thank you!':'Payment not completed ('+r.status+'). You were not charged.');S.bill=null;render()}).catch(e=>toast(e.message))}
+window.addEventListener('hashchange',()=>{payReturn();closeSheet();if(S.user){render();window.scrollTo(0,0)}});
 const mq=matchMedia('(prefers-color-scheme: dark)');if(mq.addEventListener)mq.addEventListener('change',()=>{if(!S.d.theme){applyTheme();if(S.user)render()}});
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e;const ib=$('#installBtn');if(ib)ib.hidden=false;if(S.user&&route()==='profile')render()});
 window.addEventListener('appinstalled',()=>{S.install=null;const ib=$('#installBtn');if(ib)ib.hidden=true});
@@ -1639,7 +1706,7 @@ function enter(me){
   pollUnread();
   try{localStorage.setItem('tempofx-theme',S.d.theme||'')}catch(e){}
   $('#auth').hidden=true;$('#auth').innerHTML='';$('.app').hidden=false;$('#tabbar').hidden=false;
-  setSync('Synced to your account',1);D=DEMO;CUR='$';render();loadActivity();loadMarket();if(ACC())loadReal(true);
+  setSync('Synced to your account',1);D=DEMO;CUR='$';payReturn();render();loadActivity();loadMarket();if(ACC())loadReal(true);
 }
 function showOffline(msg){$('.app').hidden=true;$('#tabbar').hidden=true;const a=$('#auth');a.hidden=false;a.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center;padding:24px"><div class="card empty" style="max-width:440px">${mark(44)}<h3>Can't reach TEMPOFX right now</h3><p>${esc(msg||'Check your internet connection. If the server was asleep, it can take up to a minute to wake up.')}</p><button class="btn pri" data-act="retry">Try again</button></div></div>`}
 

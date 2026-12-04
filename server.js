@@ -193,7 +193,7 @@ function cleanSettings(d) {
 }
 
 /* ---------- trading accounts ---------- */
-const ACCOUNT_FIELDS = `SELECT a.id, a.broker, a.platform, a.account_type, a.login, a.server, a.currency, a.status, a.ownership_verified,
+const ACCOUNT_FIELDS = `SELECT a.id, a.broker, a.purpose, a.platform, a.account_type, a.login, a.server, a.currency, a.status, a.ownership_verified,
     a.last_sync_at, a.created_at, a.last_error, a.last_error_at, a.bridge_version, a.sync_count,
     (SELECT json_build_object('hint', t.hint, 'created_at', t.created_at, 'last_used_at', t.last_used_at)
        FROM bridge_tokens t WHERE t.account_id = a.id AND t.scope = 'read' AND t.revoked_at IS NULL ORDER BY t.created_at DESC LIMIT 1) AS key,
@@ -770,8 +770,10 @@ route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
 });
 
 const academy = require('./src/academy')({ route, db, json, readJson, HttpError, bad, limit, requireUser, clientIp });
+const billing = require('./src/billing')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, notifier });
+const prop = require('./src/prop')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, entitled: billing.entitled });
 const signals = require('./src/signals')({ route, db, json, readJson, HttpError, bad, limit, requireUser, notifier, logActivity, clientIp });
-const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals });
+const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals, prop, billing });
 require('./src/instruments')({ route, db, json, readJson, bad, HttpError, limit, requireUser, logActivity, clientIp, engine, notifier, jobs });
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
 

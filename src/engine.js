@@ -18,7 +18,7 @@ const V2_MIN_TRADER = 1.2; // break-even moves and the Friday close need Trader 
 const ORDER_TTL_MS = 10 * 60 * 1000; // an order MT5 has not confirmed within 10 minutes of being issued expires and is never re-sent
 
 module.exports = function register(ctx) {
-  const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals } = ctx;
+  const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals, prop, billing } = ctx;
   const n = (v) => (v == null ? null : Number(v));
 
   /* ---------- helpers ---------- */
@@ -220,7 +220,8 @@ module.exports = function register(ctx) {
         const valid = ap.side === 'BUY' ? sl0 < bid && tp0 > ask : sl0 > ask && tp0 < bid, drift = (px - Number(ap.entry)) * dir;
         const why = new Date(ap.expires_at) < new Date() ? 'The entry window closed before MT5 could take the approved order'
           : !valid ? 'Price reached the stop loss or the target before the approved order could be sent'
-          : drift > 0.5 * risk0 ? 'Price moved more than half the stop distance away from the signal before the order could be sent' : null;
+          : drift > 0.5 * risk0 ? 'Price moved more than half the stop distance away from the signal before the order could be sent'
+          : (prop ? await prop.gate(acc, symbol) : null);
         if (why) await signals.expire(ap, why);
         else {
           const dg = spec.digits, rd = (v) => +Number(v).toFixed(dg), did = String(ap.did);
@@ -257,6 +258,9 @@ module.exports = function register(ctx) {
     const openOnSymbol = positions.some((x) => String(x.symbol || '') === symbol && Number(x.magic) === ENGINE_MAGIC);
     const gate = S.riskGates({ spreadPips, maxSpread: risk.maxSpread, inSession: isV2 ? true : S.inSession(new Date(), risk.sessStart, risk.sessEnd, tz), dayLossPct, maxDaily: risk.maxDaily, ddPct, maxDD: risk.maxDD, openOnSymbol, onePerSymbol: risk.onePerSymbol });
     if (gate) { await record('rejected', `${r.side} setup rejected: ${gate}`, { entry: r.entry, sl: r.sl, tp: r.tp }); return reply({ action: 'none', reason: `${r.side} setup rejected: ${gate}` }); }
+    // Prop-firm account: the firm's own written rules, with the safety buffer (stage 5)
+    const pg = prop ? await prop.gate(acc, symbol) : null;
+    if (pg) { await record('rejected', `${r.side} setup rejected: ${pg}`, { entry: r.entry, sl: r.sl, tp: r.tp }); return reply({ action: 'none', reason: `${r.side} setup rejected: ${pg}` }); }
     let riskPct = risk.riskPct, sizeSl = r.sl;
     if (isV2) {
       // Same protections as the v2 backtest: weekly loss limit, pause after a long losing streak, half risk when losing.
@@ -853,6 +857,7 @@ module.exports = function register(ctx) {
     if (!signals || !signals.MODES.includes(mode)) throw bad('Choose Signals only, Manual approval or Automated.');
     if (mode === eng.exec_mode) return json(res, 200, { ok: true, mode });
     // Moving to a mode that sends orders without asking needs the bot paused first; moving to a safer mode is always allowed.
+    if (billing && mode !== 'signals' && !(await billing.entitled(u, mode))) throw new HttpError(402, `${signals.MODE_LABEL[mode]} is part of the Pro plan.`);
     if (mode === 'auto' && eng.state === 'running') throw bad('Pause the bot first, then switch to Automated.');
     if (mode === 'auto' && String(b.confirm || '') !== 'AUTO') throw bad('Type AUTO to let the bot place orders without asking you.');
     await db.q(`UPDATE engine_settings SET exec_mode = $2, updated_at = now() WHERE account_id = $1`, [acc.id, mode]);
