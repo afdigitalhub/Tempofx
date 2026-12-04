@@ -1,0 +1,68 @@
+{
+ "id": "m05-l3",
+ "module": 5,
+ "n": 3,
+ "title": "Slippage",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Slippage is the difference between the price you expected and the price you actually got. It happens most when the market moves fast."
+  },
+  {
+   "t": "p",
+   "text": "When your stop loss is hit, it becomes a market order and fills at the next available price. In a calm market that is very close to your stop. During news or at the daily rollover it can be several pips worse."
+  },
+  {
+   "t": "example",
+   "title": "How TEMPOFX plans for it",
+   "text": "The bot adds a 0.3-pip slippage allowance to the stop distance when it sizes a trade. Its backtests assume entries 0.2 pip worse and stop exits 0.3 pip worse than the ideal price, so the results are not flattered."
+  },
+  {
+   "t": "p",
+   "text": "Slippage can also be positive: sometimes you get a better price. You can't control it, but you can size your trades so that a few pips of slippage don't matter."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Slippage = expected price minus actual price.",
+    "Worst during news, rollover and weekly opens.",
+    "Size trades with room for it."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "When is slippage usually worst?",
+   "o": [
+    "In fast markets, news and rollover",
+    "In calm markets",
+    "Never"
+   ],
+   "a": 0,
+   "why": "Fast markets leave gaps between available prices."
+  },
+  {
+   "q": "What does a stop loss become when it is hit?",
+   "o": [
+    "A market order",
+    "A pending order",
+    "Nothing"
+   ],
+   "a": 0,
+   "why": "It closes at the next available price, which may differ from the stop."
+  },
+  {
+   "q": "How does the TEMPOFX bot allow for slippage when sizing?",
+   "o": [
+    "Adds 0.3 pip to the stop distance",
+    "Doubles the lot size",
+    "Ignores it"
+   ],
+   "a": 0,
+   "why": "The allowance keeps real losses close to the 0.5% limit."
+  }
+ ]
+}

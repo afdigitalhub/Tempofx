@@ -1,0 +1,78 @@
+{
+ "id": "m06-l3",
+ "module": 6,
+ "n": 3,
+ "title": "Daily, weekly and drawdown limits",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Loss limits stop the damage on a bad day or week before it grows. When a limit is reached, no new trades are opened; open trades keep their stop losses."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 196' role='img' aria-label='TEMPOFX daily, weekly, drawdown and streak limits' class='adsvg'><rect x='0' y='10' width='360' height='38' rx='8' class='ad-box'/><text x='12' y='34' class='ad-md'>Daily: 2%</text><text x='350' y='34' text-anchor='end' class='ad-sm'>no new trades until tomorrow</text><rect x='0' y='56' width='360' height='38' rx='8' class='ad-box'/><text x='12' y='80' class='ad-md'>Weekly: 4%</text><text x='350' y='80' text-anchor='end' class='ad-sm'>no new trades until next week</text><rect x='0' y='102' width='360' height='38' rx='8' class='ad-box'/><text x='12' y='126' class='ad-md'>Drawdown: 8%</text><text x='350' y='126' text-anchor='end' class='ad-sm'>no new trades; risk halves at 4%</text><rect x='0' y='148' width='360' height='38' rx='8' class='ad-box'/><text x='12' y='172' class='ad-md'>Streak: 3 / 5</text><text x='350' y='172' text-anchor='end' class='ad-sm'>half risk / stop for the day</text></svg>",
+   "caption": "The TEMPOFX limits. Members can make them stricter, never looser than the platform maximums."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Daily limit 2%: measured from the day's opening balance (Ghana day).",
+    "Weekly limit 4%: measured from Monday's opening balance.",
+    "Drawdown limit 8%: measured from the highest equity, including open losses. Risk halves once the drop reaches 4%.",
+    "Losing streaks: half risk after 3 losses in a row, no more trades that day after 5."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "Worked example",
+   "text": "A $5,000 account loses $100 by midday: that is 2% of the day's opening balance, so the bot opens no new trades until tomorrow. Any trade still open keeps its stop loss and take profit."
+  },
+  {
+   "t": "p",
+   "text": "Limits are set before trading, when you are calm. That is the point: they make the decision for you when emotions are high."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Limits stop new trades; they don't remove open stops.",
+    "Daily 2%, weekly 4%, drawdown 8% in TEMPOFX.",
+    "Decide your limits before you trade, not during a loss."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "A $5,000 account loses $100 today. What does TEMPOFX do?",
+   "o": [
+    "Opens bigger trades to win it back",
+    "Opens no new trades until tomorrow",
+    "Closes MT5"
+   ],
+   "a": 1,
+   "why": "$100 is 2% of $5,000: the daily limit."
+  },
+  {
+   "q": "What happens to open trades when a limit is hit?",
+   "o": [
+    "They keep their stop loss and take profit",
+    "They are doubled",
+    "Their stops are removed"
+   ],
+   "a": 0,
+   "why": "Limits stop new trades; open trades stay protected."
+  },
+  {
+   "q": "What is the TEMPOFX drawdown limit measured on?",
+   "o": [
+    "Equity, including open losses",
+    "Only closed trades",
+    "The number of trades"
+   ],
+   "a": 0,
+   "why": "Equity shows the true value, including floating losses."
+  }
+ ]
+}

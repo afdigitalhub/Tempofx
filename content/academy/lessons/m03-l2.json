@@ -1,0 +1,76 @@
+{
+ "id": "m03-l2",
+ "module": 3,
+ "n": 2,
+ "title": "Pip value per lot",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "The value of one pip depends on the pair and the trade size. For pairs quoted in US dollars (EUR/USD, GBP/USD, AUD/USD), it is simple: $10 per pip per 1.00 lot."
+  },
+  {
+   "t": "p",
+   "text": "Pip value = pip size × contract size × lots, in the quote currency. For EUR/USD: 0.0001 × 100,000 × 1 = 10 US dollars."
+  },
+  {
+   "t": "h",
+   "text": "Other pairs"
+  },
+  {
+   "t": "p",
+   "text": "When the US dollar is the base (USD/JPY, USD/CAD), the pip is worth a fixed amount of the other currency, so its dollar value changes with the price. For USD/JPY: 0.01 × 100,000 = 1,000 yen per pip per lot. At 150.00 yen per dollar that is about $6.67."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "MT5 calls this the tick value. On the founder's account, EURUSDm's tick value is $1 per point per 1.00 lot. One pip is 10 points, so $10 per pip."
+  },
+  {
+   "t": "calc",
+   "k": "pip"
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "EUR/USD and other USD-quoted pairs: $10 per pip per 1.00 lot.",
+    "For other pairs, pip value changes with the price.",
+    "MT5's tick value tells you the exact amount for your account."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What is one pip worth on 0.50 lot of GBP/USD?",
+   "o": [
+    "$0.50",
+    "$5",
+    "$50"
+   ],
+   "a": 1,
+   "why": "$10 per lot × 0.50 = $5."
+  },
+  {
+   "q": "For USD/JPY, one pip on 1.00 lot is 1,000 yen. At 150.00 yen per dollar, about how many dollars is that?",
+   "o": [
+    "$6.67",
+    "$10",
+    "$15"
+   ],
+   "a": 0,
+   "why": "1,000 ÷ 150 ≈ $6.67."
+  },
+  {
+   "q": "Where does MT5 show the exact value of a price step for your account?",
+   "o": [
+    "The tick value in the symbol specification",
+    "The news calendar",
+    "The chart colour"
+   ],
+   "a": 0,
+   "why": "The symbol specification lists tick size and tick value."
+  }
+ ]
+}

@@ -1,0 +1,68 @@
+{
+ "id": "m04-l2",
+ "module": 4,
+ "n": 2,
+ "title": "Margin level",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Margin level shows how safe your open trades are. Margin level = equity ÷ used margin × 100%. Higher is safer."
+  },
+  {
+   "t": "example",
+   "title": "Worked example",
+   "text": "Equity $960 and used margin $108: margin level = 960 ÷ 108 × 100 = 889%. If losses pushed equity down to $108, the margin level would be 100%: no free margin left to open new trades."
+  },
+  {
+   "t": "calc",
+   "k": "margin"
+  },
+  {
+   "t": "p",
+   "text": "MT5 shows your margin level in the Trade tab while trades are open. A small, well-sized trade keeps it very high. A margin level falling quickly is a warning that your positions are too large."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Margin level = equity ÷ used margin × 100%.",
+    "At 100% you have no free margin left.",
+    "Small trades keep margin level high and safe."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Equity $500, used margin $100. What is the margin level?",
+   "o": [
+    "50%",
+    "100%",
+    "500%"
+   ],
+   "a": 2,
+   "why": "500 ÷ 100 × 100 = 500%."
+  },
+  {
+   "q": "Your margin level is falling fast. What does it usually mean?",
+   "o": [
+    "Positions are too large for the account",
+    "The spread is zero",
+    "The market is closed"
+   ],
+   "a": 0,
+   "why": "Large positions and floating losses pull margin level down quickly."
+  },
+  {
+   "q": "At what margin level do you have no free margin left?",
+   "o": [
+    "100%",
+    "500%",
+    "1,000%"
+   ],
+   "a": 0,
+   "why": "At 100%, equity equals used margin."
+  }
+ ]
+}

@@ -1,0 +1,85 @@
+{
+ "id": "m02-l2",
+ "module": 2,
+ "n": 2,
+ "title": "Spread as a cost",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "The spread is the gap between the Ask price (where you buy) and the Bid price (where you sell). You pay it on every trade, so every trade starts slightly negative."
+  },
+  {
+   "t": "p",
+   "text": "If you buy EUR/USD at the Ask and immediately close, you sell at the lower Bid. The difference is your cost. On a 0.8-pip spread with 1.00 lot, that is $8; with 0.10 lot, $0.80."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "4 December 2026, 09:09:52 Ghana time, Exness MT5: Bid 1.08031, Ask 1.08037. Spread 0.6 pip. A 0.10-lot trade started $0.60 behind."
+  },
+  {
+   "t": "h",
+   "text": "Spreads change during the day"
+  },
+  {
+   "t": "p",
+   "text": "Most of the time EURUSD's spread on this account stays below 1 pip. Around the daily rollover, when banks close their books, it widens sharply."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 212' role='img' aria-label='EURUSD average spread by hour: about 0.8 pip, but 2.65 pips at 22:00' class='adsvg'><line x1='30' x2='358' y1='170.0' y2='170.0' class='ad-grid'/><text x='22' y='174.0' text-anchor='end' class='ad-sm'>0</text><line x1='30' x2='358' y1='124.7' y2='124.7' class='ad-grid'/><text x='22' y='128.7' text-anchor='end' class='ad-sm'>1</text><line x1='30' x2='358' y1='79.3' y2='79.3' class='ad-grid'/><text x='22' y='83.3' text-anchor='end' class='ad-sm'>2</text><line x1='30' x2='358' y1='34.0' y2='34.0' class='ad-grid'/><text x='22' y='38.0' text-anchor='end' class='ad-sm'>3</text><rect x='34.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><text x='39.0' y='187' text-anchor='middle' class='ad-sm'>00</text><rect x='47.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='61.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='74.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='88.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='101.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='115.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><text x='120.0' y='187' text-anchor='middle' class='ad-sm'>06</text><rect x='128.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='142.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='155.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='169.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='182.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='196.0' y='133.7' width='10' height='36.3' rx='2' class='ad-bar2'/><text x='201.0' y='187' text-anchor='middle' class='ad-sm'>12</text><rect x='209.5' y='133.7' width='10' height='36.3' rx='2' class='ad-bar2'/><rect x='223.0' y='133.7' width='10' height='36.3' rx='2' class='ad-bar2'/><rect x='236.5' y='133.7' width='10' height='36.3' rx='2' class='ad-bar2'/><rect x='250.0' y='133.7' width='10' height='36.3' rx='2' class='ad-bar2'/><rect x='263.5' y='133.7' width='10' height='36.3' rx='2' class='ad-bar2'/><rect x='277.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><text x='282.0' y='187' text-anchor='middle' class='ad-sm'>18</text><rect x='290.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='304.0' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><rect x='317.5' y='132.8' width='10' height='37.2' rx='2' class='ad-bar2'/><rect x='331.0' y='49.9' width='10' height='120.1' rx='2' class='ad-barneg'/><rect x='344.5' y='134.2' width='10' height='35.8' rx='2' class='ad-bar2'/><text x='336.0' y='41.9' text-anchor='middle' class='ad-sm ad-negb'>2.65</text><text x='0' y='18' class='ad-sm'>average spread, pips</text><text x='358' y='206' text-anchor='end' class='ad-sm'>hour of the day, Ghana time</text></svg>",
+   "caption": "Real data: average EURUSD spread by hour on the founder's Exness MT5 demo account, weekdays 4 Nov to 4 Dec 2026. At 22:00 Ghana time it averaged 2.65 pips and reached 7.8 pips."
+  },
+  {
+   "t": "p",
+   "text": "Wide spreads hurt short-term trades the most, and they can trigger a stop loss even when the chart price barely moved. That is why the TEMPOFX bot checks the spread before every order and refuses to trade when it is too wide."
+  },
+  {
+   "t": "calc",
+   "k": "pip"
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "You buy at the Ask and sell at the Bid; the gap is your cost.",
+    "Spread cost = spread in pips × pip value × lots.",
+    "Spreads widen around the daily rollover and during big news."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "The spread is 0.8 pip and you trade 1.00 lot of EUR/USD. What does the spread cost you?",
+   "o": [
+    "$0.80",
+    "$8",
+    "$80"
+   ],
+   "a": 1,
+   "why": "0.8 pip × $10 per pip per lot × 1 lot = $8."
+  },
+  {
+   "q": "In the real data, when was the EURUSD spread widest?",
+   "o": [
+    "Around 15:00 Ghana time",
+    "Around 22:00 Ghana time (daily rollover)",
+    "Around 09:00 Ghana time"
+   ],
+   "a": 1,
+   "why": "At 22:00 the average spread was 2.65 pips, more than three times the usual."
+  },
+  {
+   "q": "Why does the TEMPOFX bot check the spread before every order?",
+   "o": [
+    "Wide spreads raise costs and can trigger stops",
+    "To make trades bigger",
+    "Spreads never change"
+   ],
+   "a": 0,
+   "why": "A wide spread makes a trade more expensive and riskier, so the bot skips it."
+  }
+ ]
+}

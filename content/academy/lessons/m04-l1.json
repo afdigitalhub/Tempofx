@@ -1,0 +1,78 @@
+{
+ "id": "m04-l1",
+ "module": 4,
+ "n": 1,
+ "title": "Balance, equity and free margin",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Your balance counts only closed trades. Your equity adds the profit or loss of trades still open. Free margin is what is left to open new trades."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Balance: money after all closed trades.",
+    "Equity = balance + floating profit or loss.",
+    "Used margin: what the broker holds for open trades.",
+    "Free margin = equity − used margin."
+   ]
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 176' role='img' aria-label='Balance, equity, used margin and free margin' class='adsvg'><text x='0' y='18' class='ad-sm'>$1,000 account, one 0.10-lot trade, $40 floating loss</text><rect x='0' y='30' width='360' height='34' rx='6' class='ad-bar2'/><text x='10' y='52' class='ad-md'>Balance $1,000</text><rect x='0' y='74' width='345.6' height='34' rx='6' class='ad-bar2'/><text x='10' y='96' class='ad-md'>Equity $960</text><text x='350' y='96' text-anchor='end' class='ad-sm ad-negb'>−$40</text><rect x='0' y='118' width='38.9' height='34' rx='6' class='ad-bar'/><rect x='38.9' y='118' width='306.7' height='34' rx='6' class='ad-gs'/><text x='46' y='140' class='ad-md'>Used $108 · Free $852</text></svg>",
+   "caption": "Worked example at 1:100 leverage and a EUR/USD price of 1.08."
+  },
+  {
+   "t": "example",
+   "title": "Worked example",
+   "text": "Balance $1,000. You buy 0.10 lot of EUR/USD at 1.08 with 1:100 leverage, so $108 is held as margin. The price falls 40 pips: floating loss $40. Equity is $960, free margin $852. Your balance stays $1,000 until you close the trade."
+  },
+  {
+   "t": "p",
+   "text": "Equity is the true value of your account right now. That is why the TEMPOFX drawdown limit is measured on equity, including open losses."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Balance ignores open trades; equity includes them.",
+    "Free margin = equity − used margin.",
+    "Watch equity, not just balance."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Balance $1,000, open trade losing $40. What is your equity?",
+   "o": [
+    "$1,040",
+    "$1,000",
+    "$960"
+   ],
+   "a": 2,
+   "why": "Equity = balance + floating P/L = $1,000 − $40."
+  },
+  {
+   "q": "When does your balance change?",
+   "o": [
+    "Every second",
+    "When a trade is closed",
+    "Never"
+   ],
+   "a": 1,
+   "why": "Balance only counts closed trades."
+  },
+  {
+   "q": "Equity $960, used margin $108. What is free margin?",
+   "o": [
+    "$852",
+    "$1,068",
+    "$108"
+   ],
+   "a": 0,
+   "why": "$960 − $108 = $852."
+  }
+ ]
+}

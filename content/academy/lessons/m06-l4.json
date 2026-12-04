@@ -1,0 +1,73 @@
+{
+ "id": "m06-l4",
+ "module": 6,
+ "n": 4,
+ "title": "Risk of ruin",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Risk of ruin is the chance of losing so much that you can't recover. It rises very fast as risk per trade grows, even with a strategy that makes money on average."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 214' role='img' aria-label='Chance of losing half the account rises sharply with risk per trade' class='adsvg'><line x1='0' x2='360' y1='180' y2='180' class='ad-grid'/><rect x='15.0' y='180.0' width='54.0' height='0.0' rx='4' class='ad-bar2'/><text x='42.0' y='173.0' text-anchor='middle' class='ad-md'>0%</text><text x='42.0' y='198' text-anchor='middle' class='ad-sm'>0.5%</text><rect x='84.0' y='179.5' width='54.0' height='0.5' rx='4' class='ad-bar2'/><text x='111.0' y='172.5' text-anchor='middle' class='ad-md'>0.4%</text><text x='111.0' y='198' text-anchor='middle' class='ad-sm'>1%</text><rect x='153.0' y='162.1' width='54.0' height='17.9' rx='4' class='ad-bar2'/><text x='180.0' y='155.1' text-anchor='middle' class='ad-md'>13.4%</text><text x='180.0' y='198' text-anchor='middle' class='ad-sm'>2%</text><rect x='222.0' y='96.5' width='54.0' height='83.5' rx='4' class='ad-bar'/><text x='249.0' y='89.5' text-anchor='middle' class='ad-md'>62.4%</text><text x='249.0' y='198' text-anchor='middle' class='ad-sm'>5%</text><rect x='291.0' y='56.1' width='54.0' height='123.9' rx='4' class='ad-bar'/><text x='318.0' y='49.1' text-anchor='middle' class='ad-md'>92.6%</text><text x='318.0' y='198' text-anchor='middle' class='ad-sm'>10%</text><text x='0' y='16' class='ad-sm'>Chance of losing half the account, by risk per trade</text></svg>",
+   "caption": "Simulation: 4,000 runs of 300 trades each, 30% win rate, wins 2.5 times the size of losses (a strategy that is profitable on average). Ruin here means losing half the account."
+  },
+  {
+   "t": "p",
+   "text": "With the same strategy, risking 0.5% per trade never lost half the account in any of the 4,000 runs. Risking 10% per trade did so in 93% of runs. The strategy didn't change; only the risk did."
+  },
+  {
+   "t": "p",
+   "text": "This simulation uses made-up but realistic numbers to show the effect. Real trading has extra risks: changing markets, gaps and execution problems."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Never trade with money you need for rent, food, school fees or emergencies. Even small risk per trade can add up to real losses."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Big risk per trade can ruin even a good strategy.",
+    "Small risk keeps the chance of ruin very low.",
+    "Only trade money you can afford to lose."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "In the simulation, what changed between the safe and dangerous results?",
+   "o": [
+    "The strategy",
+    "Only the risk per trade",
+    "The broker"
+   ],
+   "a": 1,
+   "why": "Same strategy; only the risk per trade was different."
+  },
+  {
+   "q": "Can a strategy that makes money on average still ruin an account?",
+   "o": [
+    "No, never",
+    "Yes, if the risk per trade is too high",
+    "Only on demo"
+   ],
+   "a": 1,
+   "why": "High risk turns normal losing streaks into ruin."
+  },
+  {
+   "q": "Which money should never be used for trading?",
+   "o": [
+    "Money you can afford to lose",
+    "Money needed for rent, food or school fees",
+    "Demo money"
+   ],
+   "a": 1,
+   "why": "Only trade money whose loss would not hurt your daily life."
+  }
+ ]
+}

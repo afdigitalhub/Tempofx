@@ -1,0 +1,72 @@
+{
+ "id": "m03-l4",
+ "module": 3,
+ "n": 4,
+ "title": "Sizing from the stop distance",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Your lot size comes from two numbers: how much you will risk and how far away your stop loss is. A far stop needs a small lot; a close stop allows a bigger lot."
+  },
+  {
+   "t": "p",
+   "text": "Lots = risk money ÷ (stop distance in pips × pip value per lot). Always round down to the broker's lot step, so the risk never goes over your limit."
+  },
+  {
+   "t": "example",
+   "title": "Real example from the MTF v2 backtest",
+   "text": "SELL EUR/USD on 16 November. Balance $5,186.45, risk 0.5% = $25.93. Stop 8.5 pips, plus about 0.6 pip spread and 0.3 pip slippage allowance = 9.4 pips, so $94 per lot. $25.93 ÷ $94 = 0.2759, rounded down to 0.27 lot. If the stop is hit: 0.27 × 8.5 × $10 = $22.95. The stop was hit; the actual loss was $23.75 (0.46%)."
+  },
+  {
+   "t": "calc",
+   "k": "lot"
+  },
+  {
+   "t": "p",
+   "text": "Notice that the bot adds the spread and a small slippage allowance to the stop distance before sizing. That way the real loss stays close to the limit even when the exit price is slightly worse."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Lots = risk ÷ (stop pips × pip value).",
+    "Round down, never up.",
+    "Add the spread and a little slippage to the stop distance when sizing."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Account $2,000, risk 1% ($20), stop 20 pips on EUR/USD. What lot size?",
+   "o": [
+    "0.01",
+    "0.10",
+    "1.00"
+   ],
+   "a": 1,
+   "why": "$20 ÷ (20 × $10) = 0.10 lot."
+  },
+  {
+   "q": "Same risk, but the stop is 40 pips away. What happens to the lot size?",
+   "o": [
+    "It doubles",
+    "It halves",
+    "It stays the same"
+   ],
+   "a": 1,
+   "why": "Twice the distance means half the lot for the same money at risk."
+  },
+  {
+   "q": "The calculation gives 0.2759 lot. What should you trade?",
+   "o": [
+    "0.28",
+    "0.27",
+    "0.30"
+   ],
+   "a": 1,
+   "why": "Round down so the risk never exceeds your limit."
+  }
+ ]
+}

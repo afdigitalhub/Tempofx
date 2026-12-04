@@ -1159,9 +1159,26 @@ function acBlock(b){
   if(b.t==='svg')return `<figure class="acfig">${b.svg}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:''}</figure>`;  // trusted: TEMPOFX's own reviewed lesson files
   if(b.t==='example')return `<div class="acex"><b>${icon('perf')}${esc(b.title||'Real example')}</b><p>${esc(b.text)}</p></div>`;
   if(b.t==='callout')return `<div class="acrisk">${icon('alert')}<p>${esc(b.text)}</p></div>`;
+  if(b.t==='calc')return acCalc(b.k);
   if(b.t==='list')return `${b.title?`<h3 class="ach">${esc(b.title)}</h3>`:''}<ul class="aclist">${b.items.map(i=>`<li>${icon('check')}<span>${esc(i)}</span></li>`).join('')}</ul>`;
   return '';
 }
+
+/* Academy calculators: worked out on the phone from the member's own numbers; nothing is saved or sent. */
+const CALC={
+ pip:{t:'Pip and spread calculator',n:'For EUR/USD and other pairs quoted in US dollars ($10 per pip per 1.00 lot).',f:[['lots','Lots',0.10,0.01],['pips','Price move (pips)',15,0.1],['spread','Spread (pips)',0.8,0.1]],
+  o:v=>{const pv=10*v.lots;return [['One pip is worth','$'+fm(pv)],[`A ${fm(v.pips,1)}-pip move`,'$'+fm(pv*v.pips)],['Spread cost of the trade','$'+fm(pv*v.spread)]]}},
+ margin:{t:'Margin and margin level calculator',n:'EUR/USD, account in US dollars.',f:[['lots','Lots',0.10,0.01],['price','EUR/USD price',1.0803,0.0001],['lev','Leverage (1:…)',100,1],['equity','Equity ($)',1000,1]],
+  o:v=>{const pos=v.lots*100000*v.price,m=v.lev>0?pos/v.lev:0;return [['Position value','$'+fm(pos)],['Margin needed','$'+fm(m)],['Free margin','$'+fm(v.equity-m)],['Margin level',m>0?fm(v.equity/m*100,0)+'%':'—']]}},
+ lot:{t:'Lot size calculator',n:'EUR/USD. The bot adds the spread and a slippage allowance to the stop before sizing, then rounds down.',f:[['bal','Account balance ($)',5000,1],['risk','Risk per trade (%)',0.5,0.1],['stop','Stop distance (pips)',15,0.1],['extra','Spread + slippage allowance (pips)',0.9,0.1]],
+  o:v=>{const rm=v.bal*v.risk/100,per=(v.stop+v.extra)*10,lots=per>0?Math.floor(rm/per*100+1e-9)/100:0;return [['Money at risk','$'+fm(rm)],['Lot size (rounded down)',lots>=0.01?fm(lots):'Too small: below 0.01 lot'],['Loss if the stop is hit','$'+fm(lots*v.stop*10)+(rm>0?' ('+fm(lots*v.stop*10/v.bal*100)+'%)':'')]]}},
+ dd:{t:'Losing streak calculator',n:'Each loss is a fixed % of the account at that moment.',f:[['bal','Starting balance ($)',5000,1],['risk','Risk per trade (%)',0.5,0.1],['n','Losses in a row',7,1]],
+  o:v=>{const k=Math.max(0,Math.min(200,Math.round(v.n))),left=v.bal*Math.pow(1-Math.min(v.risk,100)/100,k),dd=v.bal>0?(1-left/v.bal)*100:0;return [['Balance after the streak','$'+fm(left)],['Drawdown',fm(dd)+'%'],['Gain needed to recover',dd<100?fm(dd/(100-dd)*100)+'%':'Account gone']]}}};
+const fm=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—';
+function calcRows(k,vals){return CALC[k].o(vals).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}
+function acCalc(k){const C=CALC[k];if(!C)return '';const vals=Object.fromEntries(C.f.map(f=>[f[0],f[2]]));
+  return `<div class="accalc" data-calc="${k}"><h3>${icon('target')}${C.t}</h3><div class="acin">${C.f.map(([n,l,v,st])=>`<label>${l}<input type="number" name="${n}" value="${v}" step="${st}" min="0" inputmode="decimal"></label>`).join('')}</div><div class="acout">${calcRows(k,vals)}</div><p class="small muted" style="margin:8px 0 0">${C.n} Try your own numbers; nothing is saved.</p></div>`}
+document.addEventListener('input',e=>{const c=e.target.closest&&e.target.closest('[data-calc]');if(!c)return;const k=c.dataset.calc,vals={};c.querySelectorAll('input').forEach(i=>{const x=parseFloat(i.value);vals[i.name]=Number.isFinite(x)&&x>=0?x:0});c.querySelector('.acout').innerHTML=calcRows(k,vals)});
 function pgAcademy(){
   if(S.acLesson&&S.acL)return pgLesson();
   const h=topbar('Trading Academy','Learn forex step by step, at your own pace. Your progress is private to you.');

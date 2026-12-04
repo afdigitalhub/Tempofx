@@ -1,0 +1,73 @@
+{
+ "id": "m03-l3",
+ "module": 3,
+ "n": 3,
+ "title": "Risk per trade",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Before every trade, decide the most you are willing to lose if the stop loss is hit. Professionals keep this small, usually 0.5% to 2% of the account."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 170' role='img' aria-label='Risking 0.5% of a $5,000 account is $25' class='adsvg'><rect x='0' y='40' width='360' height='44' rx='8' class='ad-bar2'/><rect x='0' y='40' width='1.8' height='44' class='ad-barneg'/><text x='12' y='68' class='ad-md'>Account: $5,000</text><path d='M2 92V110H30' class='ad-ln'/><text x='36' y='114' class='ad-md ad-negb'>0.5% = $25</text><text x='36' y='134' class='ad-sm'>the most one normal losing trade may cost</text><text x='0' y='24' class='ad-sm'>Risk per trade, decided before the trade</text></svg>",
+   "caption": "TEMPOFX risks at most 0.5% per trade, and never increases it automatically."
+  },
+  {
+   "t": "p",
+   "text": "Risk money = account balance × risk percentage. At 0.5%: a $1,000 account risks $5; a $5,000 account risks $25."
+  },
+  {
+   "t": "p",
+   "text": "Why so small? Because losing streaks happen to every strategy. With 0.5% risk, ten losses in a row cost about 4.9% of the account. With 5%, they cost about 40%."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "In TEMPOFX's MTF v2 backtest on real Exness data, the bot halved its risk to 0.25% after 3 losses in a row, as its rules say. Module 6 covers losing streaks."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Decide your risk in money before you trade.",
+    "Risk money = balance × risk %.",
+    "TEMPOFX: at most 0.5% per trade, halved after losing streaks."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Your account is $2,000 and you risk 0.5% per trade. What is your risk per trade?",
+   "o": [
+    "$1",
+    "$10",
+    "$100"
+   ],
+   "a": 1,
+   "why": "$2,000 × 0.005 = $10."
+  },
+  {
+   "q": "Why keep risk per trade small?",
+   "o": [
+    "Losing streaks happen, and small risk survives them",
+    "Brokers require it",
+    "It increases the win rate"
+   ],
+   "a": 0,
+   "why": "Small risk lets you survive normal losing streaks."
+  },
+  {
+   "q": "What is the most the TEMPOFX bot risks on one trade?",
+   "o": [
+    "0.5% of the account",
+    "5% of the account",
+    "Whatever leverage allows"
+   ],
+   "a": 0,
+   "why": "The bot caps risk at 0.5% and never raises it on its own."
+  }
+ ]
+}

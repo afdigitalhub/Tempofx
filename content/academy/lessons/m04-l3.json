@@ -1,0 +1,73 @@
+{
+ "id": "m04-l3",
+ "module": 4,
+ "n": 3,
+ "title": "Margin call and stop-out",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "If your margin level falls too low, your broker warns you (margin call) and then starts closing your trades automatically (stop-out), beginning with the biggest loss."
+  },
+  {
+   "t": "p",
+   "text": "Each broker and account type sets its own margin call and stop-out levels. Check them in your broker's account details before you trade; they are not the same everywhere."
+  },
+  {
+   "t": "p",
+   "text": "A stop-out is the broker protecting itself, not you. By then you have usually lost most of the account. A stop loss on every trade, sized at 0.5% risk, keeps you far away from a stop-out."
+  },
+  {
+   "t": "example",
+   "title": "Worked example",
+   "text": "A $1,000 account opens 2.00 lots of EUR/USD with 1:500 leverage (about $432 margin at 1.08). A 30-pip move against it costs $600, leaving $400 equity: margin level about 93%. Another 20 pips and equity is gone. The same account trading 0.02 lot would have lost $6."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "In a very fast market, losses can go beyond the stop-out level before trades are closed. Small positions with stop losses are the real protection."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Margin call is a warning; stop-out closes trades for you.",
+    "Levels differ by broker and account; check yours.",
+    "Stop losses and small sizes keep you far from both."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What happens at the stop-out level?",
+   "o": [
+    "The broker starts closing your trades",
+    "You get a bonus",
+    "Leverage increases"
+   ],
+   "a": 0,
+   "why": "At stop-out the broker closes positions, starting with the biggest loss."
+  },
+  {
+   "q": "Where should you check your margin call and stop-out levels?",
+   "o": [
+    "In your broker's account details",
+    "They are the same at every broker",
+    "On the news calendar"
+   ],
+   "a": 0,
+   "why": "Each broker and account type sets its own levels."
+  },
+  {
+   "q": "What is the best protection against a stop-out?",
+   "o": [
+    "Small trade sizes with a stop loss on every trade",
+    "Higher leverage",
+    "Closing MT5"
+   ],
+   "a": 0,
+   "why": "Small, stopped trades never get near a stop-out."
+  }
+ ]
+}

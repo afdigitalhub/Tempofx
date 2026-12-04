@@ -1,0 +1,69 @@
+{
+ "id": "m03-l1",
+ "module": 3,
+ "n": 1,
+ "title": "Lot sizes",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A lot is the size of a trade. One standard lot (1.00) is 100,000 units of the base currency. Smaller trades use 0.10 (mini) or 0.01 (micro) lots."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 176' role='img' aria-label='Lot sizes: standard, mini and micro' class='adsvg'><rect x='0' y='12' width='150' height='38' rx='8' class='ad-bar2'/><text x='160' y='29' class='ad-md'>1.00 lot · standard</text><text x='160' y='46' class='ad-sm'>100,000 units · $10 per pip</text><rect x='0' y='68' width='100' height='38' rx='8' class='ad-bar2'/><text x='110' y='85' class='ad-md'>0.10 lot · mini</text><text x='110' y='102' class='ad-sm'>10,000 units · $1 per pip</text><rect x='0' y='124' width='60' height='38' rx='8' class='ad-bar2'/><text x='70' y='141' class='ad-md'>0.01 lot · micro</text><text x='70' y='158' class='ad-sm'>1,000 units · $0.10 per pip</text></svg>",
+   "caption": "Pip values shown for EUR/USD and other pairs quoted in US dollars."
+  },
+  {
+   "t": "p",
+   "text": "In MT5 you type the volume in lots. Brokers set the smallest size and the step between sizes."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "On the founder's Exness MT5 demo account, EURUSDm has a contract size of 100,000, a minimum of 0.01 lot, steps of 0.01 lot and a maximum of 200 lots."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "1.00 lot = 100,000 units; 0.10 = 10,000; 0.01 = 1,000.",
+    "Bigger lots mean bigger profits and bigger losses per pip.",
+    "Start small: 0.01 lot is $0.10 per pip on EUR/USD."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "How many units of the base currency is 1.00 lot?",
+   "o": [
+    "1,000",
+    "10,000",
+    "100,000"
+   ],
+   "a": 2,
+   "why": "A standard lot is 100,000 units."
+  },
+  {
+   "q": "On EUR/USD, what is one pip worth on 0.01 lot?",
+   "o": [
+    "$0.10",
+    "$1",
+    "$10"
+   ],
+   "a": 0,
+   "why": "0.01 lot is a hundredth of $10 per pip."
+  },
+  {
+   "q": "What is the smallest trade size on the real Exness account?",
+   "o": [
+    "0.01 lot",
+    "0.10 lot",
+    "1.00 lot"
+   ],
+   "a": 0,
+   "why": "Its minimum volume is 0.01 lot."
+  }
+ ]
+}

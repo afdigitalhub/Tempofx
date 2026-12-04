@@ -1,0 +1,69 @@
+{
+ "id": "m05-l1",
+ "module": 5,
+ "n": 1,
+ "title": "How stops and targets work",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A stop loss closes your trade automatically at a set loss. A take profit closes it at a set profit. Both are attached to the order in MT5, so they work even when you are not watching."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 190' role='img' aria-label='A buy trade with stop loss below and take profit above' class='adsvg'><line x1='0' x2='360' y1='40' y2='40' class='ad-tp'/><text x='360' y='33' text-anchor='end' class='ad-sm ad-strong'>TAKE PROFIT</text><line x1='0' x2='360' y1='108' y2='108' class='ad-entry'/><text x='0' y='101' class='ad-md'>BUY entry</text><line x1='0' x2='360' y1='150' y2='150' class='ad-sl'/><text x='360' y='168' text-anchor='end' class='ad-sm ad-neg'>STOP LOSS</text><text x='0' y='184' class='ad-sm'>For a BUY: stop loss below the entry, take profit above it</text></svg>",
+   "caption": "For a SELL it is the other way round: stop above the entry, target below."
+  },
+  {
+   "t": "p",
+   "text": "A BUY closes at the Bid price, so a BUY's stop is hit when the Bid reaches it. A SELL closes at the Ask, so its stop is hit when the Ask reaches it. This is why a wide spread can trigger a SELL stop even if the chart line did not touch it."
+  },
+  {
+   "t": "example",
+   "title": "How TEMPOFX does it",
+   "text": "Every order from the TEMPOFX bot carries its stop loss and take profit from the start. The Trader in MT5 refuses to send any order without a stop loss, and it never moves a stop further away. It may move the stop to the entry price (break-even) once the trade has gained as much as it risked."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "BUY: stop below, target above. SELL: stop above, target below.",
+    "BUYs close at the Bid, SELLs at the Ask.",
+    "Never trade without a stop loss."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "For a SELL trade, where is the stop loss?",
+   "o": [
+    "Below the entry",
+    "Above the entry",
+    "At the entry"
+   ],
+   "a": 1,
+   "why": "A SELL loses when the price rises, so the stop goes above."
+  },
+  {
+   "q": "At which price does a SELL trade close?",
+   "o": [
+    "The Bid",
+    "The Ask",
+    "The average"
+   ],
+   "a": 1,
+   "why": "You sell at the Bid to open and buy back at the Ask to close."
+  },
+  {
+   "q": "Can the TEMPOFX Trader send an order without a stop loss?",
+   "o": [
+    "Yes, if the bot is busy",
+    "No, it refuses",
+    "Only on Fridays"
+   ],
+   "a": 1,
+   "why": "The Trader refuses every order without a stop loss."
+  }
+ ]
+}

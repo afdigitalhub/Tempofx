@@ -1,0 +1,73 @@
+{
+ "id": "m05-l2",
+ "module": 5,
+ "n": 2,
+ "title": "Reward-to-risk",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Reward-to-risk compares how much a trade can make with how much it can lose. A target 30 pips away with a stop 10 pips away is 3:1, often written 1:3."
+  },
+  {
+   "t": "p",
+   "text": "The bigger the reward-to-risk, the fewer trades you need to win. Win rate needed to break even = 1 ÷ (1 + reward-to-risk), before costs."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 210' role='img' aria-label='Break-even win rate: 50% at 1:1, 33% at 1:2, 25% at 1:3' class='adsvg'><line x1='0' x2='360' y1='176' y2='176' class='ad-grid'/><rect x='48.0' y='54.3' width='56.0' height='121.7' rx='4' class='ad-bar'/><text x='76.0' y='47.3' text-anchor='middle' class='ad-md'>50%</text><text x='76.0' y='194' text-anchor='middle' class='ad-sm'>1:1</text><rect x='152.0' y='95.0' width='56.0' height='81.0' rx='4' class='ad-bar'/><text x='180.0' y='88.0' text-anchor='middle' class='ad-md'>33%</text><text x='180.0' y='194' text-anchor='middle' class='ad-sm'>1:2</text><rect x='256.0' y='115.2' width='56.0' height='60.8' rx='4' class='ad-bar'/><text x='284.0' y='108.2' text-anchor='middle' class='ad-md'>25%</text><text x='284.0' y='194' text-anchor='middle' class='ad-sm'>1:3</text><text x='0' y='16' class='ad-sm'>Win rate needed just to break even</text></svg>",
+   "caption": "With a 1:3 target, winning one trade in four breaks even, before costs."
+  },
+  {
+   "t": "example",
+   "title": "Real example from the MTF v2 backtest",
+   "text": "MTF v2 sets targets 2 to 3 times the stop distance. In its 18-month backtest on real Exness data it won only 26% of trades, yet the profit factor was 1.40, because the average win ($45.71) was about four times the average loss ($11.56). This is a backtest, not a promise of future results."
+  },
+  {
+   "t": "p",
+   "text": "A high win rate is not the goal. What matters is whether wins, times their size, outweigh losses, times theirs, over many trades."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Reward-to-risk = target distance ÷ stop distance.",
+    "Break-even win rate = 1 ÷ (1 + reward-to-risk).",
+    "Small wins with big losses lose money even with a high win rate."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Stop 10 pips, target 25 pips. What is the reward-to-risk?",
+   "o": [
+    "1:2.5",
+    "1:0.4",
+    "1:10"
+   ],
+   "a": 0,
+   "why": "25 ÷ 10 = 2.5."
+  },
+  {
+   "q": "With a 1:2 reward-to-risk, what win rate breaks even (before costs)?",
+   "o": [
+    "25%",
+    "33%",
+    "50%"
+   ],
+   "a": 1,
+   "why": "1 ÷ (1 + 2) = 33%."
+  },
+  {
+   "q": "MTF v2 won 26% of backtest trades. How was it still profitable in the backtest?",
+   "o": [
+    "Average wins were much bigger than average losses",
+    "It never lost",
+    "Spreads were zero"
+   ],
+   "a": 0,
+   "why": "Wins averaged about four times the losses."
+  }
+ ]
+}

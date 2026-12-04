@@ -1,0 +1,74 @@
+{
+ "id": "m05-l4",
+ "module": 5,
+ "n": 4,
+ "title": "Gaps: why a stop is not a guarantee",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A gap is when the price jumps from one level to another with no trading in between. If your stop is inside the gap, it fills at the first price after the jump, so you lose more than planned."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 190' role='img' aria-label='A gap jumps past a stop loss, which fills at a worse price' class='adsvg'><line x1='0' x2='360' y1='80' y2='80' class='ad-sl'/><text x='0' y='100' class='ad-sm ad-negb'>SELL stop loss</text><polyline points='10,140 50,132 90,138 130,126 170,130 190,124' class='ad-price'/><polyline points='190,60 230,66 270,58 310,64 350,60' class='ad-price'/><line x1='190' x2='190' y1='124' y2='60' class='ad-gap'/><circle cx='190' cy='60' r='6' class='ad-dotneg'/><text x='198' y='104' class='ad-sm'>price jumps:</text><text x='198' y='120' class='ad-sm'>no trading in between</text><text x='200' y='44' class='ad-sm ad-negb'>stop fills here, worse</text><text x='0' y='184' class='ad-sm'>A stop is only filled at the next price that trades</text></svg>",
+   "caption": "Gaps happen at the weekly open, at the daily rollover and on major news."
+  },
+  {
+   "t": "example",
+   "title": "Real example from the MTF v2 backtest",
+   "text": "On 30 March, a SELL trade was stopped out at 21:40 UTC, just after the daily rollover. Spreads widened and the Ask jumped past the stop. The trade was sized to lose 0.5% but lost 0.53% ($26.88). This was the only trade in 18 months of the backtest that went over the 0.5% limit."
+  },
+  {
+   "t": "p",
+   "text": "That is why TEMPOFX never says a stop loss guarantees a maximum loss. It reduces risk; it can't remove it. The bot also closes its trades before the weekend, to avoid the weekend gap."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Weekend gaps can be large. A trade held over the weekend can open far beyond its stop on Sunday night."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "A gap skips prices; stops fill after the gap.",
+    "Gaps happen at weekly opens, rollover and big news.",
+    "A stop loss limits risk but does not guarantee the maximum loss."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What is a gap?",
+   "o": [
+    "The price jumps with no trading in between",
+    "The spread is zero",
+    "A type of order"
+   ],
+   "a": 0,
+   "why": "In a gap, no prices trade between two levels."
+  },
+  {
+   "q": "Does a stop loss guarantee your maximum loss?",
+   "o": [
+    "Yes, always",
+    "No, a gap can fill it at a worse price",
+    "Only on demo"
+   ],
+   "a": 1,
+   "why": "If price jumps past the stop, it fills at the next available price."
+  },
+  {
+   "q": "How much did the 30 March backtest trade lose instead of 0.5%?",
+   "o": [
+    "0.53%",
+    "5%",
+    "50%"
+   ],
+   "a": 0,
+   "why": "Rollover spreads pushed the fill past the stop: 0.53% instead of 0.5%."
+  }
+ ]
+}

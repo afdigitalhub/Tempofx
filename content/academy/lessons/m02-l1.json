@@ -1,0 +1,81 @@
+{
+ "id": "m02-l1",
+ "module": 2,
+ "n": 1,
+ "title": "What a pip is",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A pip is the unit used to measure price moves in forex. For EUR/USD and most pairs, one pip is 0.0001, the fourth number after the decimal point."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 150' role='img' aria-label='A pip is the fourth decimal of a EURUSD price' class='adsvg'><text x='180' y='54' text-anchor='middle' class='ad-quote'>1.080<tspan class='ad-strong'>3</tspan><tspan class='ad-mut2'>1</tspan></text><path d='M214 64V88H150' class='ad-ln'/><text x='0' y='93' class='ad-md'>Pip</text><text x='0' y='112' class='ad-sm'>4th decimal: 0.0001</text><path d='M232 64V88H246' class='ad-ln'/><text x='360' y='93' text-anchor='end' class='ad-md'>Point</text><text x='360' y='112' text-anchor='end' class='ad-sm'>0.00001 = 1/10 pip</text><text x='180' y='142' text-anchor='middle' class='ad-sm'>For yen pairs such as USD/JPY, a pip is 0.01</text></svg>",
+   "caption": "MT5 shows five decimals. The fifth is a point, one tenth of a pip."
+  },
+  {
+   "t": "p",
+   "text": "If EUR/USD moves from 1.08031 to 1.08131, it has moved 0.00100, which is 10 pips. For yen pairs the pip is the second decimal: USD/JPY moving from 150.20 to 150.50 is 30 pips."
+  },
+  {
+   "t": "h",
+   "text": "What a pip is worth"
+  },
+  {
+   "t": "p",
+   "text": "The money value of a pip depends on your trade size. For pairs quoted in US dollars, like EUR/USD, one pip is worth $10 on 1.00 lot, $1 on 0.10 lot and $0.10 on 0.01 lot. Module 3 explains lots in full."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "On the founder's Exness MT5 demo account, EURUSDm has a point of 0.00001 worth $1 per 1.00 lot. Ten points make one pip, so one pip is worth $10 per 1.00 lot, exactly as above."
+  },
+  {
+   "t": "calc",
+   "k": "pip"
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "1 pip = 0.0001 for most pairs, 0.01 for yen pairs.",
+    "MT5's fifth decimal is a point, a tenth of a pip.",
+    "On EUR/USD, a pip is worth $10 per 1.00 lot."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "EUR/USD moves from 1.0850 to 1.0870. How many pips is that?",
+   "o": [
+    "2 pips",
+    "20 pips",
+    "200 pips"
+   ],
+   "a": 1,
+   "why": "0.0020 divided by 0.0001 is 20 pips."
+  },
+  {
+   "q": "USD/JPY moves from 150.20 to 150.50. How many pips?",
+   "o": [
+    "3 pips",
+    "30 pips",
+    "300 pips"
+   ],
+   "a": 1,
+   "why": "For yen pairs a pip is 0.01, so 0.30 is 30 pips."
+  },
+  {
+   "q": "You trade 0.10 lot of EUR/USD and the price moves 15 pips in your favour. Roughly how much do you make?",
+   "o": [
+    "$1.50",
+    "$15",
+    "$150"
+   ],
+   "a": 1,
+   "why": "0.10 lot is $1 per pip, so 15 pips is $15."
+  }
+ ]
+}

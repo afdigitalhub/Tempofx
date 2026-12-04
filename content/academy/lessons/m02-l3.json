@@ -1,0 +1,78 @@
+{
+ "id": "m02-l3",
+ "module": 2,
+ "n": 3,
+ "title": "Leverage",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Leverage lets you open a position much larger than the money you put up. With 1:100 leverage, $1 of your money (margin) controls $100 of currency."
+  },
+  {
+   "t": "p",
+   "text": "The broker holds part of your balance as margin while the trade is open. Margin needed = position value ÷ leverage."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 190' role='img' aria-label='Leverage lets a small margin control a much larger position' class='adsvg'><rect x='0' y='30' width='340' height='46' rx='8' class='ad-bar2'/><text x='12' y='59' class='ad-md'>Position: €10,000 ≈ $10,803</text><rect x='0' y='96' width='34' height='30' rx='6' class='ad-bar'/><text x='44' y='116' class='ad-md'>Margin at 1:100 = $108.03</text><rect x='0' y='140' width='7' height='30' rx='3' class='ad-bar'/><text x='44' y='160' class='ad-md'>Margin at 1:500 = $21.61</text><text x='0' y='18' class='ad-sm'>0.10 lot EUR/USD at 1.0803</text></svg>",
+   "caption": "The same 0.10-lot trade needs much less margin with higher leverage. The risk per pip does not change."
+  },
+  {
+   "t": "example",
+   "title": "Worked example with a real price",
+   "text": "0.10 lot of EUR/USD is €10,000. At the real price of 1.0803 that is about $10,803. With 1:100 leverage the margin is $108.03; with 1:500 it is $21.61. Either way, each pip is still worth $1."
+  },
+  {
+   "t": "calc",
+   "k": "margin"
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Leverage does not make a trade safer or more profitable. It only lowers the margin needed, which makes it easy to open a trade far too big for your account."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Margin = position value ÷ leverage.",
+    "Higher leverage means less margin, not less risk.",
+    "Profit or loss per pip depends on lot size, not leverage."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "With 1:100 leverage, how much margin does a $10,000 position need?",
+   "o": [
+    "$10",
+    "$100",
+    "$1,000"
+   ],
+   "a": 1,
+   "why": "$10,000 ÷ 100 = $100."
+  },
+  {
+   "q": "You switch from 1:100 to 1:500 leverage with the same 0.10 lot. What happens to the money made or lost per pip?",
+   "o": [
+    "It is 5 times bigger",
+    "It stays the same",
+    "It is 5 times smaller"
+   ],
+   "a": 1,
+   "why": "Pip value depends on lot size only. Leverage changes the margin, not the pip value."
+  },
+  {
+   "q": "What is the main danger of high leverage?",
+   "o": [
+    "It makes it easy to open trades too big for your account",
+    "It charges more spread",
+    "It closes trades early"
+   ],
+   "a": 0,
+   "why": "Low margin lets you open huge positions, so one move can wipe out the account."
+  }
+ ]
+}
