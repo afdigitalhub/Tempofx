@@ -1,0 +1,82 @@
+{
+ "id": "m01-l3",
+ "module": 1,
+ "n": 3,
+ "title": "Who trades and why",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Most forex trading is done by banks and large institutions. Retail traders, individuals like you trading through a broker, are a small part of the market and take the prices that the big players set."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 312' role='img' aria-label='Who trades forex: banks, companies, central banks, funds and retail traders' class='adsvg'><rect x='1' y='2' width='358' height='54' rx='12' class='ad-box'/><text x='14' y='24' class='ad-md'>Banks</text><text x='14' y='44' class='ad-sm'>Trade with each other all day; set most prices</text><rect x='1' y='64' width='358' height='54' rx='12' class='ad-box'/><text x='14' y='86' class='ad-md'>Companies</text><text x='14' y='106' class='ad-sm'>Pay for imports, receive export money</text><rect x='1' y='126' width='358' height='54' rx='12' class='ad-box'/><text x='14' y='148' class='ad-md'>Central banks</text><text x='14' y='168' class='ad-sm'>Manage reserves and interest rates</text><rect x='1' y='188' width='358' height='54' rx='12' class='ad-box'/><text x='14' y='210' class='ad-md'>Funds</text><text x='14' y='230' class='ad-sm'>Invest and hedge across countries</text><rect x='1' y='250' width='358' height='54' rx='12' class='ad-box ad-hi'/><text x='14' y='272' class='ad-md'>Retail traders</text><text x='14' y='292' class='ad-sm'>Individuals, through brokers like Exness</text></svg>",
+   "caption": "Who trades forex, from the biggest to the smallest share of the market."
+  },
+  {
+   "t": "h",
+   "text": "Why it matters to you"
+  },
+  {
+   "t": "p",
+   "text": "Prices move because these groups buy and sell for real reasons: paying for goods, moving investments, and reacting to interest rates and economic news. When a central bank changes its interest rate, or important figures such as jobs or inflation are published, currencies can move sharply in seconds."
+  },
+  {
+   "t": "p",
+   "text": "This is why TEMPOFX shows an economic calendar on the News page, and why a disciplined trader knows when important news is due."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "A Ghanaian company importing machinery from Germany must pay in euros. It sells cedis and buys euros through its bank. Thousands of payments like this, every day, are part of what moves exchange rates."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Brokers regulated in Europe must tell clients what share of their retail accounts lose money on these products, and it is usually most of them. Learning, small risk and discipline matter."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Banks and institutions do most of the trading.",
+    "News and interest rates can move prices quickly.",
+    "Retail traders take market prices; they don't set them."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Who does most of the trading in the forex market?",
+   "o": [
+    "Retail traders",
+    "Banks and large institutions",
+    "Governments only"
+   ],
+   "a": 1,
+   "why": "Banks and institutions account for most of the volume; retail traders are a small share."
+  },
+  {
+   "q": "Which event can make a currency move sharply in seconds?",
+   "o": [
+    "A central bank changing its interest rate",
+    "A weekend",
+    "A broker changing its logo"
+   ],
+   "a": 0,
+   "why": "Interest rate decisions and major economic data often cause fast moves."
+  },
+  {
+   "q": "Where in TEMPOFX can you see upcoming economic news?",
+   "o": [
+    "The Chart page",
+    "The News page calendar",
+    "The Account page"
+   ],
+   "a": 1,
+   "why": "The News page shows the economic calendar."
+  }
+ ]
+}

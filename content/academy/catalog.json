@@ -1,0 +1,137 @@
+{
+ "version": 1,
+ "modules": [
+  {
+   "n": 1,
+   "title": "Forex basics",
+   "essential": true,
+   "lessons": [
+    "What forex is",
+    "Currency pairs, base and quote",
+    "Who trades and why",
+    "The 24/5 week and sessions"
+   ]
+  },
+  {
+   "n": 2,
+   "title": "Pips, spreads and leverage",
+   "essential": true,
+   "lessons": [
+    "What a pip is",
+    "Spread as a cost",
+    "Leverage",
+    "Leverage magnifies losses too"
+   ]
+  },
+  {
+   "n": 3,
+   "title": "Lots and position sizing",
+   "essential": true,
+   "lessons": [
+    "Lot sizes",
+    "Pip value per lot",
+    "Risk per trade",
+    "Sizing from the stop distance"
+   ]
+  },
+  {
+   "n": 4,
+   "title": "Margin and equity",
+   "essential": true,
+   "lessons": [
+    "Balance, equity and free margin",
+    "Margin level",
+    "Margin call and stop-out"
+   ]
+  },
+  {
+   "n": 5,
+   "title": "Stop loss and take profit",
+   "essential": true,
+   "lessons": [
+    "How stops and targets work",
+    "Reward-to-risk",
+    "Slippage",
+    "Gaps: why a stop is not a guarantee"
+   ]
+  },
+  {
+   "n": 6,
+   "title": "Risk management",
+   "essential": true,
+   "lessons": [
+    "Losing streaks are normal",
+    "Drawdown",
+    "Daily, weekly and drawdown limits",
+    "Risk of ruin"
+   ]
+  },
+  {
+   "n": 7,
+   "title": "Technical analysis",
+   "essential": false,
+   "lessons": [
+    "Candles and timeframes",
+    "Trends",
+    "Moving averages",
+    "RSI",
+    "ATR and volatility"
+   ]
+  },
+  {
+   "n": 8,
+   "title": "Market structure",
+   "essential": false,
+   "lessons": [
+    "Highs and lows",
+    "Support and resistance",
+    "Pullbacks",
+    "Breakouts and false breaks"
+   ]
+  },
+  {
+   "n": 9,
+   "title": "Automated trading",
+   "essential": true,
+   "lessons": [
+    "How a rules-based bot decides",
+    "Why it skips most setups",
+    "Backtest, unseen test, forward test",
+    "Past results don't promise future results"
+   ]
+  },
+  {
+   "n": 10,
+   "title": "Broker connection",
+   "essential": true,
+   "lessons": [
+    "MT5 and brokers",
+    "Demo vs live accounts",
+    "TEMPOFX keys, never passwords",
+    "Keeping MT5 running"
+   ]
+  },
+  {
+   "n": 11,
+   "title": "Demo vs live",
+   "essential": true,
+   "lessons": [
+    "What changes with real money",
+    "Execution differences",
+    "Live gates in TEMPOFX",
+    "How to stop everything fast"
+   ]
+  },
+  {
+   "n": 12,
+   "title": "Psychology and losses",
+   "essential": true,
+   "lessons": [
+    "Fear and greed",
+    "Overtrading and revenge trading",
+    "Only money you can afford to lose",
+    "Scams and \"guaranteed\" returns"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,94 @@
+{
+ "id": "m01-l4",
+ "module": 1,
+ "n": 4,
+ "title": "The 24/5 week and sessions",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Forex trades 24 hours a day, five days a week. In December the week opens on Sunday at 22:00 Ghana time and closes on Friday at 22:00 (21:00 from March to early November, when the United States moves its clocks)."
+  },
+  {
+   "t": "p",
+   "text": "The day is split into sessions, named after the big financial centres. When a centre is open, its banks are active and prices move more."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 176' role='img' aria-label='Forex sessions in Ghana time in December' class='adsvg'><rect x='221' y='26' width='44' height='124' class='ad-band'/><text x='243.0' y='18' text-anchor='middle' class='ad-sm ad-strong'>London + New York</text><line x1='78' x2='78' y1='26' y2='150' class='ad-grid'/><text x='78' y='168' text-anchor='middle' class='ad-sm'>00:00</text><line x1='144' x2='144' y1='26' y2='150' class='ad-grid'/><text x='144' y='168' text-anchor='middle' class='ad-sm'>06:00</text><line x1='210' x2='210' y1='26' y2='150' class='ad-grid'/><text x='210' y='168' text-anchor='middle' class='ad-sm'>12:00</text><line x1='276' x2='276' y1='26' y2='150' class='ad-grid'/><text x='276' y='168' text-anchor='middle' class='ad-sm'>18:00</text><line x1='342' x2='342' y1='26' y2='150' class='ad-grid'/><text x='342' y='168' text-anchor='middle' class='ad-sm'>24:00</text><text x='70' y='49' text-anchor='end' class='ad-md'>Sydney</text><rect x='309' y='34' width='33' height='20' rx='5' class='ad-bar'/><rect x='78' y='34' width='66' height='20' rx='5' class='ad-bar'/><text x='70' y='78' text-anchor='end' class='ad-md'>Tokyo</text><rect x='78' y='63' width='99' height='20' rx='5' class='ad-bar'/><text x='70' y='107' text-anchor='end' class='ad-md'>London</text><rect x='166' y='92' width='99' height='20' rx='5' class='ad-bar'/><text x='70' y='136' text-anchor='end' class='ad-md'>New York</text><rect x='221' y='121' width='99' height='20' rx='5' class='ad-bar'/></svg>",
+   "caption": "Main sessions in Ghana time in December. Times shift by an hour when Europe or the United States change their clocks."
+  },
+  {
+   "t": "h",
+   "text": "When the market is busiest"
+  },
+  {
+   "t": "p",
+   "text": "The busiest time for EUR/USD is usually when London and New York are both open, from 13:00 to 17:00 Ghana time in winter. Bigger moves mean more opportunity, and also more risk."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 212' role='img' aria-label='EURUSD average 5-minute candle range by hour, Ghana time' class='adsvg'><line x1='30' x2='358' y1='168.0' y2='168.0' class='ad-grid'/><text x='22' y='172.0' text-anchor='end' class='ad-sm'>0</text><line x1='30' x2='358' y1='125.3' y2='125.3' class='ad-grid'/><text x='22' y='129.3' text-anchor='end' class='ad-sm'>2</text><line x1='30' x2='358' y1='82.7' y2='82.7' class='ad-grid'/><text x='22' y='86.7' text-anchor='end' class='ad-sm'>4</text><line x1='30' x2='358' y1='40.0' y2='40.0' class='ad-grid'/><text x='22' y='44.0' text-anchor='end' class='ad-sm'>6</text><rect x='34.0' y='112.5' width='10' height='55.5' rx='2' class='ad-bar2'/><text x='39.0' y='185' text-anchor='middle' class='ad-sm'>00</text><rect x='47.5' y='108.3' width='10' height='59.7' rx='2' class='ad-bar2'/><rect x='61.0' y='112.5' width='10' height='55.5' rx='2' class='ad-bar2'/><rect x='74.5' y='121.1' width='10' height='46.9' rx='2' class='ad-bar2'/><rect x='88.0' y='127.5' width='10' height='40.5' rx='2' class='ad-bar2'/><rect x='101.5' y='125.3' width='10' height='42.7' rx='2' class='ad-bar2'/><rect x='115.0' y='112.5' width='10' height='55.5' rx='2' class='ad-bar2'/><text x='120.0' y='185' text-anchor='middle' class='ad-sm'>06</text><rect x='128.5' y='89.1' width='10' height='78.9' rx='2' class='ad-bar2'/><rect x='142.0' y='76.3' width='10' height='91.7' rx='2' class='ad-bar2'/><rect x='155.5' y='82.7' width='10' height='85.3' rx='2' class='ad-bar2'/><rect x='169.0' y='95.5' width='10' height='72.5' rx='2' class='ad-bar2'/><rect x='182.5' y='104.0' width='10' height='64.0' rx='2' class='ad-bar2'/><rect x='196.0' y='86.9' width='10' height='81.1' rx='2' class='ad-bar2'/><text x='201.0' y='185' text-anchor='middle' class='ad-sm'>12</text><rect x='209.5' y='54.9' width='10' height='113.1' rx='2' class='ad-bar'/><rect x='223.0' y='61.3' width='10' height='106.7' rx='2' class='ad-bar'/><rect x='236.5' y='52.8' width='10' height='115.2' rx='2' class='ad-bar'/><rect x='250.0' y='78.4' width='10' height='89.6' rx='2' class='ad-bar2'/><rect x='263.5' y='99.7' width='10' height='68.3' rx='2' class='ad-bar2'/><rect x='277.0' y='112.5' width='10' height='55.5' rx='2' class='ad-bar2'/><text x='282.0' y='185' text-anchor='middle' class='ad-sm'>18</text><rect x='290.5' y='118.9' width='10' height='49.1' rx='2' class='ad-bar2'/><rect x='304.0' y='129.6' width='10' height='38.4' rx='2' class='ad-bar2'/><rect x='317.5' y='133.9' width='10' height='34.1' rx='2' class='ad-bar2'/><rect x='331.0' y='136.0' width='10' height='32.0' rx='2' class='ad-bar2'/><rect x='344.5' y='129.6' width='10' height='38.4' rx='2' class='ad-bar2'/><text x='241.5' y='44.8' text-anchor='middle' class='ad-sm ad-strong'>5.4</text><text x='336.0' y='128.0' text-anchor='middle' class='ad-sm ad-strong'>1.5</text><text x='0' y='18' class='ad-sm'>pips per 5-minute candle</text><text x='358' y='206' text-anchor='end' class='ad-sm'>hour of the day, Ghana time</text></svg>",
+   "caption": "Real data: average size of a 5-minute EURUSD candle by hour, Ghana time, weekdays 4 Nov to 4 Dec 2026, from Exness MT5."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "In the 30 days to 4 December 2026, a 5-minute EURUSD candle moved 5.4 pips on average between 15:00 and 16:00 Ghana time, but only 1.5 pips between 22:00 and 23:00. The same pair is more than three times as active in the afternoon as late at night."
+  },
+  {
+   "t": "h",
+   "text": "The edges of the week"
+  },
+  {
+   "t": "p",
+   "text": "Just after the weekly open, spreads are often wide and prices can jump from Friday's close (a gap). Near the Friday close, activity fades and spreads widen. The TEMPOFX bot waits after the weekly open, takes no new trades late on Friday, and closes its trades before the weekend."
+  },
+  {
+   "t": "p",
+   "text": "The market clock on the TEMPOFX News page always shows whether the market is open and which session is active."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Forex is open from Sunday evening to Friday evening, Ghana time.",
+    "London and New York together are usually the busiest hours.",
+    "The first and last hours of the week carry extra risk."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "In December, when does the forex week open in Ghana?",
+   "o": [
+    "Monday 00:00",
+    "Sunday 22:00",
+    "Saturday 12:00"
+   ],
+   "a": 1,
+   "why": "The week opens at 17:00 New York time on Sunday, which is 22:00 in Ghana in winter."
+  },
+  {
+   "q": "In the real TEMPOFX data, when was EUR/USD most active?",
+   "o": [
+    "22:00 to 23:00 Ghana time",
+    "13:00 to 16:00 Ghana time",
+    "04:00 to 05:00 Ghana time"
+   ],
+   "a": 1,
+   "why": "The London and New York overlap had the biggest average candles, over 5 pips."
+  },
+  {
+   "q": "Why does the TEMPOFX bot wait after the weekly open?",
+   "o": [
+    "Spreads are often wide and prices can gap",
+    "The bot is asleep",
+    "Brokers don't allow trading"
+   ],
+   "a": 0,
+   "why": "The first minutes of the week often have wide spreads and gaps, which raise costs and risk."
+  }
+ ]
+}

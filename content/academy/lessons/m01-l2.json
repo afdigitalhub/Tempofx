@@ -1,0 +1,112 @@
+{
+ "id": "m01-l2",
+ "module": 1,
+ "n": 2,
+ "title": "Currency pairs, base and quote",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Currencies are always priced in pairs. In EUR/USD, the euro is the base currency and the US dollar is the quote currency. The price says how many dollars one euro costs."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 200' role='img' aria-label='Parts of a forex quote: base, quote and price' class='adsvg'><text x='180' y='40' text-anchor='middle' class='ad-quote'><tspan class='ad-strong'>EUR</tspan>/USD  1.08031</text><rect x='0' y='66' width='80' height='32' rx='9' class='ad-box ad-hi'/><text x='40' y='87' text-anchor='middle' class='ad-md'>EUR</text><text x='92' y='87' class='ad-tx'>Base: the currency you buy or sell</text><rect x='0' y='110' width='80' height='32' rx='9' class='ad-box ad-hi'/><text x='40' y='131' text-anchor='middle' class='ad-md'>USD</text><text x='92' y='131' class='ad-tx'>Quote: prices are in US dollars</text><rect x='0' y='154' width='80' height='32' rx='9' class='ad-box ad-hi'/><text x='40' y='175' text-anchor='middle' class='ad-md'>1.08031</text><text x='92' y='175' class='ad-tx'>Price: 1 EUR = 1.08031 USD</text></svg>",
+   "caption": "Reading a quote: the base comes first, the quote second, then the price."
+  },
+  {
+   "t": "h",
+   "text": "Buying and selling a pair"
+  },
+  {
+   "t": "p",
+   "text": "Buying EUR/USD means you expect the euro (the base) to rise against the dollar. Selling EUR/USD means you expect the euro to fall against the dollar. You can open a trade in either direction."
+  },
+  {
+   "t": "p",
+   "text": "If EUR/USD goes from 1.0800 to 1.0850, one euro now buys more dollars: the euro got stronger and the dollar got weaker. A buyer gains; a seller loses."
+  },
+  {
+   "t": "h",
+   "text": "Two prices: Bid and Ask"
+  },
+  {
+   "t": "p",
+   "text": "Your broker always shows two prices. The Bid is the price you can sell at. The Ask is the price you can buy at, and it is a little higher. The gap between them is the spread, a cost you pay on every trade. Module 2 explains it in full."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "Exness MT5 Market Watch on 4 December 2026 at 09:09:52 Ghana time: EURUSD Bid 1.08031, Ask 1.08037. A buyer paid 1.08037; a seller received 1.08031. The 0.00006 difference is the spread (0.6 pip)."
+  },
+  {
+   "t": "h",
+   "text": "The main pairs"
+  },
+  {
+   "t": "list",
+   "items": [
+    "EUR/USD: euro and US dollar (the most traded pair)",
+    "GBP/USD: British pound and US dollar",
+    "USD/JPY: US dollar and Japanese yen",
+    "USD/CHF, AUD/USD, USD/CAD and NZD/USD"
+   ]
+  },
+  {
+   "t": "p",
+   "text": "Brokers sometimes add letters to symbol names. On some Exness accounts EUR/USD is called EURUSDm; it is the same pair."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "The base currency comes first; the price is how much of the quote currency one unit of base costs.",
+    "Buy if you expect the base to rise; sell if you expect it to fall.",
+    "You buy at the Ask and sell at the Bid; the gap is the spread."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "In GBP/USD, which is the base currency?",
+   "o": [
+    "GBP (British pound)",
+    "USD (US dollar)",
+    "Neither"
+   ],
+   "a": 0,
+   "why": "The first currency in the pair is the base."
+  },
+  {
+   "q": "EUR/USD rises from 1.0800 to 1.0850. Which currency got stronger?",
+   "o": [
+    "The euro",
+    "The US dollar",
+    "Both equally"
+   ],
+   "a": 0,
+   "why": "One euro now buys more dollars, so the euro strengthened."
+  },
+  {
+   "q": "You think the euro will weaken against the dollar. What would you do with EUR/USD?",
+   "o": [
+    "Buy",
+    "Sell",
+    "Buy and sell at the same time"
+   ],
+   "a": 1,
+   "why": "Selling the pair profits if the base (the euro) falls."
+  },
+  {
+   "q": "Bid 1.08031, Ask 1.08037. At which price do you buy?",
+   "o": [
+    "1.08031 (Bid)",
+    "1.08037 (Ask)",
+    "The average of the two"
+   ],
+   "a": 1,
+   "why": "You always buy at the Ask, the higher of the two prices."
+  }
+ ]
+}

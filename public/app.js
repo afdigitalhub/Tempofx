@@ -16,7 +16,7 @@ const fdt=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+', '+pad(
 const fd=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+' '+d.getFullYear();
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const DAY=864e5, NOW=new Date(), BASE=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
-const P={dcur:'M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.4-5.6L6 18z',dhl:'M3 12h18M7 12h.01M17 12h.01',dtr:'M4 19L20 5M4 19h.01M20 5h.01',drect:'M4 6h16v12H4z',dzone:'M3 8h18M3 16h18M6 11h12M6 13h12',dfib:'M3 5h18M3 9.5h18M3 13h18M3 19h18M5 19L19 5',dtext:'M5 6V4h14v2M12 4v16M9 20h6',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',zin:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5M8 11h6M11 8v6',zout:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5M8 11h6',zfit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',candles:'M7 3v4M7 17v4M17 3v5M17 16v5M5 7h4v10H5zM15 8h4v8h-4z',news:'M4 5h13v14H6a2 2 0 01-2-2V5zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5M8 16h3',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 013.5 6',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
+const P={dcur:'M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.4-5.6L6 18z',dhl:'M3 12h18M7 12h.01M17 12h.01',dtr:'M4 19L20 5M4 19h.01M20 5h.01',drect:'M4 6h16v12H4z',dzone:'M3 8h18M3 16h18M6 11h12M6 13h12',dfib:'M3 5h18M3 9.5h18M3 13h18M3 19h18M5 19L19 5',dtext:'M5 6V4h14v2M12 4v16M9 20h6',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',zin:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5M8 11h6M11 8v6',zout:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5M8 11h6',zfit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',candles:'M7 3v4M7 17v4M17 3v5M17 16v5M5 7h4v10H5zM15 8h4v8h-4z',news:'M4 5h13v14H6a2 2 0 01-2-2V5zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5M8 16h3',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 013.5 6',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01',book:'M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5zM4 5.5v15M20 18v3H6.5M8 7.5h8M8 11h6'};
 const icon=(n,c)=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||''}"/></svg>`;
 const mark=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="18" width="7" height="11" rx="1.5" fill="#1DBF73"/><rect x="12.5" y="11" width="7" height="18" rx="1.5" fill="#1DBF73"/><rect x="22" y="3" width="7" height="26" rx="1.5" fill="#1DBF73"/></svg>`;
 const logoHTML=s=>`${mark(s||34)}<span><b>TEMPO<i>FX</i></b><small>MTF Intelligent Trading System</small></span>`;
@@ -109,14 +109,14 @@ const vbadge=u=>u&&u.verified===true?`<span class="vb" role="img" aria-label="Ve
 const nameTag=u=>`<span class="nm">${esc(u.display_name)}</span>${vbadge(u)}`;
 /* ---------- pages ---------- */
 const PAGES=[
- ['dashboard','Overview','home'],['bot','Bot','bot'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
+ ['dashboard','Overview','home'],['academy','Academy','book'],['bot','Bot','bot'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
  ['live-trading','Chart','candles'],
  ['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
  ['news','News','news'],['community','Community','people'],
  ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Build status','status']];
 // Six main destinations. Every earlier page is kept and grouped under one of them.
 const GROUPS=[
- ['trade','Trade','home',['dashboard','bot','strategy','risk','backtesting']],
+ ['trade','Trade','home',['dashboard','academy','bot','strategy','risk','backtesting']],
  ['chart','Chart','candles',['live-trading']],
  ['results','Results','perf',['history','performance','insights','reports']],
  ['news','News','news',['news']],
@@ -1149,7 +1149,53 @@ function pgCommunity(){
    <li>No links to unlicensed brokers, signal sellers or investment schemes.</li>
    <li>Respect other members. Report anything suspicious — moderators can warn, mute or ban.</li></ul></section></div>`}
 
-const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity};
+/* ---------- Trading Academy: lessons, practice and each member's own progress ---------- */
+async function loadAcademy(){if(S.loading.ac)return;S.loading.ac=1;try{S.ac=await api('GET','/api/academy');if(route()==='academy'&&!typing())render()}catch(e){if(e.status===401)showAuth('login');else toast(e.message)}finally{S.loading.ac=0}}
+async function openLesson(id){try{S.acL=await api('GET','/api/academy/lessons/'+encodeURIComponent(id));S.acAns=[];S.acRes=null;S.acLesson=id;if(location.hash!=='#academy')location.hash='#academy';render();window.scrollTo(0,0)}catch(e){toast(e.message)}}
+function acBlock(b){
+  if(b.t==='lead')return `<p class="aclead">${esc(b.text)}</p>`;
+  if(b.t==='p')return `<p>${esc(b.text)}</p>`;
+  if(b.t==='h')return `<h3 class="ach">${esc(b.text)}</h3>`;
+  if(b.t==='svg')return `<figure class="acfig">${b.svg}${b.caption?`<figcaption>${esc(b.caption)}</figcaption>`:''}</figure>`;  // trusted: TEMPOFX's own reviewed lesson files
+  if(b.t==='example')return `<div class="acex"><b>${icon('perf')}${esc(b.title||'Real example')}</b><p>${esc(b.text)}</p></div>`;
+  if(b.t==='callout')return `<div class="acrisk">${icon('alert')}<p>${esc(b.text)}</p></div>`;
+  if(b.t==='list')return `${b.title?`<h3 class="ach">${esc(b.title)}</h3>`:''}<ul class="aclist">${b.items.map(i=>`<li>${icon('check')}<span>${esc(i)}</span></li>`).join('')}</ul>`;
+  return '';
+}
+function pgAcademy(){
+  if(S.acLesson&&S.acL)return pgLesson();
+  const h=topbar('Trading Academy','Learn forex step by step, at your own pace. Your progress is private to you.');
+  const A=S.ac;if(!A){if(!S.loading.ac)setTimeout(loadAcademy,0);return h+loadingCard('Loading the Academy…')}
+  const pct=Math.round(A.lessonsDone/A.lessonsTotal*100),R=A.readiness||{};
+  const req=(ok,t,sub)=>`<li class="${ok?'ok':''}"><span class="pfi ${ok?'pos':'mut'}">${icon(ok?'check':'clock')}</span><div><b>${t}</b><p>${sub}</p></div></li>`;
+  return h+`<div class="grid">
+  <section class="card s8"><div class="ch"><h2>Your progress</h2><span class="sp"></span><span class="chip">${A.lessonsDone} of ${A.lessonsTotal} lessons</span></div>
+   <div class="acprog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
+   <p class="small muted" style="margin:8px 0 0">${A.essentialDone} of ${A.essentialTotal} essential modules finished · ${A.available} of ${A.lessonsTotal} lessons published so far, more are being added.</p></section>
+  <section class="card s4"><div class="ch"><h2>Before demo automation</h2></div><ul class="pflist">
+   ${req(R.essentialModules,'Essential modules',`${A.essentialDone} of ${A.essentialTotal} finished`)}
+   ${req(R.demoTest,'Demo knowledge quiz','Coming soon · practice only, no pass mark')}
+   ${req(R.riskDisclosure,'Risk disclosure','Coming soon')}</ul>
+   <p class="small muted" style="margin:6px 0 0">${esc(R.note||'')}</p></section>
+  ${A.modules.map(m=>`<section class="card s6 acmod"><div class="ch"><h2>${m.n}. ${esc(m.title)}</h2><span class="sp"></span>${m.essential?'<span class="chip">Essential</span>':'<span class="chip mut">Recommended</span>'}</div>
+   <div class="acprog sm"><i style="width:${Math.round(m.done/m.total*100)}%"></i></div><p class="small muted" style="margin:6px 0 4px">${m.complete?'Module finished':m.done+' of '+m.total+' lessons'}</p>
+   <ul class="aclessons">${m.lessons.map(l=>l.available?`<li><button class="acl${l.done?' done':''}" data-act="aclesson" data-id="${l.id}"><span class="aci">${l.done?icon('check'):l.n}</span><span class="act">${esc(l.title)}${l.reread?' <span class="chip amb">Updated: read again</span>':''}</span><span class="small muted">${l.minutes} min</span></button></li>`:`<li><span class="acl off"><span class="aci">${l.n}</span><span class="act">${esc(l.title)}</span><span class="small muted">Coming soon</span></span></li>`).join('')}</ul></section>`).join('')}
+  </div>`;
+}
+function pgLesson(){
+  const {lesson:L,progress:P,next:N}=S.acL,R=S.acRes,ans=S.acAns||[];
+  const all=L.practice.length&&L.practice.every((_,i)=>Number.isInteger(ans[i]));
+  return `<div class="acwrap"><button class="btn sm" data-act="acback">← All modules</button>
+  <article class="card aclesson"><p class="kick">Module ${L.module} · ${esc(L.moduleTitle)} · Lesson ${L.n} of ${L.of}</p><h1>${esc(L.title)}</h1>
+   <p class="small muted" style="margin-top:-4px">${L.minutes} min read${P.done?' · <b class="pos">Finished</b>':''}</p>
+   ${L.blocks.map(acBlock).join('')}</article>
+  <section class="card aclesson"><div class="ch"><h2>Practice</h2><span class="sp"></span>${R?`<span class="chip ${R.correct===R.total?'':'amb'}">${R.correct} of ${R.total} correct</span>`:'<span class="chip mut">Answer all to finish</span>'}</div>
+   ${L.practice.map((q,i)=>{const r=R&&R.results[i];return `<div class="acq"><p><b>${i+1}. ${esc(q.q)}</b></p><div class="acopts">${q.o.map((o,j)=>{const cls=r?(j===r.answer?' right':j===r.chosen?' wrong':''):(ans[i]===j?' on':'');return `<button class="acopt${cls}" data-act="acpick" data-q="${i}" data-o="${j}"${R?' disabled':''}>${esc(o)}</button>`}).join('')}</div>${r?`<p class="small ${r.correct?'pos':'neg'}" style="margin:6px 0 0">${r.correct?'Correct.':'Not quite.'} ${esc(r.why)}</p>`:''}</div>`}).join('')}
+   <div class="tools" style="margin-top:14px">${R?(N&&N.available?`<button class="btn pri" data-act="aclesson" data-id="${N.id}">Next lesson →</button>`:'')+`<button class="btn" data-act="acback">Back to modules</button><button class="btn" data-act="acretry">Try the questions again</button>`:`<button class="btn pri" data-act="acdone"${all?'':' disabled'}>Check answers and finish lesson</button>`}</div>
+   <p class="small muted" style="margin:10px 0 0">Practice scores never block you: the lesson counts as finished once every question is answered.</p></section></div>`;
+}
+
+const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -1201,6 +1247,11 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
+  aclesson(b){openLesson(b.dataset.id)},
+  acback(){S.acLesson=null;S.acL=null;S.acRes=null;S.ac=null;loadAcademy();render();window.scrollTo(0,0)},
+  acpick(b){if(S.acRes)return;S.acAns=S.acAns||[];S.acAns[+b.dataset.q]=+b.dataset.o;const y=window.scrollY;render();window.scrollTo(0,y)},
+  async acdone(){const L=S.acL.lesson;try{const r=await api('POST','/api/academy/lessons/'+L.id+'/complete',{answers:S.acAns});S.acRes=r;S.acL.progress.done=true;S.ac=null;const y=window.scrollY;render();window.scrollTo(0,y);toast(r.correct===r.total?'Lesson finished. All correct!':'Lesson finished. Read the explanations below.')}catch(e){toast(e.message)}},
+  acretry(){S.acRes=null;S.acAns=[];const y=window.scrollY;render();window.scrollTo(0,y)},
   calcur(b){const c=b.dataset.c,f=S.calf;f.cur=!c?[]:f.cur.includes(c)?f.cur.filter(x=>x!==c):[...f.cur,c];S.cal=null;render();loadCal()},
   calimp(b){S.calf.imp=+b.dataset.i;S.cal=null;render();loadCal()},
   calreload(){S.cal=null;render();loadCal()},

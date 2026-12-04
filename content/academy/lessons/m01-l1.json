@@ -1,0 +1,86 @@
+{
+ "id": "m01-l1",
+ "module": 1,
+ "n": 1,
+ "title": "What forex is",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Forex, short for foreign exchange, is the buying of one currency with another. Every forex price tells you how much of one currency you need to buy one unit of another."
+  },
+  {
+   "t": "p",
+   "text": "When a Ghanaian business pays a supplier in China or the United States, it changes cedis into another currency. When a traveller lands in London, they change money for pounds. All of this is forex, and it happens all over the world, all day, on working days."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 140' role='img' aria-label='One euro buys 1.0803 US dollars' class='adsvg'><defs><marker id='a11' viewBox='0 0 10 10' refX='9' refY='5' markerWidth='7' markerHeight='7' orient='auto'><path d='M0 0L10 5L0 10z' class='ad-gf'/></marker></defs><circle cx='66' cy='70' r='50' class='ad-gs'/><text x='66' y='70' text-anchor='middle' class='ad-big'>€1</text><text x='66' y='92' text-anchor='middle' class='ad-sm'>1 euro</text><path d='M124 76H230' class='ad-arrow' marker-end='url(#a11)'/><text x='178' y='62' text-anchor='middle' class='ad-sm'>buys</text><circle cx='292' cy='70' r='56' class='ad-gs'/><text x='292' y='70' text-anchor='middle' class='ad-xl'>$1.0803</text><text x='292' y='92' text-anchor='middle' class='ad-sm'>US dollars</text></svg>",
+   "caption": "On 4 December 2026, one euro was worth about 1.0803 US dollars."
+  },
+  {
+   "t": "h",
+   "text": "What traders do"
+  },
+  {
+   "t": "p",
+   "text": "Traders don't usually need the currency itself. They try to profit from changes in its price. If you expect the euro to become more valuable against the dollar, you buy euros with dollars, hoping to sell later at a higher price. If the price moves the other way, you lose money."
+  },
+  {
+   "t": "p",
+   "text": "At a retail broker such as Exness, you don't receive real euros. You trade a contract that follows the price (often called a CFD), and your profit or loss is settled in your account's currency."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "On 4 December 2026 at 09:09 Ghana time, Exness MT5 showed EUR/USD at 1.08031. That means 1 euro cost 1.08031 US dollars at that moment. Minutes later the price had already moved: forex prices change every second the market is open."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Prices can move against you as easily as in your favour. Forex trading can lose money, including more than you expect when prices move fast. TEMPOFX teaches this before anything else."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Forex is exchanging one currency for another.",
+    "Traders try to profit from price changes, up or down.",
+    "Every trade can lose money."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What does 'forex' mean?",
+   "o": [
+    "Foreign exchange: buying one currency with another",
+    "A type of bank account",
+    "A government bond"
+   ],
+   "a": 0,
+   "why": "Forex is short for foreign exchange: swapping one currency for another."
+  },
+  {
+   "q": "You buy euros with dollars, and the euro then falls against the dollar. What happens?",
+   "o": [
+    "You make a profit",
+    "You make a loss",
+    "Nothing changes"
+   ],
+   "a": 1,
+   "why": "You bought euros; if they lose value against the dollar, selling them back gives you fewer dollars than you paid."
+  },
+  {
+   "q": "At a retail broker like Exness, what do you usually trade?",
+   "o": [
+    "Paper banknotes delivered to you",
+    "A contract that follows the currency's price",
+    "Shares in a bank"
+   ],
+   "a": 1,
+   "why": "Retail brokers offer contracts (often CFDs) that follow the price; no currency is delivered."
+  }
+ ]
+}
