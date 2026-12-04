@@ -16,7 +16,7 @@ const fdt=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+', '+pad(
 const fd=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+' '+d.getFullYear();
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const DAY=864e5, NOW=new Date(), BASE=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
-const P={candles:'M7 3v4M7 17v4M17 3v5M17 16v5M5 7h4v10H5zM15 8h4v8h-4z',news:'M4 5h13v14H6a2 2 0 01-2-2V5zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5M8 16h3',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 013.5 6',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
+const P={dcur:'M6 3l12 9-5.5 1.2L15 19l-2.6 1.2-2.4-5.6L6 18z',dhl:'M3 12h18M7 12h.01M17 12h.01',dtr:'M4 19L20 5M4 19h.01M20 5h.01',drect:'M4 6h16v12H4z',dzone:'M3 8h18M3 16h18M6 11h12M6 13h12',dfib:'M3 5h18M3 9.5h18M3 13h18M3 19h18M5 19L19 5',dtext:'M5 6V4h14v2M12 4v16M9 20h6',trash:'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',zin:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5M8 11h6M11 8v6',zout:'M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5M8 11h6',zfit:'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',candles:'M7 3v4M7 17v4M17 3v5M17 16v5M5 7h4v10H5zM15 8h4v8h-4z',news:'M4 5h13v14H6a2 2 0 01-2-2V5zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5M8 16h3',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 013.5 6',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
 const icon=(n,c)=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||''}"/></svg>`;
 const mark=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="18" width="7" height="11" rx="1.5" fill="#1DBF73"/><rect x="12.5" y="11" width="7" height="18" rx="1.5" fill="#1DBF73"/><rect x="22" y="3" width="7" height="26" rx="1.5" fill="#1DBF73"/></svg>`;
 const logoHTML=s=>`${mark(s||34)}<span><b>TEMPO<i>FX</i></b><small>MTF Intelligent Trading System</small></span>`;
@@ -468,7 +468,7 @@ const STATE_LABEL={off:'Off',running:'Running',paused:'Paused',stopped:'Stopped 
 const isBotTrade=t=>t&&(t.strat==='TEMPOFX bot'||String(t.magic)===BOT_MAGIC);
 async function loadEngine(){if(!ACC())return;try{S.eng=await api('GET','/api/engine');if(['bot','backtesting','strategy'].includes(route())&&!typing())render()}catch(e){if(e.status===401)showAuth('login')}}
 function btPoll(){clearTimeout(btPoll.t);btPoll.t=setTimeout(async()=>{if(!S.btWait||!S.user)return;try{const r=await api('GET','/api/backtests/'+encodeURIComponent(S.btWait));const b=r.backtest;if(b.status==='done'||b.status==='failed'){S.btWait=null;await loadEngine();if(b.status==='done'){S.btSel=b;toast('Backtest finished')}else toast('Backtest failed: '+(b.error||''));if(route()==='backtesting'&&!typing())render()}else btPoll()}catch(e){btPoll()}},3000)}
-function termSide(){const pc=$('#tpos');if(pc)pc.outerHTML=positionsCard(D.real?D.positions:[],'s6').replace('<section class="card s6"','<section id="tpos" class="card s6"');const rl=$('#treplaylist');if(rl)rl.innerHTML=tradeReplayList();if(TERM.data&&!TERM.replay)termSeries(TERM.data.bars,TERM.data.digits,false);termFeed()}
+function termSide(){const pc=$('#tpos');if(pc)pc.outerHTML=positionsCard(D.real?D.positions:[],'s4').replace('<section class="card s4"','<section id="tpos" class="card s4"');const rl=$('#treplaylist');if(rl)rl.innerHTML=tradeReplayList();if(TERM.data&&TERM.charts&&!TERM.replay)termOverlays();termFeed()}
 const since=d=>d?ago((Date.now()-new Date(d))/1000):'never';
 function traderOnline(e){return !!(e&&e.last_poll_at&&Date.now()-new Date(e.last_poll_at)<60000)}
 function outcomeChip(o){return `<span class="chip ${o==='filled'?'':o==='order'?'amb':o==='failed'||o==='blocked'?'neg':'mut'}">${esc({no_setup:'No setup',rejected:'Rejected',order:'Order sent',filled:'Filled',failed:'Failed',blocked:'Blocked'}[o]||o)}</span>`}
@@ -541,14 +541,19 @@ function btView(b,E){
 }
 
 /* ---------- live trading terminal ---------- */
-const TERM={tf:15,charts:null,data:null,feed:null,timer:null,replay:null,show:{struct:true,zones:true,levels:true},full:false,lines:[]};
-const TFS=[[60,'H1'],[15,'M15'],[5,'M5']];
+const TERM={tf:15,charts:null,data:null,feed:null,timer:null,clock:null,replay:null,show:{struct:true,zones:true,levels:true,vol:true},full:false,lines:[],ba:{},quote:null,ver:0,sess:0,skew:0,netErr:false,needSync:false,older:false,hover:false,
+  draw:{items:[],tool:'cursor',sel:null,draft:null,drag:null,color:'#3B82F6',symbol:null,key:''}};
+const TFS=[[1,'M1'],[5,'M5'],[15,'M15'],[30,'M30'],[60,'H1'],[240,'H4'],[1440,'D1']];
+const tfName=m=>(TFS.find(x=>x[0]===m)||[])[1]||'';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function loadLW(){return window.LightweightCharts?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='/vendor/lightweight-charts.js';s.onload=()=>window.LightweightCharts?res():rej(new Error('missing'));s.onerror=()=>rej(new Error('Chart library could not load'));document.head.appendChild(s)})}
 const TOFF=new Date().getTimezoneOffset()*60;const LT=t=>t-TOFF; // chart times in the member's own clock (one fixed offset keeps candles in order)
 function smaA(v,n){const o=new Array(v.length).fill(null);let s=0;for(let i=0;i<v.length;i++){s+=v[i];if(i>=n)s-=v[i-n];if(i>=n-1)o[i]=s/n}return o}
 function emaA(v,n){const o=new Array(v.length).fill(null),k=2/(n+1);let p=null;for(let i=0;i<v.length;i++){p=i===0?v[0]:v[i]*k+p*(1-k);if(i>=n-1)o[i]=p}return o}
-function rsiA(c,n){const o=new Array(c.length).fill(null);let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=d>0?d:0,w=d<0?-d:0;if(i<=n){g+=u;l+=w;if(i===n){g/=n;l/=n;o[i]=l===0?100:100-100/(1+g/l)}}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;o[i]=l===0?100:100-100/(1+g/l)}}return o}
-function atrA(b,n){return smaA(b.map((x,i)=>i===0?x.h-x.l:Math.max(x.h-x.l,Math.abs(x.h-b[i-1].c),Math.abs(x.l-b[i-1].c))),n)}
+// RSI exactly as MT5's RSI.mq5: Wilder smoothing; 50 when the price did not move at all.
+function rsiA(c,n){const o=new Array(c.length).fill(null),R=(g,l)=>l!==0?100-100/(1+g/l):g!==0?100:50;let g=0,l=0;for(let i=1;i<c.length;i++){const d=c[i]-c[i-1],u=d>0?d:0,w=d<0?-d:0;if(i<=n){g+=u;l+=w;if(i===n){g/=n;l/=n;o[i]=R(g,l)}}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n;o[i]=R(g,l)}}return o}
+// ATR exactly as MT5's ATR.mq5: simple average of the true range, first value on candle n (the first candle has no true range).
+function atrA(b,n){const o=smaA(b.map((x,i)=>i===0?0:Math.max(x.h,b[i-1].c)-Math.min(x.l,b[i-1].c)),n);if(n-1<o.length)o[n-1]=null;return o}
 // Swing points: a high/low with 3 lower highs/higher lows on each side, labelled against the previous swing.
 function swings(b,k=3){const out=[];let lastH=null,lastL=null;for(let i=k;i<b.length-k;i++){let hi=true,lo=true;for(let j=1;j<=k;j++){if(!(b[i].h>b[i-j].h&&b[i].h>=b[i+j].h))hi=false;if(!(b[i].l<b[i-j].l&&b[i].l<=b[i+j].l))lo=false}
   if(hi){out.push({i,t:b[i].t,p:b[i].h,type:'H',label:lastH==null?'H':b[i].h>lastH?'HH':'LH'});lastH=b[i].h}if(lo){out.push({i,t:b[i].t,p:b[i].l,type:'L',label:lastL==null?'L':b[i].l>lastL?'HL':'LL'});lastL=b[i].l}}return out}
@@ -559,107 +564,383 @@ function nearestBar(bars,t){let lo=0,hi=bars.length-1,ans=null;while(lo<=hi){con
 
 function pgLive(){
   const h=topbar('Chart','Your broker\'s real MT5 prices and every decision the TEMPOFX bot makes.');
-  if(!ACC())return h+emptyConnect('The terminal shows your broker\'s live EURUSD prices from the TEMPOFX Trader in MT5.');
-  return h+`<div class="tstatus" id="tstatus"><span class="chip amb">DEMO environment · live trading locked</span><span class="chip mut">Loading…</span></div>
+  if(!ACC())return h+emptyConnect('The chart shows your broker\'s live prices from MT5 once your account is connected.');
+  const D_=TERM.draw;
+  return h+`<div class="tstatus" id="tstatus"><span class="chip mut">Loading…</span></div>
   <div class="grid">
-  <section class="card s8 tchart" id="tcard"><div class="ch tbar"><div class="filters" style="margin:0">${TFS.map(([v,l])=>`<button class="${TERM.tf===v?'on':''}" data-act="ttf" data-v="${v}">${l}</button>`).join('')}</div><span class="sp"></span>
-  <span class="tquote" id="tquote"></span>
-  <button class="btn sm${TERM.show.struct?' on':''}" data-act="tshow" data-k="struct" title="Swing structure points">HH/LL</button><button class="btn sm${TERM.show.zones?' on':''}" data-act="tshow" data-k="zones" title="Support and resistance zones">S/R</button><button class="btn sm${TERM.show.levels?' on':''}" data-act="tshow" data-k="levels" title="Bot levels: zones, triggers, stop loss and take profit">Bot</button>
-  <button class="btn sm" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div>
-  <div id="treplay"></div><div class="tleg" id="tleg"></div>
-  <div class="tpane"><div id="tc-main" class="tc-main"></div><div class="tmsg" id="tmsg" hidden></div></div><div class="tlab">RSI ${S.d.strategy.rsi||14}</div><div id="tc-rsi" class="tc-sub"></div><div class="tlab">ATR ${S.d.strategy.atr||14}</div><div id="tc-atr" class="tc-sub"></div>
-  <p class="small muted" style="margin:8px 0 0" id="tsrc"></p><p class="small muted" style="margin:2px 0 0">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>.</p></section>
+  <section class="card s12 tchart" id="tcard">
+  <div class="tbar1"><div class="filters tfs" role="group" aria-label="Timeframe">${TFS.map(([v,l])=>`<button class="${TERM.tf===v?'on':''}" data-act="ttf" data-v="${v}" aria-pressed="${TERM.tf===v}">${l}</button>`).join('')}</div><div class="tquote" id="tquote" aria-live="off"></div></div>
+  <div class="tbar2"><div class="tdtools" id="tdtools" role="toolbar" aria-label="Drawing tools">${DTOOLS.map(([k,t,ic])=>`<button class="tb${D_.tool===k?' on':''}" data-act="dtool" data-k="${k}" title="${t}" aria-label="${t}" aria-pressed="${D_.tool===k}">${icon(ic)}</button>`).join('')}<span class="tsep"></span>${DCOL.map(c=>`<button class="tb csw${D_.color===c?' on':''}" data-act="dcolor" data-c="${c}" title="Colour" aria-label="Colour ${c}" aria-pressed="${D_.color===c}"><i style="background:${c}"></i></button>`).join('')}<span class="tsep"></span><button class="tb" data-act="ddel" title="Delete selected drawing" aria-label="Delete selected drawing" disabled>${icon('trash')}</button><button class="tb txt" data-act="dclear" title="Delete all my drawings on this symbol">Clear</button><span class="small muted" id="tdcount"></span></div>
+  <div class="tview"><button class="tb" data-act="zout" title="Zoom out" aria-label="Zoom out">${icon('zout')}</button><button class="tb" data-act="zin" title="Zoom in" aria-label="Zoom in">${icon('zin')}</button><button class="tb" data-act="zfit" title="Back to the latest candles" aria-label="Back to the latest candles">${icon('zfit')}</button><span class="tsep"></span>
+  <button class="tb txt${TERM.show.vol?' on':''}" data-act="tshow" data-k="vol" title="Tick volume">Vol</button><button class="tb txt${TERM.show.struct?' on':''}" data-act="tshow" data-k="struct" title="Swing structure points">HH/LL</button><button class="tb txt${TERM.show.zones?' on':''}" data-act="tshow" data-k="zones" title="Support and resistance zones">S/R</button><button class="tb txt${TERM.show.levels?' on':''}" data-act="tshow" data-k="levels" title="Bot levels, positions: entry, stop loss and take profit">Bot</button>
+  <button class="tb txt" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div></div>
+  <div id="treplay"></div>
+  <div class="tpane"><div class="tleg" id="tleg"></div><div class="tdhint" id="tdhint"></div><div id="tc-main" class="tc-main"></div><svg id="tdraw" class="tdraw" aria-label="Your chart drawings"></svg><div class="tmsg" id="tmsg" hidden></div></div><div class="tlab">RSI ${CH_RSI}</div><div id="tc-rsi" class="tc-sub"></div><div class="tlab">ATR ${CH_ATR}</div><div id="tc-atr" class="tc-sub"></div>
+  <p class="small muted" style="margin:8px 0 0" id="tsrc"></p><p class="small tverify" id="tverify"></p><p class="small muted" style="margin:2px 0 0">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>. Tick volume is the number of price changes MT5 counted in each candle, not traded volume.</p></section>
+  <div class="s12" id="tsetup"></div>
   <section class="card s4 tfeedcard"><div class="ch"><h2>Live decision feed</h2><span class="sp"></span><span class="chip mut" id="tfeedn"></span></div><div id="tfeed" class="tfeed"><p class="muted small">Loading real bot events…</p></div></section>
-  <section class="card s6"><div class="ch"><h2>What the bot sees now</h2></div><div id="tanalysis"><p class="muted small">Waiting for the first analysis from the Trader.</p></div></section>
-  ${positionsCard(D.real?D.positions:[],'s6').replace('<section class="card s6"','<section id="tpos" class="card s6"')}
+  <section class="card s4"><div class="ch"><h2>What the bot sees now</h2></div><div id="tanalysis"><p class="muted small">Waiting for the first analysis from the Trader.</p></div></section>
+  ${positionsCard(D.real?D.positions:[],'s4').replace('<section class="card s4"','<section id="tpos" class="card s4"')}
   <section class="card s12"><div class="ch"><h2>Trade replay</h2><span class="sp"></span><span class="small muted">see the chart around each entry and exit</span></div><div id="treplaylist">${tradeReplayList()}</div></section></div>`;
 }
 function tradeReplayList(){const T=(D.real?D.trades:[]).slice(-(TERM.more?60:(innerWidth<600?6:12))).reverse();return T.length?`<div class="scroll"><table class="stack"><thead><tr><th>Closed</th><th>Pair</th><th>Type</th><th>By</th><th class="r">Lots</th><th>Result</th><th class="r">Net</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${fdt(t.close)}</td><td>${esc(t.sym)}</td><td><span class="side-b ${t.side}">${t.side}</span></td><td>${isBotTrade(t)?'<span class="chip">TEMPOFX bot</span>':esc(t.strat)}</td><td class="r">${t.lot.toFixed(2)}</td><td><span class="res ${t.res}">${t.res}</span></td><td class="r ${t.net>=0?'pos':'neg'}"><b>${money(t.net,1)}</b></td><td><button class="btn sm" data-act="treplay" data-id="${esc(t.id)}">Replay</button></td></tr>`).join('')}</tbody></table></div>${!TERM.more&&D.trades.length>T.length?'<button class="btn sm" data-act="tmore" style="margin-top:10px">Show more trades</button>':''}`:'<p class="muted small" style="margin:0">No closed trades from your MT5 account yet. Real trades appear here once the bridge syncs them.</p>'}
 
-function termStop(){clearInterval(TERM.timer);TERM.timer=null;if(TERM.charts){try{TERM.charts.main.remove();TERM.charts.rsi.remove();TERM.charts.atr.remove()}catch(e){}TERM.charts=null}}
+/* ---------- Chart: MT5 candles M1–D1, live Bid/Ask, tick volume, indicators, member drawings ---------- */
+const CH_MA=50,CH_RSI=14,CH_ATR=14;
+function termStop(){TERM.sess++;clearInterval(TERM.timer);clearInterval(TERM.clock);TERM.timer=TERM.clock=null;TERM.ba={};TERM.lines=[];
+  if(TERM.charts){try{TERM.charts.main.remove();TERM.charts.rsi.remove();TERM.charts.atr.remove()}catch(e){}TERM.charts=null}}
 async function termInit(){
-  termStop();
+  termStop();const sess=TERM.sess;
   try{await loadLW()}catch(e){const m=$('#tmsg');if(m){m.hidden=false;m.textContent='The chart could not load. Check your connection and reopen this page.'}return}
-  if(route()!=='live-trading'||!$('#tc-main'))return;
+  if(route()!=='live-trading'||!$('#tc-main')||sess!==TERM.sess)return;
+  try{termBuild()}catch(e){const m=$('#tmsg');if(m){m.hidden=false;m.textContent='The chart could not start ('+e.message+'). Please reload the page.'}termStatus();return}
+  drawSetup();
+  await termLoad(true);
+  if(sess!==TERM.sess)return;
+  TERM.timer=setInterval(()=>{if(document.visibilityState==='visible'&&route()==='live-trading')termSideLoad()},15000);
+  TERM.clock=setInterval(()=>{if(route()==='live-trading'){termQuote();termStatus()}},1000);
+  termLiveLoop(sess);drawWatch(sess);
+}
+function termBuild(){
   const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
-  const base={autoSize:true,layout:{background:{type:'solid',color:v('--card')},textColor:v('--mut'),fontFamily:"'Plus Jakarta Sans',system-ui,sans-serif"},grid:{vertLines:{color:v('--line')},horzLines:{color:v('--line')}},rightPriceScale:{borderColor:v('--line'),minimumWidth:72},timeScale:{borderColor:v('--line'),timeVisible:true,secondsVisible:false,rightOffset:4},crosshair:{mode:0},handleScroll:true,handleScale:true};
-  const LW=window.LightweightCharts,main=LW.createChart($('#tc-main'),base),rsiC=LW.createChart($('#tc-rsi'),{...base,timeScale:{...base.timeScale,visible:false}}),atrC=LW.createChart($('#tc-atr'),base);
-  const c=main.addCandlestickSeries({upColor:'#1DBF73',downColor:'#E5484D',borderUpColor:'#1DBF73',borderDownColor:'#E5484D',wickUpColor:'#1DBF73',wickDownColor:'#E5484D'});
+  const base={autoSize:true,layout:{background:{type:'solid',color:v('--card')},textColor:v('--mut'),fontFamily:"'Plus Jakarta Sans',system-ui,sans-serif"},grid:{vertLines:{color:v('--line')},horzLines:{color:v('--line')}},
+    rightPriceScale:{borderColor:v('--line'),minimumWidth:72},timeScale:{borderColor:v('--line'),timeVisible:true,secondsVisible:false,rightOffset:6,minBarSpacing:1.5},
+    crosshair:{mode:0},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true},kineticScroll:{touch:true,mouse:false}};
+  const LW=window.LightweightCharts,main=LW.createChart($('#tc-main'),{...base,rightPriceScale:{...base.rightPriceScale,scaleMargins:{top:innerWidth<600?0.16:0.1,bottom:0.2}}}),
+    rsiC=LW.createChart($('#tc-rsi'),{...base,timeScale:{...base.timeScale,visible:false}}),atrC=LW.createChart($('#tc-atr'),base);
+  const c=main.addCandlestickSeries({upColor:'#1DBF73',downColor:'#E5484D',borderUpColor:'#1DBF73',borderDownColor:'#E5484D',wickUpColor:'#1DBF73',wickDownColor:'#E5484D',priceLineVisible:false,lastValueVisible:false});
+  const vol=main.addHistogramSeries({priceScaleId:'vol',priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false});
+  main.priceScale('vol').applyOptions({scaleMargins:{top:0.82,bottom:0}});
   const ma=main.addLineSeries({color:'#3B82F6',lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
   const rsi=rsiC.addLineSeries({color:'#8B5CF6',lineWidth:2,priceLineVisible:false});
   for(const [p,col] of [[70,v('--mut')],[50,v('--line')],[30,v('--mut')]])rsi.createPriceLine({price:p,color:col,lineWidth:1,lineStyle:2,axisLabelVisible:false});
   const atr=atrC.addLineSeries({color:'#F59E0B',lineWidth:2,priceLineVisible:false});
   let syncing=false;const sync=(from,tos)=>from.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r||syncing)return;syncing=true;tos.forEach(t=>t.timeScale().setVisibleLogicalRange(r));syncing=false});
   sync(main,[rsiC,atrC]);sync(atrC,[main,rsiC]);
-  main.subscribeCrosshairMove(p=>{const leg=$('#tleg');if(!leg||!TERM.data)return;const b=p&&p.time&&TERM.data.byTime.get(p.time);if(!b){leg.textContent='';return}const d=TERM.data.digits;leg.textContent=`${new Date((p.time)*1000).toISOString().slice(0,16).replace('T',' ')} · O ${b.o.toFixed(d)} H ${b.h.toFixed(d)} L ${b.l.toFixed(d)} C ${b.c.toFixed(d)}${b.ma!=null?' · MA '+b.ma.toFixed(d):''}${b.rsi!=null?' · RSI '+b.rsi.toFixed(1):''}`});
-  TERM.charts={main,rsi:rsiC,atr:atrC,c,ma,rsiS:rsi,atrS:atr};
-  await termLoad(true);
-  TERM.timer=setInterval(()=>{if(document.visibilityState==='visible'&&route()==='live-trading'&&!TERM.replay)termLoad(false)},15000);
+  main.subscribeCrosshairMove(p=>{TERM.hover=!!(p&&p.time);termLegend(p&&p.time)});
+  main.subscribeClick(()=>{if(Date.now()-(TERM.draw.downAt||0)<600)return; // the tap that selected a drawing must not also clear it
+    if(TERM.draw.sel&&TERM.draw.tool==='cursor'){TERM.draw.sel=null;drawRender();drawBar()}});
+  main.timeScale().subscribeVisibleLogicalRangeChange(r=>{drawRender();if(r&&r.from<15)termOlder()});
+  TERM.charts={main,rsi:rsiC,atr:atrC,c,vol,ma,rsiS:rsi,atrS:atr};
 }
+// Full load of one timeframe (first open, timeframe change, after a reconnection).
 async function termLoad(first){
-  if(!TERM.charts)return;
+  if(!TERM.charts)return;const sess=TERM.sess,tf=TERM.tf;
   try{
-    const [cd,fd2]=await Promise.all([api('GET','/api/terminal/candles?tf='+TERM.tf),api('GET','/api/engine/feed')]);
-    TERM.feed=fd2;termDraw(cd,first);termFeed();termStatus(cd);termAnalysis();
-  }catch(e){if(e.status===401)showAuth('login');else{const s=$('#tsrc');if(s)s.textContent='Could not reach TEMPOFX: '+e.message}}
+    const [cd,fd2]=await Promise.all([api('GET','/api/chart/bars?tf='+tf),TERM.feed&&!first?Promise.resolve(TERM.feed):api('GET','/api/engine/feed').catch(()=>null)]);
+    if(sess!==TERM.sess||tf!==TERM.tf||TERM.replay)return;
+    TERM.skew=Date.parse(cd.now)-Date.now();TERM.ver=cd.ver||0;TERM.netErr=false;
+    if(fd2)TERM.feed=fd2;
+    termDraw(cd,first);termFeed();termAnalysis();termStatus();termSetup(cd);
+    if(cd.symbol&&TERM.draw.symbol!==cd.symbol)drawLoad(cd.symbol);
+  }catch(e){if(e.status===401)showAuth('login');else{TERM.netErr=true;TERM.needSync=true;termStatus();const s=$('#tsrc');if(s)s.textContent='Could not reach TEMPOFX: '+e.message+'. Retrying…'}}
 }
+async function termSideLoad(){try{TERM.feed=await api('GET','/api/engine/feed');termFeed();termAnalysis();termStatus();if(TERM.data&&!TERM.replay)termOverlays()}catch(e){}}
+// Live prices: waits on the server until the Chart Feed sends something new; without the feed, checks every 5 s.
+async function termLiveLoop(sess){
+  let fails=0;
+  while(sess===TERM.sess){
+    if(document.visibilityState!=='visible'||TERM.replay||!TERM.data||route()!=='live-trading'){await sleep(1000);continue}
+    const tf=TERM.tf;
+    try{
+      if(TERM.needSync){TERM.needSync=false;await termLoad(false);continue}
+      if(TERM.data.feed&&TERM.data.feed.connected){
+        const r=await api('GET','/api/chart/live?tf='+tf+'&ver='+TERM.ver);
+        if(sess!==TERM.sess)return;
+        if(r.mode!=='live'){await sleep(5000);continue}
+        TERM.ver=r.ver;TERM.skew=Date.parse(r.now)-Date.now();
+        if(tf===TERM.tf&&!TERM.replay)termApply(r);
+      }else{
+        await sleep(5000);if(sess!==TERM.sess)return;
+        if(tf!==TERM.tf||TERM.replay||!TERM.data)continue;
+        const r=await api('GET','/api/chart/bars?tf='+tf+'&tail=1');
+        if(sess!==TERM.sess||tf!==TERM.tf||TERM.replay)continue;
+        TERM.skew=Date.parse(r.now)-Date.now();
+        if(r.feed&&r.feed.connected){await termLoad(false);continue} // the Chart Feed has just started: switch to it
+        termApply({quote:r.quote,forming:r.forming,lastClosed:r.bars.length?r.bars[r.bars.length-1]:null});
+      }
+      if(TERM.netErr){TERM.netErr=false;termStatus()}
+      fails=0;
+    }catch(e){
+      if(e.status===401){showAuth('login');return}
+      fails++;TERM.netErr=true;TERM.needSync=true;termStatus();
+      await sleep(Math.min(30000,2000*2**Math.min(4,fails-1)));
+    }
+  }
+}
+const barOf=a=>({t:a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4],v:a[5]==null?null:+a[5]});
+// Apply one live update without redrawing the whole chart.
+function termApply(r){
+  const D0=TERM.data;if(!D0||!TERM.charts)return;
+  if(r.quote){TERM.quote=r.quote;termBidAsk();termQuote()}
+  if(r.ind&&D0.source==='feed'){D0.ind=r.ind;termVerify()}
+  const B=D0.bars;let structural=false;
+  if(r.lastClosed){const b=barOf(r.lastClosed);let i=B.length-1;while(i>=0&&B[i].t>b.t)i--;
+    if(i>=0&&B[i].t===b.t){Object.assign(B[i],b,{forming:false})}
+    else{B.splice(i+1,0,b);structural=true}}
+  if(r.forming){const f=barOf(r.forming),last=B[B.length-1];
+    if(last&&last.t===f.t){Object.assign(last,f,{forming:true})}
+    else if(!last||f.t>last.t){if(last)last.forming=false;B.push({...f,forming:true});structural=true}}
+  if(structural){const ts=TERM.charts.main.timeScale(),pos=ts.scrollPosition();termSeries(B,D0.digits,false);if(pos<=1)ts.scrollToRealTime();return}
+  termTick();
+}
+function termInd(B){const cl=B.map(b=>b.c);return{ma:emaA(cl,CH_MA),rsi:rsiA(cl,CH_RSI),atr:atrA(B,CH_ATR)}}
+const candleOf=b=>({time:LT(b.t),open:b.o,high:b.h,low:b.l,close:b.c,...(b.forming?{color:'rgba(150,150,150,.55)',wickColor:'rgba(150,150,150,.75)',borderColor:'rgba(150,150,150,.75)'}:{})});
+const volOf=b=>({time:LT(b.t),value:b.v||0,color:b.c>=b.o?'rgba(29,191,115,.45)':'rgba(229,72,77,.45)'});
+// The forming candle changed: update only the last point of each series.
+function termTick(){
+  const C=TERM.charts,D0=TERM.data,B=D0.bars,k=B.length-1;if(k<0)return;
+  const I=termInd(B);D0.I=I;const b=B[k],t=LT(b.t);b.ma=I.ma[k];b.rsi=I.rsi[k];b.atr=I.atr[k];D0.byTime.set(t,b);
+  C.c.update(candleOf(b));
+  if(D0.hasVol&&TERM.show.vol)C.vol.update(volOf(b));
+  if(I.ma[k]!=null)C.ma.update({time:t,value:I.ma[k]});if(I.rsi[k]!=null)C.rsiS.update({time:t,value:I.rsi[k]});if(I.atr[k]!=null)C.atrS.update({time:t,value:I.atr[k]});
+  if(!TERM.hover)termLegend(null);
+}
+// Load older candles when the member scrolls back to the start.
+async function termOlder(){
+  const D0=TERM.data;if(!D0||!D0.hasMore||TERM.older||TERM.replay||!D0.bars.length)return;
+  TERM.older=true;const sess=TERM.sess,tf=TERM.tf;
+  try{const cd=await api('GET','/api/chart/bars?tf='+tf+'&before='+D0.bars[0].t);
+    if(sess!==TERM.sess||tf!==TERM.tf||TERM.data!==D0)return;
+    const add=(cd.bars||[]).map(barOf).filter(b=>b.t<D0.bars[0].t);D0.hasMore=!!cd.hasMore&&add.length>0;
+    if(add.length){const ts=TERM.charts.main.timeScale(),r=ts.getVisibleLogicalRange();D0.bars=add.concat(D0.bars);termSeries(D0.bars,D0.digits,false);if(r)ts.setVisibleLogicalRange({from:r.from+add.length,to:r.to+add.length})}
+  }catch(e){}finally{TERM.older=false}
+}
+const SRC_TXT={feed:'MT5 candles from your TEMPOFX Chart Feed',history:'Built from your MT5 M5 history on the broker\'s clock (open, high, low and close exact; no tick volume)'};
 function termDraw(cd,fit){
   const C=TERM.charts,m=$('#tmsg');if(!C)return;
-  let bars=(cd.bars||[]).map(a=>({t:a[0],o:a[1],h:a[2],l:a[3],c:a[4]}));
-  if(cd.forming)bars.push({t:cd.forming[0],o:cd.forming[1],h:cd.forming[2],l:cd.forming[3],c:cd.forming[4],forming:true});
-  if(!bars.length){m.hidden=false;m.innerHTML=`<b>No market data yet.</b><br>${esc(cd.message||'Start the TEMPOFX Trader on a EURUSD chart in MT5.')}<br><a href="#bot">Set up the Trader</a>`;C.c.setData([]);C.ma.setData([]);C.rsiS.setData([]);C.atrS.setData([]);return}
+  const bars=(cd.bars||[]).map(barOf);
+  if(cd.forming)bars.push({...barOf(cd.forming),forming:true});
+  TERM.quote=cd.quote||null;
+  TERM.data={bars,digits:cd.digits||5,byTime:new Map(),source:cd.source||null,feed:cd.feed||null,ind:cd.ind||null,symbol:cd.symbol||null,hasMore:!!cd.hasMore,hasVol:bars.some(b=>b.v!=null),srcText:typeof cd.source==='string'&&cd.source.length>12?cd.source:SRC_TXT[cd.source]||''};
+  if(!bars.length){
+    const needFeed=TERM.tf===1&&!(cd.feed&&cd.feed.connected);
+    m.hidden=false;m.innerHTML=needFeed?`<b>M1 candles come from the TEMPOFX Chart Feed.</b><br>Your stored history is M5, and M1 cannot be built from it. Set up the read-only Chart Feed below to see MT5's own M1 candles.`:`<b>No market data yet.</b><br>${esc(cd.message||'Start the TEMPOFX Trader or the Chart Feed in MT5.')}<br><a href="#bot">Set up the Trader</a>`;
+    for(const s of ['c','vol','ma','rsiS','atrS'])C[s].setData([]);C.c.setMarkers([]);termQuote();termBidAsk();drawRender();return}
   m.hidden=true;
-  termSeries(bars,cd.digits||5,fit);
-  const s=$('#tsrc');if(s)s.textContent=`Data: ${cd.source} · last closed candle ${cd.lastClosedAt?fdt(new Date(cd.lastClosedAt)):'—'}${cd.forming?' · the last candle is still forming':''}`;
-  TERM.quote=cd.quote||null;termStatus();
-  const q=$('#tquote');if(q)q.innerHTML=cd.quote?`<span class="${cd.quote.fresh?'pos':'muted'}">Bid ${(+cd.quote.bid).toFixed(cd.digits)} · Ask ${(+cd.quote.ask).toFixed(cd.digits)}</span> <span class="muted">${since(cd.quote.at)}</span>`:'';
+  termSeries(bars,TERM.data.digits,fit);
+  termBidAsk();termQuote();termVerify();
+  const s=$('#tsrc');if(s)s.textContent=`${tfName(TERM.tf)} · ${TERM.data.srcText}${TERM.data.hasVol?' · tick volume from MT5':''}`;
 }
 function termSeries(bars,digits,fit){
-  const C=TERM.charts,p=(S.eng&&S.eng.engine.params)||{ma:50,maType:'EMA',rsi:14,atr:14,touchAtr:0.25},cl=bars.map(b=>b.c);
-  const maV=(p.maType==='SMA'?smaA:emaA)(cl,p.ma||50),rsV=rsiA(cl,p.rsi||14),atV=atrA(bars,p.atr||14);
-  const byTime=new Map();bars.forEach((b,i)=>{b.ma=maV[i];b.rsi=rsV[i];byTime.set(LT(b.t),b)});
-  TERM.data={bars,digits,byTime};
-  const pf2={type:'price',precision:digits,minMove:1/10**digits};C.c.applyOptions({priceFormat:pf2});C.ma.applyOptions({priceFormat:pf2});C.atrS.applyOptions({priceFormat:{type:'price',precision:digits,minMove:1/10**digits}});
-  C.c.setData(bars.map(b=>({time:LT(b.t),open:b.o,high:b.h,low:b.l,close:b.c,...(b.forming?{color:'rgba(150,150,150,.55)',wickColor:'rgba(150,150,150,.75)',borderColor:'rgba(150,150,150,.75)'}:{})})));
-  C.ma.setData(bars.map((b,i)=>maV[i]==null?null:{time:LT(b.t),value:maV[i]}).filter(Boolean));
-  C.rsiS.setData(bars.map((b,i)=>rsV[i]==null?null:{time:LT(b.t),value:rsV[i]}).filter(Boolean));
-  C.atrS.setData(bars.map((b,i)=>atV[i]==null?null:{time:LT(b.t),value:atV[i]}).filter(Boolean));
-  // overlays
+  const C=TERM.charts,D0=TERM.data,I=termInd(bars);D0.I=I;
+  const byTime=new Map();bars.forEach((b,i)=>{b.ma=I.ma[i];b.rsi=I.rsi[i];b.atr=I.atr[i];byTime.set(LT(b.t),b)});D0.byTime=byTime;D0.bars=bars;D0.digits=digits;
+  const pf2={type:'price',precision:digits,minMove:1/10**digits};C.c.applyOptions({priceFormat:pf2});C.ma.applyOptions({priceFormat:pf2});C.atrS.applyOptions({priceFormat:pf2});
+  C.c.setData(bars.map(candleOf));
+  C.vol.setData(D0.hasVol&&TERM.show.vol?bars.map(volOf):[]);
+  const line=(arr)=>bars.map((b,i)=>arr[i]==null?null:{time:LT(b.t),value:arr[i]}).filter(Boolean);
+  C.ma.setData(line(I.ma));C.rsiS.setData(line(I.rsi));C.atrS.setData(line(I.atr));
+  termOverlays();
+  if(fit){const n=bars.length;C.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(window.innerWidth<600?70:140)),to:n+5})}
+  if(!TERM.hover)termLegend(null);
+  drawRender();
+}
+// Structure points, S/R zones, bot levels, positions and trades (all from real recorded data).
+function termOverlays(){
+  const C=TERM.charts,D0=TERM.data,bars=D0.bars,p=(S.eng&&S.eng.engine.params)||{touchAtr:0.25};if(!bars.length)return;
   for(const l of TERM.lines){try{C.c.removePriceLine(l)}catch(e){}}TERM.lines=[];
   const line=(price,color,title,style)=>{if(!(price>0))return;TERM.lines.push(C.c.createPriceLine({price:+price,color,lineWidth:1,lineStyle:style??2,axisLabelVisible:true,title}))};
-  const markers=[],sw=swings(bars.filter(b=>!b.forming)),last=bars[bars.length-1],atrNow=atV[atV.length-1]||0;
+  const markers=[],sw=swings(bars.filter(b=>!b.forming)),last=bars[bars.length-1],atrNow=(D0.I&&D0.I.atr[D0.I.atr.length-1])||0;
   if(TERM.show.struct)for(const s of sw.slice(-24))markers.push({time:LT(s.t),position:s.type==='H'?'aboveBar':'belowBar',color:s.label==='HH'||s.label==='HL'?'#1DBF73':s.label==='LH'||s.label==='LL'?'#E5484D':'#8A8F8C',shape:'circle',size:0.6,text:s.label});
-  if(TERM.show.zones&&atrNow)for(const z of zones(sw,atrNow,last.c))line(z.mid,z.kind==='R'?'#E5484D':'#1DBF73',`${z.kind==='R'?'Resistance':'Support'} ×${z.n}`,1);
+  if(TERM.show.zones&&atrNow)for(const z of zones(sw,atrNow,last.c).slice(0,innerWidth<600?2:4))line(z.mid,z.kind==='R'?'#E5484D':'#1DBF73',`${z.kind==='R'?'Resistance':'Support'} ×${z.n}`,1);
   const A=TERM.feed&&TERM.feed.analysis;
   if(TERM.show.levels&&A&&!TERM.replay){
     if(TERM.tf===15&&A.m15&&A.m15.ma&&A.m15.atr){line(A.m15.ma+(p.touchAtr||0.25)*A.m15.atr,'#3B82F6','M15 pullback zone',3);line(A.m15.ma-(p.touchAtr||0.25)*A.m15.atr,'#3B82F6','',3)}
     if(TERM.tf===5&&A.m5&&A.m5.level)line(A.m5.level,'#8B5CF6','M5 entry trigger',3);
   }
-  // bot setups and orders from real recorded decisions
   const dec=((TERM.feed&&TERM.feed.decisions)||[]).filter(d=>d.side&&d.outcome!=='no_setup');
   for(const d of dec){const tb=nearestBar(bars,Math.floor(new Date(d.bar_time)/1000));if(tb==null)continue;const buy=d.side==='BUY',ok=d.outcome==='filled'||d.outcome==='order';
     markers.push({time:LT(tb),position:buy?'belowBar':'aboveBar',color:ok?(buy?'#1DBF73':'#E5484D'):'#8A8F8C',shape:buy?'arrowUp':'arrowDown',text:ok?`${d.side} ${d.volume!=null?(+d.volume).toFixed(2):''}`:'Rejected'})}
-  // open positions: entry, stop loss, take profit, reward-to-risk
   if(TERM.show.levels&&!TERM.replay)for(const ps of (D.real?D.positions:[])){const e=+ps.price_open,sl=+ps.sl,tp=+ps.tp,fl=(+ps.profit||0)+(+ps.swap||0),bot=String(ps.magic)===BOT_MAGIC;
-    line(e,'#3B82F6',`${bot?'Bot ':''}${ps.side} ${(+ps.volume).toFixed(2)} · ${money(fl,1)}`,0);if(sl)line(sl,'#E5484D','Stop loss',0);if(tp)line(tp,'#1DBF73',`Take profit${sl?' · 1:'+(Math.abs(tp-e)/Math.abs(e-sl)).toFixed(2):''}`,0);
+    line(e,'#3B82F6',`${bot?'Bot ':''}${ps.side} ${(+ps.volume).toFixed(2)} · Entry · ${money(fl,1)}`,0);if(sl)line(sl,'#E5484D','Stop loss',0);if(tp)line(tp,'#1DBF73',`Take profit${sl?' · 1:'+(Math.abs(tp-e)/Math.abs(e-sl)).toFixed(2):''}`,0);
     const tb=nearestBar(bars,Math.floor(new Date(ps.opened_at||ps.open)/1000));if(tb!=null)markers.push({time:LT(tb),position:ps.side==='BUY'?'belowBar':'aboveBar',color:'#3B82F6',shape:ps.side==='BUY'?'arrowUp':'arrowDown',text:'Entry'})}
-  // closed trades in view (or the trade being replayed)
   const T=TERM.replay?[TERM.replay]:(D.real?D.trades:[]).filter(t=>t.close/1000>=bars[0].t);
   for(const t of T){const a=nearestBar(bars,Math.floor(t.open/1000)),b2=nearestBar(bars,Math.floor(t.close/1000));
     if(a!=null)markers.push({time:LT(a),position:t.side==='BUY'?'belowBar':'aboveBar',color:'#3B82F6',shape:t.side==='BUY'?'arrowUp':'arrowDown',text:`${t.side} ${t.lot.toFixed(2)}`});
     if(b2!=null)markers.push({time:LT(b2),position:'aboveBar',color:t.net>=0?'#1DBF73':'#E5484D',shape:'circle',text:`${t.res} ${money(t.net,1)}`})}
   if(TERM.replay){const t=TERM.replay;line(t.entry,'#3B82F6','Entry',0);if(t.sl)line(t.sl,'#E5484D','Stop loss',0);if(t.tp)line(t.tp,'#1DBF73',`Take profit${t.sl?' · 1:'+(Math.abs(t.tp-t.entry)/Math.abs(t.entry-t.sl)).toFixed(2):''}`,0);line(t.exit,t.net>=0?'#1DBF73':'#E5484D',`Exit ${money(t.net,1)}`,2)}
   markers.sort((a,b)=>a.time-b.time);C.c.setMarkers(markers);
-  if(fit){const n=bars.length;C.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(window.innerWidth<600?70:140)),to:n+3})}
 }
-function termStatus(cd){
-  const f=TERM.feed,s=f&&f.status,el=$('#tstatus');if(!el||!s)return;
-  const online=s.last_poll_at&&Date.now()-new Date(s.last_poll_at)<60000,analysing=s.state==='running'&&s.last_tick_at&&Date.now()-new Date(s.last_tick_at)<7*60000;
-  const bridge=s.last_sync_at&&Date.now()-new Date(s.last_sync_at)<3*60000;
-  const c=(ok,t)=>`<span class="chip ${ok===true?'':ok===false?'neg':'mut'}"><span class="dot ${ok===true?'on':ok===false?'err':'off'}" style="width:8px;height:8px"></span>${t}</span>`;
-  const fs=feedState(TERM.quote);
-  el.innerHTML=`<span class="fstate ${fs.k}" title="${esc(fs.t)}">${fs.label}</span><span class="chip amb">${s.account_type==='Demo'?'DEMO':'REAL'} · live trading locked</span>${c(s.state==='running'?true:s.state==='stopped'?false:null,'Bot '+(STATE_LABEL[s.state]||s.state).toLowerCase())}${c(analysing?true:s.state==='running'?false:null,analysing?'Analysing every M5 close':s.state==='running'?'Waiting for the Trader':'Not analysing')}${c(online?true:false,online?'MT5 Trader online':'MT5 Trader offline')}${c(bridge?true:s.last_sync_at?false:null,bridge?'Bridge synced '+since(s.last_sync_at):s.last_sync_at?'Bridge last sync '+since(s.last_sync_at):'Bridge not connected')}${c(null,esc(s.symbol)+' · '+(TFS.find(x=>x[0]===TERM.tf)||[])[1])}${c(null,'Last analysis '+since(s.last_tick_at))}`;
+// Bid and Ask lines from the latest MT5 quote (hidden during a replay).
+function termBidAsk(){
+  const C=TERM.charts,q=TERM.quote;if(!C)return;
+  const set=(k,price,color,title)=>{const L=TERM.ba[k];if(!(price>0)||TERM.replay){if(L){try{C.c.removePriceLine(L)}catch(e){}delete TERM.ba[k]}return}
+    if(L)L.applyOptions({price});else TERM.ba[k]=C.c.createPriceLine({price,color,lineWidth:1,lineStyle:0,axisLabelVisible:true,title})};
+  set('bid',q&&+q.bid,'#3B82F6','Bid');set('ask',q&&+q.ask,'#E5484D','Ask');
 }
+function pipsOf(points,digits){return digits===3||digits===5?points/10:points}
+function termQuote(){
+  const el=$('#tquote');if(!el)return;const q=TERM.quote,D0=TERM.data;
+  if(!q||!D0){el.innerHTML='<span class="muted">No live price yet</span>';return}
+  const dg=D0.digits,pt=+q.point||10**-dg,pts=Math.round((q.ask-q.bid)/pt),fs=feedState(q),now=Date.now()+TERM.skew;
+  const tick=q.tickAt||q.receivedAt||q.at,tickD=tick?new Date(tick):null;
+  el.innerHTML=`<span class="tq"><small>Bid</small><b class="num">${(+q.bid).toFixed(dg)}</b></span><span class="tq"><small>Ask</small><b class="num">${(+q.ask).toFixed(dg)}</b></span><span class="tq"><small>Spread</small><b class="num">${pipsOf(pts,dg).toFixed(1)} pips</b><i>${pts} points</i></span><span class="tq"><small>${q.tickAt?'Last tick':'Last price'}</small><b class="num">${tickD?pad(tickD.getHours())+':'+pad(tickD.getMinutes())+':'+pad(tickD.getSeconds()):'—'}</b><i class="${fs.k==='live'?'':'neg'}">${tick?ago(Math.max(0,(now-Date.parse(tick))/1000)):''}</i></span>`;
+}
+function termLegend(time){
+  const el=$('#tleg'),D0=TERM.data;if(!el||!D0||!D0.bars.length)return;
+  const b=time?D0.byTime.get(time):D0.bars[D0.bars.length-1];if(!b){el.textContent='';return}
+  const d=D0.digits,dt=new Date(b.t*1000);
+  const narrow=innerWidth<600&&!TERM.full;
+  el.innerHTML=`<b>${tfName(TERM.tf)}</b> ${narrow?pad(dt.getHours())+':'+pad(dt.getMinutes()):fdt(dt)}${b.forming?' <span class="chip mut">forming</span>':''} · O <b>${b.o.toFixed(d)}</b> H <b>${b.h.toFixed(d)}</b> L <b>${b.l.toFixed(d)}</b> C <b>${b.c.toFixed(d)}</b>${b.v!=null?` · ${narrow?'Vol':'Tick vol'} <b>${b.v}</b>`:''} · <span style="color:#3B82F6">EMA ${CH_MA} <b>${b.ma!=null?b.ma.toFixed(d):'—'}</b></span>${narrow?'':` · <span style="color:#8B5CF6">RSI ${CH_RSI} <b>${b.rsi!=null?b.rsi.toFixed(1):'—'}</b></span> · <span style="color:#D97706">ATR ${CH_ATR} <b>${b.atr!=null?b.atr.toFixed(d):'—'}</b></span>`}`;
+}
+// Compare this chart's own MA/RSI/ATR with the values MT5 itself calculated for the same closed candle.
+function termVerify(){
+  const el=$('#tverify'),D0=TERM.data;if(!el)return;
+  if(!D0||D0.source!=='feed'||!D0.ind){el.innerHTML=D0&&D0.source==='history'?'Indicators are calculated from the candles shown (EMA 50, RSI 14 Wilder, ATR 14 simple average — the methods MT5 uses). An automatic check against MT5\'s own values needs the Chart Feed.':'';return}
+  const I=D0.ind,i=D0.bars.findIndex(b=>b.t===I.t);
+  if(i<0||!D0.I){el.textContent='Waiting for MT5\'s indicator values for a candle on screen…';return}
+  const dg=D0.digits,pt=10**-dg,r=[];
+  const chk=(name,mine,mt5,tol,f)=>{if(mine==null||mt5==null)return;const diff=Math.abs(mine-mt5);r.push(`<span class="${diff<=tol?'pos':'neg'}">${diff<=tol?'✓':'✗'} ${name} ${f(mine)} vs MT5 ${f(mt5)}</span>`)};
+  chk('EMA 50',D0.I.ma[i],I.ma,pt*0.6,v=>v.toFixed(dg));chk('RSI 14',D0.I.rsi[i],I.rsi,0.05,v=>v.toFixed(2));chk('ATR 14',D0.I.atr[i],I.atr,pt*0.6,v=>v.toFixed(dg));
+  el.innerHTML=r.length?`Check against MT5 (${tfName(TERM.tf)} candle ${fdt(new Date(I.t*1000))}): ${r.join(' · ')}`:'';
+}
+function termSetup(cd){
+  const el=$('#tsetup');if(!el)return;const f=cd.feed||{},hd=f.historyDone||{};
+  if(f.connected&&f.alive){el.innerHTML=`<p class="small muted" style="margin:0">${icon('candles')} <b>TEMPOFX Chart Feed connected</b>${f.version?' · v'+esc(f.version):''} · history sent: ${TFS.map(([m,l])=>`${l} ${hd[m]?'✓':'…'}`).join(' ')} · <button class="linkbtn" data-act="cfsetup">Setup steps</button></p>`;return}
+  el.innerHTML=cfSetupHTML(f);
+}
+function cfSetupHTML(f){
+  const k=f.key;
+  return `<section class="card cfsetup"><div class="ch"><h2>${icon('candles')} Add the TEMPOFX Chart Feed</h2><span class="sp"></span><span class="chip ${f.connected?'amb':'mut'}">${f.connected?'Not sending · last '+since(f.receivedAt):'Not set up'}</span></div>
+  <p class="small" style="margin-top:0">For <b>M1</b>, <b>tick volume</b> and <b>second-by-second Bid/Ask</b>, add this small MT5 add-on. It is <b>read-only</b>: it contains no trading code, cannot see your balance or trades, and its key can only send prices. Your Bridge and Trader stay exactly as they are.</p>
+  <ol class="small cfsteps">
+   <li><b>Create your Chart Feed key</b> ${k?`<span class="muted">(current key ends in …${esc(k.hint)})</span>`:''}<br><button class="btn sm pri" data-act="ckey">${k?'Create a new key':'Create Chart Feed key'}</button><span id="ckeyout"></span></li>
+   <li><b>Download</b> <a href="/downloads/TEMPOFX_ChartFeed.mq5" download>TEMPOFX_ChartFeed.mq5</a> on your laptop and put it in MT5's <b>MQL5 → Experts</b> folder (File → Open Data Folder).</li>
+   <li>In MetaEditor, open it and press <b>Compile</b>. It must say <b>0 errors</b>.</li>
+   <li>In MT5 open a <b>new</b> EURUSD chart (File → New Chart). Drag <b>TEMPOFX_ChartFeed</b> onto it and paste the key into <b>Inputs</b>. Keep the Bridge and Trader on their own charts.</li>
+  </ol></section>`;
+}
+function termStatus(){
+  const f=TERM.feed,s=f&&f.status,el=$('#tstatus');if(!el)return;
+  const fs=feedState(TERM.quote),D0=TERM.data;
+  let h=`<span class="fstate ${fs.k}" title="${esc(fs.t)}">${fs.label}</span><span class="small muted fsdesc">${esc(fs.t)}</span>`;
+  if(s){const online=s.last_poll_at&&Date.now()-new Date(s.last_poll_at)<60000,analysing=s.state==='running'&&s.last_tick_at&&Date.now()-new Date(s.last_tick_at)<7*60000;
+    const c=(ok,t)=>`<span class="chip ${ok===true?'':ok===false?'neg':'mut'}"><span class="dot ${ok===true?'on':ok===false?'err':'off'}" style="width:8px;height:8px"></span>${t}</span>`;
+    h+=`<span class="chip amb">${s.account_type==='Demo'?'DEMO':'REAL'} · live trading locked</span>${c(s.state==='running'?true:s.state==='stopped'?false:null,'Bot '+(STATE_LABEL[s.state]||s.state).toLowerCase())}${c(analysing?true:s.state==='running'?false:null,analysing?'Analysing every M5 close':s.state==='running'?'Waiting for the Trader':'Not analysing')}${c(online?true:false,online?'MT5 Trader online':'MT5 Trader offline')}${c(D0&&D0.feed&&D0.feed.alive?true:D0&&D0.feed&&D0.feed.connected?false:null,D0&&D0.feed&&D0.feed.connected?(D0.feed.alive?'Chart Feed online':'Chart Feed offline'):'Chart Feed not set up')}`}
+  el.innerHTML=h;
+}
+
+/* ---------- drawings: each member's own, saved to their account ---------- */
+const DCOL=['#3B82F6','#1DBF73','#E5484D','#F59E0B','#8B5CF6','#64748B'];
+const FIBS=[0,0.236,0.382,0.5,0.618,0.786,1];
+const DTOOLS=[['cursor','Select and move','dcur'],['hline','Horizontal line','dhl'],['trend','Trend line','dtr'],['rect','Rectangle','drect'],['zone','Support / resistance zone','dzone'],['fib','Fibonacci retracement','dfib'],['text','Text note','dtext']];
+function dGeo(){const C=TERM.charts,el=$('#tc-main');if(!C||!el)return null;const ts=C.main.timeScale();return{w:ts.width(),h:el.clientHeight-ts.height()}}
+const lx=l=>TERM.charts.main.timeScale().logicalToCoordinate(l);
+function tToX(t){const B=TERM.data&&TERM.data.bars;if(!B||!B.length)return null;const sec=TERM.tf*60,n=B.length;
+  if(t<=B[0].t)return lx((t-B[0].t)/sec);if(t>=B[n-1].t)return lx(n-1+(t-B[n-1].t)/sec);
+  let lo=0,hi=n-1;while(hi-lo>1){const m=(lo+hi)>>1;if(B[m].t<=t)lo=m;else hi=m}
+  return lx(lo+Math.min(1,(t-B[lo].t)/Math.min(sec,B[lo+1].t-B[lo].t)))}
+function xToT(x){const B=TERM.data&&TERM.data.bars;if(!B||!B.length)return null;const l=TERM.charts.main.timeScale().coordinateToLogical(x);if(l==null)return null;const sec=TERM.tf*60,n=B.length;
+  if(l<=0)return Math.round(B[0].t+l*sec);if(l>=n-1)return Math.round(B[n-1].t+(l-(n-1))*sec);
+  const i=Math.floor(l);return Math.round(B[i].t+(l-i)*Math.min(sec,B[i+1].t-B[i].t))}
+const pToY=p=>TERM.charts.c.priceToCoordinate(p),yToP=y=>{const p=TERM.charts.c.coordinateToPrice(y);return p==null?null:+(+p).toFixed((TERM.data?TERM.data.digits:5)+1)};
+function drawSetup(){
+  const svg=$('#tdraw');if(!svg||svg.dataset.on)return;svg.dataset.on='1';
+  svg.addEventListener('pointerdown',dDown);svg.addEventListener('pointermove',dMove);svg.addEventListener('pointerup',dUp);svg.addEventListener('pointercancel',()=>{TERM.draw.drag=null;if(TERM.draw.draft&&!TERM.draw.draft.waiting)TERM.draw.draft=null;drawRender()});
+  svg.addEventListener('dblclick',e=>{const g=e.target.closest('[data-id]');const it=g&&TERM.draw.items.find(x=>x.id===g.dataset.id);if(it&&it.kind==='text')drawTextSheet(it)});
+}
+function dPt(e){const r=$('#tdraw').getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}}
+function dDown(e){
+  const D=TERM.draw,pt=dPt(e),svg=$('#tdraw');if(!TERM.data||!TERM.data.bars.length)return;
+  if(D.tool!=='cursor'){
+    e.preventDefault();const t=xToT(pt.x),p=yToP(pt.y);if(t==null||p==null)return;
+    if(D.tool==='hline'){drawCreate('hline',{p});return}
+    if(D.tool==='text'){drawTextSheet(null,{t,p});return}
+    if(D.draft&&D.draft.waiting){D.draft.b={t,p};drawFinish();return}
+    D.draft={kind:D.tool,a:{t,p},b:{t,p},x0:pt.x,y0:pt.y,waiting:false};try{svg.setPointerCapture(e.pointerId)}catch(x){}drawRender();return}
+  const g=e.target.closest('[data-id]');if(!g)return;
+  e.preventDefault();e.stopPropagation();
+  const it=D.items.find(x=>x.id===g.dataset.id);if(!it)return;
+  D.downAt=Date.now();D.sel=it.id;D.drag={id:it.id,h:e.target.dataset.h!=null?+e.target.dataset.h:null,x0:pt.x,y0:pt.y,orig:JSON.parse(JSON.stringify(it.data)),moved:false};
+  try{svg.setPointerCapture(e.pointerId)}catch(x){}drawRender();drawBar();
+}
+function dMove(e){
+  const D=TERM.draw;if(!D.draft&&!D.drag)return;const pt=dPt(e);
+  if(D.draft){const t=xToT(pt.x),p=yToP(pt.y);if(t!=null&&p!=null){D.draft.b={t,p};drawRender()}return}
+  const g=D.drag,dx=pt.x-g.x0,dy=pt.y-g.y0;if(!g.moved&&Math.abs(dx)+Math.abs(dy)<4)return;g.moved=true;
+  const it=D.items.find(x=>x.id===g.id);if(!it)return;const n=dMoved(it.kind,g.orig,g.h,dx,dy);if(n)it.data=n;drawRender();
+}
+function dUp(e){
+  const D=TERM.draw,pt=dPt(e);
+  if(D.draft&&!D.draft.waiting){if(Math.hypot(pt.x-D.draft.x0,pt.y-D.draft.y0)>8)drawFinish();else{D.draft.waiting=true;drawRender();toast('Now tap the second point')}return}
+  if(D.drag){const g=D.drag;D.drag=null;const it=D.items.find(x=>x.id===g.id);if(g.moved&&it)drawSave(it)}
+}
+function dMoved(kind,o,h,dx,dy){
+  const mt=t=>{const x=tToX(t);return x==null?t:(xToT(x+dx)??t)},mp=p=>{const y=pToY(p);return y==null?p:(yToP(y+dy)??p)},n={...o};
+  if(kind==='hline'){n.p=mp(o.p);return n}
+  if(kind==='zone'){if(h!==1)n.p1=mp(o.p1);if(h!==0)n.p2=mp(o.p2);return n}
+  if(kind==='text'){n.t=mt(o.t);n.p=mp(o.p);return n}
+  if(h!==1){n.t1=mt(o.t1);n.p1=mp(o.p1)}if(h!==0){n.t2=mt(o.t2);n.p2=mp(o.p2)}return n;
+}
+function drawFinish(){const D=TERM.draw,d=D.draft;D.draft=null;if(!d)return;
+  const data=d.kind==='zone'?{p1:d.a.p,p2:d.b.p}:{t1:d.a.t,p1:d.a.p,t2:d.b.t,p2:d.b.p};
+  if(d.kind!=='zone'&&d.a.t===d.b.t&&d.a.p===d.b.p){drawRender();return}
+  drawCreate(d.kind,data)}
+let dTmp=0;
+async function drawCreate(kind,data){
+  const D=TERM.draw,sym=D.symbol;if(!sym)return;data={...data,color:D.color};
+  const it={id:'tmp'+(++dTmp),kind,data,saving:true};D.items.push(it);D.sel=it.id;D.tool='cursor';drawBar();drawRender();
+  try{const r=await api('POST','/api/chart/drawings',{symbol:sym,kind,data});Object.assign(it,{id:r.item.id,data:r.item.data,saving:false});if(D.sel&&D.sel.startsWith('tmp'))D.sel=it.id;drawRender();drawBar()}
+  catch(e){D.items=D.items.filter(x=>x!==it);D.sel=null;drawRender();drawBar();toast(e.message||'The drawing could not be saved')}
+}
+async function drawSave(it){if(String(it.id).startsWith('tmp'))return;
+  try{const r=await api('PUT','/api/chart/drawings/'+it.id,{data:it.data});it.data=r.item.data;drawRender()}catch(e){toast(e.message||'The change could not be saved');drawLoad(TERM.draw.symbol,true)}}
+async function drawLoad(symbol,force){
+  const D=TERM.draw;if(D.symbol===symbol&&!force)return;D.symbol=symbol;
+  try{const r=await api('GET','/api/chart/drawings?symbol='+encodeURIComponent(symbol));if(D.symbol!==symbol)return;D.items=r.items.map(x=>({id:x.id,kind:x.kind,data:x.data}));if(!D.items.some(x=>x.id===D.sel))D.sel=null;drawRender();drawBar()}catch(e){}
+}
+function drawTextSheet(it,at){
+  TERM.draw.textAt=at||null;TERM.draw.textId=it?it.id:null;
+  openSheet(`<h2>${it?'Edit note':'Add a note to the chart'}</h2><div class="field"><label for="dtxt">Text (up to 140 characters)</label><input id="dtxt" maxlength="140" autocomplete="off" value="${it?esc(it.data.text):''}"></div><div class="tools" style="margin-top:12px"><button class="btn pri" data-act="dtextsave">Save note</button><button class="btn" data-act="close">Cancel</button></div>`);
+  const i=$('#dtxt');if(i){i.focus();i.select()}
+}
+function drawBar(){
+  const D=TERM.draw,bar=$('#tdtools');if(!bar)return;
+  for(const b of bar.querySelectorAll('[data-act=dtool]')){const on=b.dataset.k===D.tool;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  for(const b of bar.querySelectorAll('[data-act=dcolor]')){const on=b.dataset.c===D.color;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+  const del=bar.querySelector('[data-act=ddel]');if(del)del.disabled=!D.sel;
+  const cnt=$('#tdcount');if(cnt)cnt.textContent=D.items.length?D.items.length+' saved':'';
+  const svg=$('#tdraw');if(svg)svg.classList.toggle('drawing',D.tool!=='cursor');
+  const hint=$('#tdhint');if(hint)hint.textContent=D.tool==='cursor'?(D.sel?(innerWidth<600?'Drag to move · the bin button deletes it':'Drag to move · drag a handle to reshape · Delete removes it'):''):D.tool==='hline'?'Tap the price for the line':D.tool==='text'?'Tap where the note goes':'Drag, or tap two points';
+}
+function drawShape(it,G,sel){
+  const k=it.kind,d=it.data,col=COLORS_OK(d.color),dg=TERM.data.digits,f=v=>(+v).toFixed(dg),W=G.w;let s='',hit='',hs=[];
+  const H=(x,y,i)=>hs.push(`<circle class="dh" data-h="${i}" cx="${x}" cy="${y}" r="7" fill="var(--card)" stroke="${col}" stroke-width="2"/>`);
+  if(k==='hline'){const y=pToY(d.p);if(y==null)return'';s=`<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${col}" stroke-width="1.5"/><text x="${W-6}" y="${y-5}" text-anchor="end" fill="${col}" class="dlab">${d.label?esc(d.label)+' · ':''}${f(d.p)}</text>`;hit=`<line class="hit" x1="0" y1="${y}" x2="${W}" y2="${y}"/>`;if(sel)H(W/2,y,0)}
+  else if(k==='zone'){const y1=pToY(d.p1),y2=pToY(d.p2);if(y1==null||y2==null)return'';const a=Math.min(y1,y2),b=Math.max(y1,y2);s=`<rect x="0" y="${a}" width="${W}" height="${Math.max(1,b-a)}" fill="${col}" fill-opacity=".13"/><line x1="0" y1="${y1}" x2="${W}" y2="${y1}" stroke="${col}" stroke-dasharray="5 4"/><line x1="0" y1="${y2}" x2="${W}" y2="${y2}" stroke="${col}" stroke-dasharray="5 4"/><text x="8" y="${a+13}" fill="${col}" class="dlab">${d.label?esc(d.label)+' · ':'Zone '}${f(Math.min(d.p1,d.p2))}–${f(Math.max(d.p1,d.p2))}</text>`;hit=`<line class="hit" x1="0" y1="${y1}" x2="${W}" y2="${y1}"/><line class="hit" x1="0" y1="${y2}" x2="${W}" y2="${y2}"/>`;if(sel){H(W/2,y1,0);H(W/2,y2,1)}}
+  else if(k==='text'){const x=tToX(d.t),y=pToY(d.p);if(x==null||y==null)return'';const w=Math.min(260,8+d.text.length*7.2);s=`<rect x="${x}" y="${y-18}" width="${w}" height="24" rx="6" fill="var(--card)" stroke="${col}"/><text x="${x+7}" y="${y-2}" fill="${col}" class="dtxt">${esc(d.text)}</text>`;hit=`<rect class="hitf" x="${x}" y="${y-18}" width="${w}" height="24"/>`}
+  else{const x1=tToX(d.t1),y1=pToY(d.p1),x2=tToX(d.t2),y2=pToY(d.p2);if([x1,y1,x2,y2].some(v=>v==null))return'';
+    if(k==='trend'){s=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="2"/>`;hit=`<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}
+    else if(k==='rect'){const x=Math.min(x1,x2),y=Math.min(y1,y2);s=`<rect x="${x}" y="${y}" width="${Math.abs(x2-x1)}" height="${Math.abs(y2-y1)}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="1.5"/>`;hit=`<rect class="hit" x="${x}" y="${y}" width="${Math.abs(x2-x1)}" height="${Math.abs(y2-y1)}" fill="none"/>`}
+    else if(k==='fib'){const L=Math.min(x1,x2);s=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-dasharray="3 4"/>`;
+      for(const lv of FIBS){const p=d.p2-(d.p2-d.p1)*lv,y=pToY(p);if(y==null)continue;s+=`<line x1="${L}" y1="${y}" x2="${W}" y2="${y}" stroke="${col}" stroke-opacity="${lv===0||lv===1?1:.75}"/><text x="${L+4}" y="${y-3}" fill="${col}" class="dlab">${(lv*100).toFixed(1)}% · ${f(p)}</text>`;hit+=`<line class="hit" x1="${L}" y1="${y}" x2="${W}" y2="${y}"/>`}
+      hit+=`<line class="hit" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`}
+    if(sel){H(x1,y1,0);H(x2,y2,1)}}
+  return `<g data-id="${esc(it.id)}" class="dg${sel?' sel':''}">${s}${hit}${hs.join('')}</g>`;
+}
+const COLORS_OK=c=>DCOL.includes(c)||/^#[0-9a-fA-F]{6}$/.test(c||'')?c:'#3B82F6';
+function drawRender(){
+  const svg=$('#tdraw'),D=TERM.draw;if(!svg)return;
+  if(!TERM.charts||!TERM.data||!TERM.data.bars.length||TERM.replay){svg.innerHTML='';return}
+  const G=dGeo();if(!G||G.w<=0)return;
+  let h=`<defs><clipPath id="tdclip"><rect x="0" y="0" width="${G.w}" height="${G.h}"/></clipPath></defs><g clip-path="url(#tdclip)">`;
+  for(const it of D.items)if(it.id!==D.sel)h+=drawShape(it,G,false);
+  const si=D.items.find(x=>x.id===D.sel);if(si)h+=drawShape(si,G,true); // the selected drawing and its handles stay on top
+  if(D.draft){const d=D.draft;h+=drawShape({id:'draft',kind:d.kind,data:d.kind==='zone'?{p1:d.a.p,p2:d.b.p,color:D.color}:{t1:d.a.t,p1:d.a.p,t2:d.b.t,p2:d.b.p,color:D.color}},G,true)}
+  svg.innerHTML=h+'</g>';
+}
+// Redraw drawings whenever the chart's scale moves (scrolling, zooming, autoscale).
+function drawWatch(sess){
+  if(sess!==TERM.sess)return;
+  const C=TERM.charts,D0=TERM.data;
+  if(C&&D0&&D0.bars.length&&(TERM.draw.items.length||TERM.draw.draft)&&document.visibilityState==='visible'){
+    const ref=D0.bars[D0.bars.length-1].c,ts=C.main.timeScale(),k=[C.c.priceToCoordinate(ref),C.c.priceToCoordinate(ref*1.001),ts.logicalToCoordinate(0),ts.width()].join();
+    if(k!==TERM.draw.key){TERM.draw.key=k;drawRender()}}
+  requestAnimationFrame(()=>drawWatch(sess));
+}
+document.addEventListener('keydown',e=>{if(route()!=='live-trading'||typing())return;const D=TERM.draw;
+  if(e.key==='Escape'){D.draft=null;D.tool='cursor';D.sel=null;drawRender();drawBar()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&D.sel){e.preventDefault();ACT.ddel()}});
 function decSteps(d){
   const a=d.analysis||{},L=[],n5=v=>v==null?'—':(+v).toFixed(5);
   if(a.h1)L.push(['Analysing H1',a.h1.reason+(a.h1.ma!=null?` · MA ${n5(a.h1.ma)} · RSI ${a.h1.rsi??'—'}`:''),a.h1.ok]);
@@ -740,12 +1021,14 @@ const hmT=d=>pad(d.getHours())+':'+pad(d.getMinutes());
 const dayT=d=>{const t=new Date(),y=new Date(+t-DAY),m=new Date(+t+DAY);const same=(a,b)=>a.toDateString()===b.toDateString();return same(d,t)?'Today':same(d,m)?'Tomorrow':same(d,y)?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 function untilT(iso){let m=Math.max(0,Math.round((new Date(iso)-Date.now())/60000));const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?`${d} d ${h} h`:h?`${h} h ${mm} min`:`${mm} min`}
 // LIVE / DELAYED / OFFLINE / MARKET CLOSED for the price feed shown on the chart.
-function feedState(q){const M=S.mkt;
+function feedState(q){const M=S.mkt,now=Date.now()+(TERM.skew||0);
   if(M&&!M.open)return{k:'closed',label:'MARKET CLOSED',t:'The Forex market is closed for the weekend'+(M.opensAt?'. Reopens '+dayT(new Date(M.opensAt))+' '+hmT(new Date(M.opensAt))+' '+TZN:'')+'.'};
-  if(!q)return{k:'offline',label:'OFFLINE',t:'No prices from MT5 yet. Start the TEMPOFX Trader in MT5.'};
-  const age=(Date.now()-new Date(q.at))/1000;
-  if(age<90)return{k:'live',label:'LIVE',t:'Prices from your broker\'s MT5, received '+ago(age)+'.'};
-  if(age<900)return{k:'delayed',label:'DELAYED',t:'Last price from MT5 '+ago(age)+'. The Trader may be reconnecting.'};
+  if(!q)return{k:'offline',label:'OFFLINE',t:'No prices from MT5 yet. Start the TEMPOFX Trader or the Chart Feed in MT5.'};
+  if(TERM.netErr)return{k:'delayed',label:'DELAYED',t:'Reconnecting to TEMPOFX… prices on screen may be out of date.'};
+  const age=Math.max(0,(now-Date.parse(q.receivedAt||q.at))/1000),fresh=q.source==='feed'?30:90,still=q.movedAt?(now-Date.parse(q.movedAt))/1000:0;
+  if(age<fresh&&still>=900)return{k:'delayed',label:'DELAYED',t:'MT5 is connected but the price has not changed for '+ago(still).replace(' ago','')+' — possibly a broker holiday or a feed problem.'};
+  if(age<fresh)return{k:'live',label:'LIVE',t:(q.source==='feed'?'Chart Feed':'TEMPOFX Trader')+' · live prices from your broker\'s MT5.'};
+  if(age<900)return{k:'delayed',label:'DELAYED',t:'Last price from MT5 '+ago(age)+'. MT5 may be reconnecting.'};
   return{k:'offline',label:'OFFLINE',t:'No price from MT5 for '+ago(age).replace(' ago','')+'. MT5 or the computer running it is off.'}}
 function mTimeline(M){
   const d0=new Date();d0.setHours(0,0,0,0);const a=+d0,b=a+DAY,x=t=>Math.max(0,Math.min(100,(t-a)/DAY*100));
@@ -865,7 +1148,7 @@ function render(){
   if(cur==='risk')calc();
   afterRender(cur);
 }
-function openSheet(html){$('#sheet').innerHTML=html;$('#veil').classList.add('open');const f=$('#sheet button, #sheet a');if(f)f.focus()}
+function openSheet(html){S.sheetAt=Date.now();$('#sheet').innerHTML=html;$('#veil').classList.add('open');const f=$('#sheet button, #sheet a');if(f)f.focus()}
 function closeSheet(){$('#veil').classList.remove('open')}
 function setPath(path,val){const k=path.split('.');let o=S.d;while(k.length>1)o=o[k.shift()];o[k[0]]=val}
 function download(name,text){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast('Downloaded '+name)}
@@ -941,8 +1224,22 @@ const ACT={
   async btopen(b){try{const r=await api('GET','/api/backtests/'+encodeURIComponent(b.dataset.id));S.btSel=r.backtest;render();setTimeout(()=>{const c=$('#btc');if(c)c.closest('section').scrollIntoView({behavior:'smooth'})},60)}catch(e){toast(e.message)}},
   btapprove(b){openSheet(`<h2>Approve these rules for the bot?</h2><p class="muted">The bot will use the exact rules from this backtest on your <b>demo</b> account from its next analysis. A backtest describes the past only and does not promise future results. Type <b>APPROVE</b> to confirm.</p><div class="field"><label for="apv">Type APPROVE</label><input id="apv" autocomplete="off" autocapitalize="characters"></div><div class="tools" style="margin-top:12px"><button class="btn pri" data-act="btapprove2" data-id="${esc(b.dataset.id)}">Approve for demo</button><button class="btn" data-act="close">Cancel</button></div>`);const i=$('#apv');if(i)i.focus()},
   async btapprove2(b){try{const r=await api('POST','/api/engine/approve',{backtestId:b.dataset.id,confirm:(($('#apv')||{}).value||'').trim().toUpperCase()});closeSheet();toast('Strategy version '+r.version+' approved for demo');await loadEngine();render();loadActivity()}catch(e){toast(e.message)}},
-  ttf(b){TERM.tf=+b.dataset.v;TERM.replay=null;const r=$('#treplay');if(r)r.innerHTML='';document.querySelectorAll('[data-act=ttf]').forEach(x=>x.classList.toggle('on',x===b));termLoad(true)},
-  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);if(TERM.data)termSeries(TERM.data.bars,TERM.data.digits,false)},
+  ttf(b){TERM.tf=+b.dataset.v;TERM.replay=null;TERM.draw.draft=null;const r=$('#treplay');if(r)r.innerHTML='';document.querySelectorAll('[data-act=ttf]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});termLoad(true)},
+  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);if(TERM.data&&TERM.charts&&TERM.data.bars.length)termSeries(TERM.data.bars,TERM.data.digits,false)},
+  dtool(b){const D=TERM.draw;D.tool=D.tool===b.dataset.k&&b.dataset.k!=='cursor'?'cursor':b.dataset.k;D.draft=null;if(D.tool!=='cursor')D.sel=null;drawBar();drawRender()},
+  dcolor(b){const D=TERM.draw;D.color=b.dataset.c;const it=D.items.find(x=>x.id===D.sel);if(it){it.data={...it.data,color:D.color};drawRender();drawSave(it)}drawBar()},
+  async ddel(){const D=TERM.draw,id=D.sel;if(!id)return;const it=D.items.find(x=>x.id===id);D.items=D.items.filter(x=>x.id!==id);D.sel=null;drawRender();drawBar();
+    if(it&&!String(id).startsWith('tmp'))try{await api('DELETE','/api/chart/drawings/'+id);toast('Drawing deleted')}catch(e){toast(e.message||'Could not delete');drawLoad(D.symbol,true)}},
+  dclear(){const n=TERM.draw.items.length;if(!n){toast('No drawings to delete');return}openSheet(`<h2>Delete all your drawings?</h2><p class="muted">This deletes your ${n} drawing${n>1?'s':''} on ${esc(TERM.draw.symbol||'')}. It cannot be undone. Only your own drawings are affected.</p><div class="tools"><button class="btn dan" data-act="dclear2">Delete ${n}</button><button class="btn" data-act="close">Cancel</button></div>`)},
+  async dclear2(){const D=TERM.draw;closeSheet();try{const r=await api('DELETE','/api/chart/drawings?symbol='+encodeURIComponent(D.symbol));D.items=[];D.sel=null;drawRender();drawBar();toast(r.deleted+' drawing'+(r.deleted===1?'':'s')+' deleted')}catch(e){toast(e.message)}},
+  dtextsave(){const D=TERM.draw,v=(($('#dtxt')||{}).value||'').trim();if(!v){toast('Write some text first');return}closeSheet();
+    if(D.textId){const it=D.items.find(x=>x.id===D.textId);if(it){it.data={...it.data,text:v};drawRender();drawSave(it)}}else if(D.textAt)drawCreate('text',{...D.textAt,text:v});D.textId=D.textAt=null},
+  zin(){const C=TERM.charts;if(!C)return;const ts=C.main.timeScale();ts.applyOptions({barSpacing:Math.min(60,ts.options().barSpacing*1.35)})},
+  zout(){const C=TERM.charts;if(!C)return;const ts=C.main.timeScale();ts.applyOptions({barSpacing:Math.max(1.5,ts.options().barSpacing/1.35)})},
+  zfit(){const C=TERM.charts,D0=TERM.data;if(!C||!D0)return;const n=D0.bars.length;C.main.timeScale().applyOptions({barSpacing:6});C.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(innerWidth<600?70:140)),to:n+5})},
+  async ckey(){try{const r=await api('POST','/api/chart/key',{});const o=$('#ckeyout');if(o)o.innerHTML=`<div class="keybox"><code>${esc(r.key)}</code><button class="btn sm" data-act="ckeycopy" data-k="${esc(r.key)}">Copy</button></div><p class="small muted" style="margin:4px 0 0">Shown once. Paste it into the Chart Feed's Inputs in MT5. A new key stops the old one.</p>`;loadActivity()}catch(e){toast(e.message)}},
+  ckeycopy(b){copyText(b.dataset.k,'Chart Feed key copied')},
+  cfsetup(){openSheet(`<div class="ch"><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div>`+cfSetupHTML((TERM.data&&TERM.data.feed)||{}))},
   tfull(b){TERM.full=!TERM.full;document.body.classList.toggle('tfull',TERM.full);b.textContent=TERM.full?'Exit full screen':'⤢ Full screen';if(TERM.full&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(!TERM.full&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock()}catch(e){}},
   treplay(b){closeSheet();if(route()!=='live-trading'){TERM.pending=b.dataset.id;location.hash='live-trading';return}termReplay(b.dataset.id)},
   tmore(){TERM.more=true;const rl=$('#treplaylist');if(rl)rl.innerHTML=tradeReplayList()},
@@ -952,7 +1249,7 @@ const ACT={
   retry(){location.reload()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='close'&&b.tagName==='A'){closeSheet();return}if(b.type==='checkbox')return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
-$('#veil').addEventListener('click',e=>{if(e.target.id==='veil')closeSheet()});
+$('#veil').addEventListener('click',e=>{if(e.target.id==='veil'&&Date.now()-(S.sheetAt||0)>450)closeSheet()}); // a tap that opened a sheet must not also close it
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();void 0});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.act==='themesw'){ACT.themesw(t);return}

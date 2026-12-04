@@ -770,6 +770,7 @@ route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
 });
 
 const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs });
+require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
 
 /* ---------- static files ---------- */
 const TYPES = {
