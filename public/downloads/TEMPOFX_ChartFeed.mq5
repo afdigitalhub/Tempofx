@@ -39,7 +39,7 @@
 //
 #property copyright   "TEMPOFX"
 #property link        "https://tempofx.onrender.com"
-#property version     "1.20"
+#property version     "1.21"
 #property description "TEMPOFX Chart Feed (read-only market data)"
 #property description "Sends this chart's candles M1-D1, Bid/Ask, MT5 indicator values and your broker's Market Watch."
 #property description "Contains no trading code. Never sends your password or account data."
@@ -47,7 +47,7 @@
 input string InpChartKey  = "";                             // TEMPOFX Chart Feed key (tfxc_...)
 input string InpServerUrl = "https://tempofx.onrender.com"; // TEMPOFX address
 
-#define FEED_VERSION   "1.2"
+#define FEED_VERSION   "1.21"
 #define CATCHUP_MAX    500     // closed candles re-sent per timeframe after a disconnection
 #define NTF            7
 #define CHUNK          500     // history candles per request
@@ -208,8 +208,8 @@ void Step()
      }
    bool history = g_histTf < NTF;
    bool heartbeat = TimeLocal() - g_lastSend >= HEARTBEAT_SEC;
-   bool watchDue = TimeLocal() - g_lastWatch >= WATCH_SEC;
-   if(g_catPos < 0 && (g_catalogAt == 0 || TimeLocal() - g_catalogAt >= CATALOG_HOURS * 3600))
+   bool watchDue = g_connected && TimeLocal() - g_lastWatch >= WATCH_SEC;
+   if(g_connected && g_catPos < 0 && (g_catalogAt == 0 || TimeLocal() - g_catalogAt >= CATALOG_HOURS * 3600))
      {
       g_catPos = 0;
       g_catSent = 0;
@@ -341,6 +341,11 @@ void Step()
       body += XPart(xAdded);
    body += "}";
 
+   if(!g_connected)
+     {
+      g_status = "Sending to TEMPOFX (" + IntegerToString(StringLen(body) / 1024) + " KB)...";
+      ShowStatus();
+     }
    string resp = "";
    int code = Post(body, resp, g_connected ? TIMEOUT_LIVE : TIMEOUT_FIRST);
    if(code == 200)
@@ -442,8 +447,11 @@ string WatchQuotes(const bool full)
   {
    string out = "";
    int total = MinI(SymbolsTotal(true), WATCH_MAX);
+   uint started = GetTickCount();
    for(int i = 0; i < total; i++)
      {
+      if(GetTickCount() - started > 1500)
+         break;                                   // never hold MT5 up: the rest goes in the next request
       string name = SymbolName(i, true);
       if(name == "")
          continue;
@@ -453,12 +461,10 @@ string WatchQuotes(const bool full)
       int k = QIndex(name);
       if(!full && t.time_msc == g_qMsc[k])
          continue;
-      if(full || g_qOpen[k] <= 0)
-         g_qOpen[k] = iOpen(name, PERIOD_D1, 0);
       int dg = (int)SymbolInfoInteger(name, SYMBOL_DIGITS);
       out += (out == "" ? "" : ",") + "[\"" + Esc(name) + "\"," + Num(t.bid, dg) + "," + Num(t.ask, dg) + "," + IntegerToString((long)(t.time_msc / 1000)) + ","
-             + Num(g_qOpen[k], dg) + "," + Num(SymbolInfoDouble(name, SYMBOL_BIDHIGH), dg) + "," + Num(SymbolInfoDouble(name, SYMBOL_BIDLOW), dg) + ","
-             + (InSession(name) ? "1" : "0") + "]";
+             + "0," + Num(SymbolInfoDouble(name, SYMBOL_BIDHIGH), dg) + "," + Num(SymbolInfoDouble(name, SYMBOL_BIDLOW), dg) + ","
+             + (InSession(name) ? "1" : "0") + "," + Num(SymbolInfoDouble(name, SYMBOL_PRICE_CHANGE), 4) + "]";   // MT5's own daily change %
       g_qMsc[k] = t.time_msc;
      }
    return(out);

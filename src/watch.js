@@ -79,7 +79,9 @@ module.exports = function register(ctx) {
         if (!Array.isArray(a) || !SYM.test(String(a[0] || ''))) continue;
         const bid = num(a[1], 0, 1e9), ask = num(a[2], 0, 1e9), tt = num(a[3], 1e9, 4e9);
         if (!(bid > 0) || !(ask >= bid)) continue;
-        rows.push([String(a[0]), bid, ask, tt != null ? new Date((tt - off) * 1000) : null, num(a[4], 0, 1e9) || null, num(a[5], 0, 1e9) || null, num(a[6], 0, 1e9) || null, a[7] === 1 ? true : a[7] === 0 ? false : null]);
+        // day open: from MT5's own daily change % (a[8]) when sent, so MT5 never has to download daily history for it
+        const chg = num(a[8], -99, 1000), dayOpen = num(a[4], 0, 1e9) || (chg != null ? bid / (1 + chg / 100) : null);
+        rows.push([String(a[0]), bid, ask, tt != null ? new Date((tt - off) * 1000) : null, dayOpen, num(a[5], 0, 1e9) || null, num(a[6], 0, 1e9) || null, a[7] === 1 ? true : a[7] === 0 ? false : null]);
       }
       if (rows.length) {
         const col = (k) => rows.map((r) => r[k]);
