@@ -12,6 +12,7 @@ const bridge = require('./src/bridge');
 const A = require('./public/analytics.js');
 const notifier = require('./src/notify');
 const jobs = require('./src/jobs');
+const images = require('./src/images');
 
 const PORT = Number(process.env.PORT) || 3000;
 const FOUNDER_EMAIL = (process.env.FOUNDER_EMAIL || '').trim().toLowerCase();
@@ -142,10 +143,20 @@ async function requireAdmin(req) {
   if (!['founder', 'admin'].includes(u.role)) throw new HttpError(403, 'Only administrators can do that.');
   return u;
 }
+// Verification comes only from the server: the founder/admin role, or verified_at set by the founder. Members cannot set it.
+const isVerified = (u) => ['founder', 'admin'].includes(u.role) || !!u.verified_at;
+const badgeOf = (u) => (u.role === 'founder' ? 'Founder · Admin' : u.role === 'admin' ? 'Admin' : u.verified_at ? 'Verified member' : '');
+const AVATAR_RE = /^\/api\/avatars\/[0-9a-f-]{36}\?v=[0-9a-f]{12}$/;
+const photoOf = (u) => (u.photo && (AVATAR_RE.test(u.photo) || PHOTO_RE.test(u.photo)) ? u.photo : '');
 const publicUser = (u) => ({
   id: u.id, email: u.email, display_name: u.display_name, username: u.username, role: u.role,
-  referral_code: u.referral_code, photo: u.photo || '', created_at: u.created_at,
+  referral_code: u.referral_code, photo: photoOf(u), created_at: u.created_at, verified: isVerified(u), badge: badgeOf(u),
 });
+// Names that could be used to pretend to be TEMPOFX staff are kept for verified accounts.
+const RESERVED_NAME = /tempo\s*_?\.?\s*fx|founder|admin|official|support|moderator|verified|staff|helpdesk/i;
+function checkName(u, value, what) {
+  if (value && RESERVED_NAME.test(value) && !(u && isVerified(u))) throw bad(`That ${what} is reserved for official TEMPOFX accounts. Please choose another.`);
+}
 const logActivity = (userId, action, ip) =>
   db.q('INSERT INTO activity_log (user_id, action, ip) VALUES ($1, $2, $3)', [userId, String(action).slice(0, 160), ip || null]).catch(() => {});
 
@@ -216,6 +227,7 @@ route('POST', /^\/api\/auth\/register$/, async (req, res) => {
   const password = b.password;
   const refCode = String(b.ref || '').trim().toUpperCase().slice(0, 16);
   if (!name) throw bad('Please enter your name.');
+  if (!(FOUNDER_EMAIL && String(b.email || '').trim().toLowerCase() === FOUNDER_EMAIL)) checkName(null, name, 'name');
   if (!EMAIL_RE.test(email) || email.length > 254) throw bad('Please enter a valid email address.');
   if (!strongEnough(password)) throw bad('Password needs at least 8 characters, with a letter and a number.');
   const exists = await db.q('SELECT 1 FROM users WHERE email = $1', [email]);
@@ -314,17 +326,19 @@ route('PUT', /^\/api\/profile$/, async (req, res) => {
   if ('name' in b) {
     const name = String(b.name || '').trim().replace(/\s+/g, ' ').slice(0, 40);
     if (!name) throw bad('Display name cannot be empty.');
+    checkName(u, name, 'name');
     vals.push(name); sets.push(`display_name = $${vals.length}`); what.push('name');
   }
   if ('username' in b) {
     const un = String(b.username || '').trim().toLowerCase();
     if (un && !/^[a-z0-9_.]{3,24}$/.test(un)) throw bad('Username: 3–24 letters, numbers, dots or underscores.');
+    checkName(u, un, 'username');
     vals.push(un || null); sets.push(`username = $${vals.length}`); what.push('username');
   }
   if ('photo' in b) {
-    const p = String(b.photo || '');
-    if (p && (!PHOTO_RE.test(p) || p.length > 120000)) throw bad('Please choose a smaller JPG or PNG photo.');
-    vals.push(p || null); sets.push(`photo = $${vals.length}`); what.push('photo');
+    if (String(b.photo || '')) throw bad('Use the Change photo button to upload a photo.');
+    await db.q('DELETE FROM user_photos WHERE user_id = $1', [u.id]);
+    vals.push(null); sets.push(`photo = $${vals.length}`); what.push('photo');
   }
   if (!sets.length) throw bad('Nothing to update.');
   vals.push(u.id);
@@ -333,6 +347,61 @@ route('PUT', /^\/api\/profile$/, async (req, res) => {
   catch (e) { if (e.code === '23505') throw new HttpError(409, 'That username is taken. Try another.'); throw e; }
   logActivity(u.id, 'Updated profile ' + what.join(' and '), clientIp(req));
   json(res, 200, { user: publicUser(r.rows[0]) });
+});
+
+// Profile photo: the browser sends the resized photo as raw bytes; the server checks it, removes hidden metadata
+// (e.g. GPS location) and stores it in the database so it survives restarts, refreshes and new sign-ins.
+const PHOTO_MAX = 3 * 1024 * 1024;
+function readRaw(req, max) {
+  return new Promise((resolve, reject) => {
+    const tooBig = () => new HttpError(413, 'That photo is too large. Please choose one under 3 MB.');
+    if (Number(req.headers['content-length']) > max) { req.resume(); return reject(tooBig()); } // answer clearly; the rest is discarded
+    let size = 0, over = false; const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (over) { if (size > max * 4) req.destroy(); return; }
+      if (size > max) { over = true; chunks.length = 0; reject(tooBig()); } else chunks.push(c);
+    });
+    req.on('end', () => { if (!over) resolve(Buffer.concat(chunks)); });
+    req.on('error', reject);
+  });
+}
+route('POST', /^\/api\/profile\/photo$/, async (req, res) => {
+  const u = await requireUser(req);
+  limit('photo:' + u.id, 20, 60 * 60 * 1000);
+  const ct = String(req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+  if (!['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(ct)) throw new HttpError(415, 'Please choose a JPG, PNG or WebP photo.');
+  const buf = await readRaw(req, PHOTO_MAX);
+  if (!buf.length) throw bad('The photo was empty. Please try again.');
+  let img;
+  try { img = images.cleanImage(buf, ct); } catch (e) { throw bad(e.message); }
+  const hash = sha256(img.data);
+  const url = `/api/avatars/${u.id}?v=${hash.slice(0, 12)}`;
+  const r = await db.tx(async (c) => {
+    await c.query(`INSERT INTO user_photos (user_id, mime, data, sha256, width, height, bytes, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7, now())
+                   ON CONFLICT (user_id) DO UPDATE SET mime = EXCLUDED.mime, data = EXCLUDED.data, sha256 = EXCLUDED.sha256, width = EXCLUDED.width, height = EXCLUDED.height, bytes = EXCLUDED.bytes, updated_at = now()`,
+      [u.id, img.mime, img.data, hash, img.w, img.h, img.data.length]);
+    return c.query('UPDATE users SET photo = $2 WHERE id = $1 RETURNING *', [u.id, url]);
+  });
+  logActivity(u.id, 'Updated profile photo', clientIp(req));
+  json(res, 200, { user: publicUser(r.rows[0]) });
+});
+route('DELETE', /^\/api\/profile\/photo$/, async (req, res) => {
+  const u = await requireUser(req);
+  await db.q('DELETE FROM user_photos WHERE user_id = $1', [u.id]);
+  const r = await db.q('UPDATE users SET photo = NULL WHERE id = $1 RETURNING *', [u.id]);
+  logActivity(u.id, 'Removed profile photo', clientIp(req));
+  json(res, 200, { user: publicUser(r.rows[0]) });
+});
+// Photos are shown only to signed-in members. The address changes whenever the photo changes, so it can be cached.
+route('GET', /^\/api\/avatars\/([0-9a-f-]{36})$/, async (req, res, m) => {
+  await requireUser(req);
+  const r = await db.q('SELECT mime, data, sha256 FROM user_photos WHERE user_id = $1', [m[1]]);
+  if (!r.rowCount) throw new HttpError(404, 'No photo.');
+  const p = r.rows[0];
+  res.writeHead(200, { 'Content-Type': p.mime, 'Content-Length': p.data.length, 'Cache-Control': 'private, max-age=31536000, immutable', ETag: '"' + p.sha256.slice(0, 16) + '"',
+    'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'", 'Content-Disposition': 'inline' });
+  res.end(p.data);
 });
 
 route('GET', /^\/api\/activity$/, async (req, res) => {
@@ -390,7 +459,7 @@ route('GET', /^\/api\/admin\/overview$/, async (req, res) => {
                  (SELECT count(*)::int FROM users WHERE last_seen_at > now() - interval '7 days') AS active7d,
                  (SELECT count(*)::int FROM trading_accounts) AS accounts,
                  (SELECT count(*)::int FROM trading_accounts WHERE last_sync_at > now() - interval '10 minutes') AS syncing`),
-    db.q('SELECT id, email, display_name, role, status, created_at, last_seen_at FROM users ORDER BY created_at DESC LIMIT 50'),
+    db.q('SELECT id, email, display_name, role, status, created_at, last_seen_at, photo, verified_at FROM users ORDER BY created_at DESC LIMIT 50'),
     db.q(`SELECT a.action, a.created_at, u.email FROM activity_log a LEFT JOIN users u ON u.id = a.user_id
           WHERE a.action ~* '^(Created TEMPOFX account|Signed in|Changed password|Suspended|Reactivated)' OR a.user_id = $1
           ORDER BY a.created_at DESC LIMIT 25`, [admin.id]),
@@ -402,7 +471,7 @@ route('GET', /^\/api\/admin\/overview$/, async (req, res) => {
   ]);
   // Founder sees platform health only: no member's trades, alerts, reports or account numbers.
   const mask = (s) => String(s || '').replace(/#\d{3,}/g, '#•••');
-  json(res, 200, { ...c.rows[0], db: true, list: list.rows, activity: acts.rows.map((a) => ({ ...a, action: mask(a.action) })), errors: errs.rows,
+  json(res, 200, { ...c.rows[0], db: true, list: list.rows.map((x) => ({ ...x, photo: photoOf(x), verified: isVerified(x), badge: badgeOf(x) })), activity: acts.rows.map((a) => ({ ...a, action: mask(a.action) })), errors: errs.rows,
     deliveries: del.rows, jobs: jr.rows, caps: { email: notifier.EMAIL_ON, push: notifier.PUSH_ON } });
 });
 
@@ -416,6 +485,19 @@ route('POST', /^\/api\/admin\/users\/([0-9a-f-]{36})\/status$/, async (req, res,
   if (status === 'suspended') await db.q('DELETE FROM sessions WHERE user_id = $1', [m[1]]);
   logActivity(admin.id, `${status === 'suspended' ? 'Suspended' : 'Reactivated'} ${r.rows[0].email}`, clientIp(req));
   json(res, 200, { ok: true });
+});
+
+// Only the founder can verify or unverify a member. Founders and admins are verified by their role.
+route('POST', /^\/api\/admin\/users\/([0-9a-f-]{36})\/verify$/, async (req, res, m) => {
+  const admin = await requireAdmin(req);
+  if (admin.role !== 'founder') throw new HttpError(403, 'Only the founder can verify members.');
+  const b = await readJson(req);
+  const on = b.verified === true;
+  const r = await db.q(`UPDATE users SET verified_at = CASE WHEN $2 THEN coalesce(verified_at, now()) ELSE NULL END, verified_by = CASE WHEN $2 THEN $3::uuid ELSE NULL END
+                        WHERE id = $1 AND role NOT IN ('founder','admin') RETURNING email`, [m[1], on, admin.id]);
+  if (!r.rowCount) throw new HttpError(404, 'Member not found (founders and admins are verified by role).');
+  logActivity(admin.id, `${on ? 'Verified' : 'Removed verification from'} ${r.rows[0].email}`, clientIp(req));
+  json(res, 200, { ok: true, verified: on });
 });
 
 /* ---------- MT5 bridge (Phase 2) ---------- */

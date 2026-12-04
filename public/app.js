@@ -97,9 +97,16 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');cl
 function applyTheme(){const m=S.d.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.mode=m;const tc=document.querySelector('meta[name=theme-color]');if(tc)tc.content=m==='dark'?'#0A0D0C':'#FFFFFF';return m}
 const ACC=()=>S.accounts[0]||null;
 const displayName=()=>(S.user&&S.user.display_name)||(S.owner?'Tempofx':'Trader');
-const initials=()=>displayName().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'T';
-const goodPhoto=p=>typeof p==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p);
-const avatar=()=>{const p=S.user&&S.user.photo;return goodPhoto(p)?`<img alt="" src="${esc(p)}">`:esc(initials())};
+const initialsOf=n=>String(n||'').trim().split(/\s+/).map(w=>w[0]||'').join('').slice(0,2).toUpperCase()||'T';
+const initials=()=>initialsOf(displayName());
+const goodPhoto=p=>typeof p==='string'&&(/^\/api\/avatars\/[0-9a-f-]{36}\?v=[0-9a-f]{12}$/.test(p)||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p));
+// Any member's avatar: their uploaded photo, or their initials when there is none (or it cannot load).
+const avatarOf=u=>u&&goodPhoto(u.photo)?`<img class="avimg" alt="" src="${esc(u.photo)}" data-ini="${esc(initialsOf(u.display_name))}">`:esc(initialsOf(u&&u.display_name));
+const avatar=()=>avatarOf(S.user&&{...S.user,display_name:displayName()});
+// Verified mark: only when the server says so (founder/admin role or founder-granted verification).
+const VSVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.6l2.5 1.9 3.1-.4 1.2 2.9 2.9 1.2-.4 3.1 1.9 2.5-1.9 2.5.4 3.1-2.9 1.2-1.2 2.9-3.1-.4L12 22.4l-2.5-1.9-3.1.4-1.2-2.9-2.9-1.2.4-3.1L.8 12l1.9-2.5-.4-3.1 2.9-1.2 1.2-2.9 3.1.4z"/><path d="M7.4 12.3l3.1 3.1 6.1-6.3" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const vbadge=u=>u&&u.verified===true?`<span class="vb" role="img" aria-label="Verified${u.badge?': '+esc(u.badge):''}" title="Verified${u.badge?' · '+esc(u.badge):''}">${VSVG}</span>`:'';
+const nameTag=u=>`<span class="nm">${esc(u.display_name)}</span>${vbadge(u)}`;
 /* ---------- pages ---------- */
 const PAGES=[
  ['dashboard','Dashboard','home','Trading'],['live-trading','Live trading','live'],['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['strategy','Strategy','strategy'],['risk','Risk management','risk'],['bot','Bot settings','bot'],['backtesting','Backtesting','target'],['reports','Reports','reports'],
@@ -109,7 +116,7 @@ const route=()=>{const h=location.hash.slice(1);return PAGES.some(p=>p[0]===h)?h
 function navHTML(cur){return PAGES.map(([id,t,ic,sec])=>(sec?`<div class="sec">${sec}</div>`:'')+`<a href="#${id}" class="${id===cur?'on':''}"${id===cur?' aria-current="page"':''}>${icon(ic)}${t}${id==='accounts'?'<span class="dot '+health().dot+'" style="margin-left:auto" title="'+esc(health().short)+'"></span>':''}${id==='notifications'&&S.unread?'<span class="pip navpip">'+(S.unread>99?'99+':S.unread)+'</span>':''}</a>`).join('')}
 function topbar(title,sub){
   const m=applyTheme(),h=NOW.getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
-  const head=title?`<div class="hello"><h1>${title}</h1><p>${sub||''}</p></div>`:`<div class="hello"><h1>${g}, <em>${esc(displayName())}</em>${S.owner?`<span title="Founder" style="color:var(--g);display:inline-flex">${icon('check')}</span>`:''}</h1><p>Your MTF Intelligent Trading System${S.owner?' · Founder':''}</p></div>`;
+  const head=title?`<div class="hello"><h1>${title}</h1><p>${sub||''}</p></div>`:`<div class="hello"><h1>${g}, <em>${esc(displayName())}</em>${vbadge(S.user)}</h1><p>Your MTF Intelligent Trading System${S.user&&S.user.badge?' · '+esc(S.user.badge):''}</p></div>`;
   return `<div class="mtop"><a class="logo" href="#dashboard">${logoHTML(28)}</a><span style="flex:1"></span><button class="ib" data-act="bell" aria-label="Notifications${S.unread?' ('+S.unread+' unread)':''}">${icon('bell')}<span class="pip"${S.unread?'':' hidden'}>${S.unread>99?'99+':S.unread||''}</span></button><button class="ib" data-act="theme" aria-label="Switch to ${m==='dark'?'light':'dark'} mode">${icon(m==='dark'?'sun':'moon')}</button></div>
   <div class="top"><a href="#profile" class="av" aria-label="Your profile">${avatar()}</a>${head}
   <div class="tools"><a class="status" href="#accounts"><span class="dot ${health().dot}"></span><span><b>${ACC()?'Exness MT5 #'+esc(ACC().login):'Bot offline'}</b><small>${esc(health().short)}</small></span></a>
@@ -276,8 +283,10 @@ function pgReferrals(){
 function pgProfile(){
   const u=S.user,n=S.d.notif,m=applyTheme();
   return topbar('Profile & preferences','Your private TEMPOFX account.')+`<div class="grid">
-  <section class="card s6"><div class="ch"><h2>Personal profile</h2><span class="sp"></span><span class="chip">${u.role==='founder'?'Founder · Admin':u.role==='admin'?'Admin':'Trader'}</span></div>
-  <div style="display:flex;gap:14px;align-items:center;margin-bottom:14px"><span class="av" style="width:72px;height:72px;font-size:24px">${avatar()}</span><div class="tools"><label class="btn sm" for="photo" tabindex="0">Change photo</label><input type="file" id="photo" accept="image/*" hidden>${u.photo?'<button class="btn sm" data-act="rmphoto">Remove</button>':''}</div></div>
+  <section class="card s6"><div class="ch"><h2>Personal profile</h2></div>
+  <div class="pid"><span class="av xl">${avatar()}</span><div class="pidt"><div class="pidn">${nameTag({...u,display_name:displayName()})}</div><span class="chip${u.verified?'':' mut'}">${esc(u.badge||'Member')}</span>
+  <div class="tools" style="margin-top:10px"><button class="btn sm pri" data-act="pickphoto">${icon('user')}${goodPhoto(u.photo)?'Change photo':'Add photo'}</button>${goodPhoto(u.photo)?'<button class="btn sm" data-act="rmphoto">Remove</button>':''}</div>
+  <p class="small muted" style="margin:6px 0 0">JPG, PNG or WebP, up to 10 MB. Shown to signed-in TEMPOFX members. Hidden details such as location are removed.</p></div></div>
   <form id="profForm" class="form"><div class="field"><label for="p-name">Display name</label><input id="p-name" value="${esc(u.display_name)}" maxlength="40" required></div>
   <div class="field"><label for="p-user">Username</label><input id="p-user" value="${esc(u.username||'')}" placeholder="e.g. tempofx" maxlength="24" autocapitalize="off" autocomplete="off"></div>
   <div class="field full"><label for="p-email">Email</label><input id="p-email" type="email" value="${esc(u.email)}" readonly></div>
@@ -298,7 +307,7 @@ function pgAdmin(){
   const A=S.admin;if(!A)return h+loadingCard('Loading admin data…');
   const sys=[['Interface','Live',1],['Sign-in and sessions','Live',1],['Database (Neon PostgreSQL)',A.db?'Healthy':'Problem',A.db],['MT5 bridge',A.syncing?A.syncing+' syncing now':'Ready, none syncing',1],['Email alerts',A.caps&&A.caps.email?'On':'Needs email service setup',A.caps&&A.caps.email],['Phone notifications',A.caps&&A.caps.push?'On':'Off',A.caps&&A.caps.push],...(A.jobs||[]).map(j=>['Background job: '+j.name,j.last_error?'Problem: '+j.last_error:j.last_ok_at?'OK · '+ago((Date.now()-new Date(j.last_ok_at))/1000):'Not run yet',!j.last_error&&!!j.last_ok_at]),['Bot engine','Phase 4',0],['Wallet records and referral payouts','Phase 5',0]];
   return h+`<div class="kpis">${kpi('user','Registered users',String(A.users))}${kpi('live','Active users',String(A.active7d),'<span class="chip mut">Last 7 days</span>')}${kpi('acct','Connected accounts',String(A.accounts),'<span class="chip mut">'+A.syncing+' syncing now</span>')}${kpi('bot','Bot engine','Offline','<span class="chip mut">Phase 4</span>')}${kpi('risk','Server errors',String(A.errors.length),'<span class="chip mut">Last 20</span>',A.errors.length>0)}</div>
-  <div class="grid"><section class="card s8"><div class="ch"><h2>User management</h2><span class="sp"></span><span class="small muted">${A.list.length} most recent</span></div><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Last seen</th><th>Status</th><th></th></tr></thead><tbody>${A.list.map(u=>`<tr><td>${esc(u.display_name)}</td><td>${esc(u.email)}</td><td>${esc(u.role)}</td><td>${fd(new Date(u.created_at))}</td><td>${u.last_seen_at?fdt(new Date(u.last_seen_at)):'—'}</td><td><span class="chip ${u.status==='active'?'':'neg'}">${esc(u.status)}</span></td><td>${u.id===S.user.id||u.role==='founder'?'':`<button class="btn sm" data-act="ustatus" data-id="${esc(u.id)}" data-s="${u.status==='active'?'suspended':'active'}">${u.status==='active'?'Suspend':'Reactivate'}</button>`}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Admins see names and emails only — never another member's trades, reports, insights, alerts or account numbers.</p></section>
+  <div class="grid"><section class="card s8"><div class="ch"><h2>User management</h2><span class="sp"></span><span class="small muted">${A.list.length} most recent</span></div><div class="scroll"><table class="stack"><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Joined</th><th>Last seen</th><th>Status</th><th></th></tr></thead><tbody>${A.list.map(u=>`<tr><td><span class="who"><span class="av sm">${avatarOf(u)}</span>${nameTag(u)}</span></td><td>${esc(u.email)}</td><td>${esc(u.badge||u.role)}</td><td>${fd(new Date(u.created_at))}</td><td>${u.last_seen_at?fdt(new Date(u.last_seen_at)):'—'}</td><td><span class="chip ${u.status==='active'?'':'neg'}">${esc(u.status)}</span></td><td>${u.id===S.user.id||u.role==='founder'?'':`<button class="btn sm" data-act="ustatus" data-id="${esc(u.id)}" data-s="${u.status==='active'?'suspended':'active'}">${u.status==='active'?'Suspend':'Reactivate'}</button>`}${S.user.role==='founder'&&!['founder','admin'].includes(u.role)?` <button class="btn sm" data-act="uverify" data-id="${esc(u.id)}" data-v="${u.verified?'0':'1'}">${u.verified?'Remove verification':'Verify'}</button>`:''}</td></tr>`).join('')}</tbody></table></div><p class="small muted">Admins see names and emails only — never another member's trades, reports, insights, alerts or account numbers.</p></section>
   <section class="card s4"><div class="ch"><h2>System health</h2></div><div class="kvlist">${sys.map(([a,b,ok])=>`<div><span>${a}</span><b class="${ok?'pos':'muted'}">${b}</b></div>`).join('')}</div></section>
   <section class="card s6"><div class="ch"><h2>Audit log</h2></div>${A.activity.length?`<ul class="list small">${A.activity.map(a=>`<li><span class="ok">${icon('check')}</span><span>${fdt(new Date(a.created_at))} · <b>${esc(a.email||'')}</b> · ${esc(a.action)}</span></li>`).join('')}</ul>`:'<p class="muted small">No activity yet.</p>'}</section>
   <section class="card s6"><div class="ch"><h2>Error log</h2></div>${A.errors.length?`<ul class="list small">${A.errors.map(e=>`<li><span class="you">${icon('alert')}</span><span>${fdt(new Date(e.created_at))} · ${esc(e.path||'')} · ${esc(e.message)}</span></li>`).join('')}</ul>`:'<p class="muted small">No server errors recorded.</p>'}
@@ -668,6 +677,41 @@ async function termReplay(id){
     termDraw({...cd,forming:null},true);window.scrollTo({top:$('#tcard').offsetTop-70,behavior:'smooth'})}catch(e){toast(e.message)}
 }
 
+/* ---------- profile photo: pick, check, preview, upload, keep ---------- */
+// One file picker that lives outside the page, so it still works if the phone reloads the page while the gallery is open.
+const PHOTO_TYPES=['image/jpeg','image/png','image/webp'],PHOTO_EXT=/\.(jpe?g|png|webp)$/i,PHOTO_MAX=10*1024*1024;
+function photoInput(){let i=document.getElementById('photoFile');if(!i){i=document.createElement('input');i.type='file';i.id='photoFile';i.accept='image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp';i.hidden=true;i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.value='';if(f)photoPicked(f)});document.body.appendChild(i)}return i}
+function photoPicked(f){
+  const typeOk=PHOTO_TYPES.includes(f.type)||(!f.type&&PHOTO_EXT.test(f.name));
+  if(!typeOk){toast('Please choose a JPG, PNG or WebP photo.');return}
+  if(f.size>PHOTO_MAX){toast('That photo is larger than 10 MB. Please choose a smaller one.');return}
+  if(f.size<200){toast('That file is empty or damaged.');return}
+  const url=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{URL.revokeObjectURL(url);
+    if(im.naturalWidth<32||im.naturalHeight<32){toast('That photo is too small.');return}
+    const z=Math.min(512,im.naturalWidth,im.naturalHeight),side=Math.min(im.naturalWidth,im.naturalHeight),c=document.createElement('canvas');c.width=c.height=z;
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,z,z);x.imageSmoothingQuality='high';
+    x.drawImage(im,(im.naturalWidth-side)/2,(im.naturalHeight-side)*(im.naturalHeight>im.naturalWidth?0.25:0.5),side,side,0,0,z,z); // square crop; portraits keep the upper part, where faces usually are
+    const done=b=>{if(!b){toast('That photo could not be read. Please try another.');return}S.photo={blob:b,url:URL.createObjectURL(b)};photoSheet()};
+    c.toBlob(b=>{if(b&&b.type==='image/webp')done(b);else c.toBlob(done,'image/jpeg',0.88)},'image/webp',0.86)};
+  im.onerror=()=>{URL.revokeObjectURL(url);toast('That file is not a photo we can read. Please choose a JPG, PNG or WebP.')};
+  im.src=url;
+}
+function photoSheet(msg,pct){const P=S.photo;if(!P)return;
+  openSheet(`<h2>New profile photo</h2><div class="pprev"><span class="av xl"><img alt="Preview of your new photo" src="${P.url}"></span><div><b>${nameTag({...S.user,display_name:displayName()})}</b><p class="small muted" style="margin:4px 0 0">This is how your photo will look across TEMPOFX.</p></div></div>
+  ${pct!=null?`<div class="upbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div><p class="small muted" style="margin:6px 0 0">Uploading… ${pct}%</p>`:''}${msg?`<p class="small neg" style="font-weight:600">${esc(msg)}</p>`:''}
+  <div class="tools" style="margin-top:14px"><button class="btn pri" data-act="photosave"${pct!=null?' disabled':''}>Save photo</button><button class="btn" data-act="pickphoto"${pct!=null?' disabled':''}>Choose another</button><button class="btn" data-act="close"${pct!=null?' disabled':''}>Cancel</button></div>`)}
+function photoUpload(){const P=S.photo;if(!P)return;
+  const x=new XMLHttpRequest();x.open('POST','/api/profile/photo');x.withCredentials=true;x.setRequestHeader('Content-Type',P.blob.type);
+  photoSheet(null,0);
+  x.upload.onprogress=e=>{if(e.lengthComputable){const p=Math.round(e.loaded/e.total*100),bar=document.querySelector('.upbar');if(bar){bar.firstElementChild.style.width=p+'%';bar.setAttribute('aria-valuenow',p);bar.nextElementSibling.textContent='Uploading… '+p+'%'}}};
+  x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}
+    if(x.status===200&&j&&j.user){S.user=j.user;URL.revokeObjectURL(P.url);S.photo=null;closeSheet();render();toast('Profile photo saved');loadActivity()}
+    else if(x.status===401)showAuth('login');else photoSheet((j&&j.error)||'The upload failed. Please try again.')};
+  x.onerror=()=>photoSheet('No connection. Check your internet and try again.');
+  x.send(P.blob)}
+// If a photo cannot load (deleted or offline), show the member's initials instead of a broken image.
+document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('avimg')){const s=document.createElement('span');s.textContent=t.dataset.ini||'T';t.replaceWith(s)}},true);
 const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus};
 
 /* ---------- chart ---------- */
@@ -752,7 +796,11 @@ const ACT={
   async rvkey(b){const a=ACC();if(!a)return;if(!b.dataset.ok){openSheet(`<h2>Revoke the bridge key?</h2><p class="muted">MT5 stops sending updates until you create a new key and paste it into the bridge. Data already synced stays.</p><div class="tools"><button class="btn dan" data-act="rvkey" data-ok="1">Revoke key</button><button class="btn" data-act="close">Cancel</button></div>`);return}
     try{await api('POST','/api/accounts/'+encodeURIComponent(a.id)+'/key/revoke',{});closeSheet();toast('Key revoked');loadReal(true);loadActivity()}catch(e){toast(e.message)}},
   async disc2(){const a=ACC();if(!a)return;try{await api('DELETE','/api/accounts/'+encodeURIComponent(a.id));S.accounts=S.accounts.filter(x=>x.id!==a.id);S.eng=null;D=DEMO;CUR='$';S.syncEvents=[];closeSheet();render();toast('Account disconnected');loadActivity()}catch(e){toast(e.message)}},
-  async rmphoto(){try{const r=await api('PUT','/api/profile',{photo:''});S.user=r.user;render();toast('Photo removed')}catch(e){toast(e.message)}},
+  pickphoto(){closeSheet();photoInput().click()},
+  rmphoto(b){if(!b.dataset.ok){openSheet(`<h2>Remove your profile photo?</h2><p class="muted">Your initials will show instead. You can add a new photo at any time.</p><div class="tools"><button class="btn dan" data-act="rmphoto" data-ok="1">Remove photo</button><button class="btn" data-act="close">Cancel</button></div>`);return}
+    api('DELETE','/api/profile/photo').then(r=>{S.user=r.user;closeSheet();render();toast('Profile photo removed');loadActivity()}).catch(e=>{closeSheet();toast(e.message)})},
+  photosave(){photoUpload()},
+  async uverify(b){try{await api('POST','/api/admin/users/'+b.dataset.id+'/verify',{verified:b.dataset.v==='1'});toast(b.dataset.v==='1'?'Member verified':'Verification removed');S.admin=await api('GET','/api/admin');render()}catch(e){toast(e.message)}},
   async logout(){try{await api('POST','/api/auth/logout',{})}catch(e){}closeSheet();showAuth('login')},
   async install(){const p=S.install;if(!p)return;S.install=null;closeSheet();try{p.prompt();await p.userChoice}catch(e){}render()},
   async ustatus(b){try{await api('POST','/api/admin/users/'+encodeURIComponent(b.dataset.id)+'/status',{status:b.dataset.s});S.admin=await api('GET','/api/admin/overview');render();toast('User updated')}catch(e){toast(e.message)}},
@@ -781,7 +829,7 @@ const ACT={
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(b.dataset.act==='close'&&b.tagName==='A'){closeSheet();return}if(b.type==='checkbox')return;const f=ACT[b.dataset.act];if(f){e.preventDefault();f(b,e)}});
 $('#veil').addEventListener('click',e=>{if(e.target.id==='veil')closeSheet()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();if(e.key==='Enter'&&e.target.matches('label[for=photo]'))$('#photo').click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet();void 0});
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.act==='themesw'){ACT.themesw(t);return}
   if(t.dataset.bind){let v=t.type==='checkbox'?t.checked:t.type==='number'?parseFloat(t.value):t.value;if(t.type==='number'){if(isNaN(v))return;const mn=parseFloat(t.min),mx=parseFloat(t.max);if(!isNaN(mn)&&v<mn)v=mn;if(!isNaN(mx)&&v>mx)v=mx;t.value=v}
@@ -789,7 +837,6 @@ document.addEventListener('change',e=>{const t=e.target;
   if(['hmonths','btwhich','bteq','btcomm','btmonths'].includes(t.id)){(S.btf=S.btf||{})[t.id]=t.value;return}
   if(t.dataset.h){S.hist[t.dataset.h]=t.value;S.hist.n=25;render();return}
   if(t.dataset.r){S.repI=+t.value||0;render();return}
-  if(t.id==='photo'&&t.files&&t.files[0]){const fr=new FileReader();fr.onload=()=>{const im=new Image();im.onload=async()=>{const c=document.createElement('canvas'),z=160,sc=Math.max(z/im.width,z/im.height);c.width=c.height=z;const x=c.getContext('2d');x.drawImage(im,(z-im.width*sc)/2,(z-im.height*sc)/2,im.width*sc,im.height*sc);try{const r=await api('PUT','/api/profile',{photo:c.toDataURL('image/jpeg',0.82)});S.user=r.user;render();toast('Photo updated');loadActivity()}catch(err){toast(err.message)}};im.onerror=()=>toast('That file is not an image');im.src=fr.result};fr.readAsDataURL(t.files[0])}
   if(route()==='risk'&&t.closest('#calc'))calc();
 });
 document.addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('#calc'))calc();if(t.dataset.h==='q'){clearTimeout(ACT.qt);ACT.qt=setTimeout(()=>{S.hist.q=t.value;S.hist.n=25;render();const q=$('#hq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});

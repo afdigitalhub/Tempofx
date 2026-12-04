@@ -226,3 +226,17 @@ body.tfull .tabbar{display:none}
 .scroll.tall{max-height:520px;overflow:auto}
 .bar .t.plain::after{display:none}
 .fi.ns{padding:7px 12px;color:var(--mut)}
+/* ---------- profile photo and verified mark ---------- */
+.vb{display:inline-flex;width:.95em;height:.95em;min-width:16px;min-height:16px;color:#1DBF73;vertical-align:-0.12em;margin-left:.28em;flex:none}
+.vb svg{width:100%;height:100%}
+.nm{font-weight:700}
+.av.xl{width:84px;height:84px;font-size:28px}
+.av.sm{width:30px;height:30px;font-size:12px;border-width:2px}
+.who{display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.pid{display:flex;gap:16px;align-items:center;margin-bottom:16px}
+.pidt{min-width:0}
+.pidn{font-size:19px;margin-bottom:6px;display:flex;align-items:center;flex-wrap:wrap}
+.pprev{display:flex;gap:16px;align-items:center;margin:10px 0 6px}
+.upbar{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin-top:12px}
+.upbar i{display:block;height:100%;background:var(--g);transition:width .2s}
+@media(max-width:600px){.av.xl{width:72px;height:72px;font-size:24px}.pidn{font-size:17px}}
