@@ -7,11 +7,14 @@
  */
 const crypto = require('crypto');
 const S = require('./strategy');
+const V2 = require('./strategy_v2');
 const BT = require('./backtest');
 const A = require('../public/analytics.js');
 
 const ENGINE_MAGIC = 20261204;
 const MAX_BARS = 400;
+const V2_MIN_TRADER = 1.2; // break-even moves and the Friday close need Trader 1.2
+const ORDER_TTL_MS = 10 * 60 * 1000; // an order MT5 has not confirmed within 10 minutes of being issued expires and is never re-sent
 
 module.exports = function register(ctx) {
   const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs } = ctx;
@@ -75,6 +78,9 @@ module.exports = function register(ctx) {
     sp = sp || {};
     const spec = { tickSize: num(sp.tick_size, 1e-10, 1e6), tickValue: num(sp.tick_value, 1e-10, 1e7), volMin: num(sp.vol_min, 1e-4, 1e6), volMax: num(sp.vol_max, 1e-4, 1e7),
       volStep: num(sp.vol_step, 1e-4, 1e6), digits: Math.round(num(sp.digits, 0, 10)), point: num(sp.point, 1e-10, 1e3), stopsLevel: Math.round(num(sp.stops_level || 0, 0, 1e6)), contract: num(sp.contract || 0, 0, 1e9) };
+    // Trader 1.2: the broker's own swap rates and Friday trading end (seconds after midnight, broker time).
+    if (sp.swap_mode != null) { spec.swapMode = Math.round(num(sp.swap_mode, 0, 10)); spec.swapLong = num(sp.swap_long || 0, -1e6, 1e6); spec.swapShort = num(sp.swap_short || 0, -1e6, 1e6); spec.swap3Day = Math.round(num(sp.swap_3day == null ? 3 : sp.swap_3day, 0, 6)); }
+    if (sp.friday_end != null && Number(sp.friday_end) > 0) spec.fridayEnd = Math.round(num(sp.friday_end, 0, 86400));
     return spec;
   }
   const brokerToUtc = (t, off) => new Date((t - off) * 1000);
@@ -93,10 +99,24 @@ module.exports = function register(ctx) {
     const h1 = parseBars((b.bars || {}).h1, 'H1').slice(-MAX_BARS), m15 = parseBars((b.bars || {}).m15, 'M15').slice(-MAX_BARS), m5 = parseBars((b.bars || {}).m5, 'M5').slice(-MAX_BARS);
     if (!m5.length) throw bad('No M5 candles received.');
     const positions = Array.isArray(b.positions) ? b.positions.slice(0, 200) : [];
-    const p = { ...S.DEFAULT_PARAMS, ...(eng.params || {}) };
-    const r = S.evaluate({ h1, m15, m5, ask, bid, params: p });
+    const isV2 = (eng.params || {}).engine === 'v2';
+    const p = isV2 ? { ...V2.V2_DEFAULTS, ...(eng.params || {}) } : { ...S.DEFAULT_PARAMS, ...(eng.params || {}) };
     const pip = S.pipSize(spec.digits, spec.point), spreadPips = (ask - bid) / pip;
-    const analysis = { at: new Date().toISOString(), symbol, bid, ask, spreadPips: Math.round(spreadPips * 10) / 10, h1: r.h1, m15: r.m15, m5: r.m5, stage: r.stage, reason: r.reason, side: r.side, params_version: eng.params_version };
+    const traderVer = parseFloat(String(b.version || '0')) || 0;
+    let r;
+    if (isV2) {
+      // v2 decides on the stored broker candles, built exactly like the backtest (same aggregation, same indicators).
+      await saveCandles(acc.id, symbol, m5);
+      const last = m5[m5.length - 1].t;
+      const rows = (await db.q('SELECT t, o, h, l, c, s FROM candles WHERE account_id = $1 AND symbol = $2 AND t >= $3 AND t <= $4 ORDER BY t', [acc.id, symbol, last - 45 * 86400, last])).rows;
+      const all = rows.map((x) => ({ t: +x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, s: +x.s }));
+      const curs = [symbol.slice(0, 3).toUpperCase(), symbol.slice(3, 6).toUpperCase()];
+      const events = p.newsBeforeMin > 0 || p.newsAfterMin > 0 ? (await db.q(`SELECT t, currency, importance, name FROM econ_events WHERE currency = ANY($1) AND t BETWEEN now() - interval '1 day' AND now() + interval '1 day'`, [curs])).rows.map((e) => ({ t: +new Date(e.t), cur: e.currency, imp: e.importance, name: e.name })) : [];
+      r = V2.evaluateLatest({ m5: all, params: p, ask, bid, off, pip, events, currencies: curs });
+      r.h1 = r.h1 || { ok: false, reason: r.reason }; if (!r.m15 && r.stage !== 'market' && r.stage !== 'data' && r.stage !== 'volatility' && r.stage !== 'h1') r.m15 = { ok: false, reason: r.reason };
+    } else r = S.evaluate({ h1, m15, m5, ask, bid, params: p });
+    const analysis = { at: new Date().toISOString(), symbol, bid, ask, spreadPips: Math.round(spreadPips * 10) / 10, h1: r.h1, m15: r.m15, m5: r.m5, stage: r.stage, reason: r.reason, side: r.side, params_version: eng.params_version,
+      engine: isV2 ? 'v2' : 'v1', score: r.score ?? null, scoreParts: r.scoreParts || null, target: r.target || null, session: r.session || null, volPct: r.volPct ?? null };
     await db.q(`UPDATE engine_settings SET last_tick_at = now(), last_analysis = $2, trader_version = $3, trader_status = $4, updated_at = now() WHERE account_id = $1`,
       [acc.id, JSON.stringify(analysis), String(b.version || '').slice(0, 20), String(b.status || '').slice(0, 200)]);
     await db.q(`INSERT INTO symbol_specs (account_id, symbol, spec, gmt_offset, updated_at) VALUES ($1, $2, $3, $4, now())
@@ -113,7 +133,7 @@ module.exports = function register(ctx) {
     const record = async (outcome, reason, extra = {}) => {
       const q = await db.q(`INSERT INTO engine_decisions (account_id, user_id, symbol, bar_time, outcome, side, stage, reason, analysis, entry, sl, tp, volume, risk_money, spread_pips, params_version)
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT (account_id, symbol, bar_time) DO NOTHING RETURNING id`,
-        [acc.id, acc.user_id, symbol, barTime, outcome, r.side, r.stage, reason, JSON.stringify({ h1: r.h1, m15: r.m15, m5: r.m5 }), extra.entry ?? null, extra.sl ?? null, extra.tp ?? null,
+        [acc.id, acc.user_id, symbol, barTime, outcome, r.side, r.stage, reason, JSON.stringify({ h1: r.h1, m15: r.m15, m5: r.m5, engine: analysis.engine, score: analysis.score, scoreParts: analysis.scoreParts, target: analysis.target, session: analysis.session }), extra.entry ?? null, extra.sl ?? null, extra.tp ?? null,
           extra.volume ?? null, extra.riskMoney ?? null, Math.round(spreadPips * 100) / 100, eng.params_version]);
       return q.rowCount ? String(q.rows[0].id) : null;
     };
@@ -126,9 +146,17 @@ module.exports = function register(ctx) {
     if (eng.state === 'off' || eng.state === 'stopped') return reply({ action: 'none', reason: eng.state === 'stopped' ? 'Bot stopped (emergency stop). Start it again in TEMPOFX.' : 'Bot is off. Start it in TEMPOFX → Bot settings.' });
     if (!symbol.toUpperCase().startsWith(eng.symbol)) { await record('blocked', `This Trader is on ${symbol}; the bot only trades ${eng.symbol}`); return reply({ action: 'none', reason: `Attach the Trader to a ${eng.symbol} chart` }); }
 
+    if (isV2 && traderVer < V2_MIN_TRADER) {
+      const why = `Strategy MTF v2 needs TEMPOFX Trader ${V2_MIN_TRADER} (this MT5 runs ${b.version || 'an older Trader'}). Install the new Trader from Bot settings.`;
+      await record('blocked', why); return reply({ action: 'none', reason: why });
+    }
     // Same candle sent again (retry): answer with the same decision, never a second order.
     const prior = (await db.q('SELECT * FROM engine_decisions WHERE account_id = $1 AND symbol = $2 AND bar_time = $3', [acc.id, symbol, barTime])).rows[0];
     if (prior) {
+      if (prior.outcome === 'order' && !prior.executed_at && Date.now() - new Date(prior.created_at).getTime() > ORDER_TTL_MS) {
+        await db.q(`UPDATE engine_decisions SET outcome = 'failed', exec_message = 'Expired: MT5 did not confirm this order within 10 minutes, so it was not sent again', executed_at = now() WHERE id = $1 AND outcome = 'order' AND executed_at IS NULL`, [prior.id]);
+        return reply({ action: 'none', reason: 'Old order expired; waiting for a new setup' });
+      }
       if (prior.outcome === 'order' && !prior.executed_at) return reply({ action: 'open', id: String(prior.id), side: prior.side, volume: n(prior.volume), sl: n(prior.sl), tp: n(prior.tp), risk_max: riskMax(equity), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, prior.id), reason: prior.reason });
       return reply({ action: 'none', reason: prior.reason });
     }
@@ -149,15 +177,31 @@ module.exports = function register(ctx) {
     if (acc.peak_equity == null) await db.q('UPDATE engine_settings SET peak_equity = $2 WHERE account_id = $1', [acc.id, peak]);
     const ddPct = peak > 0 ? Math.max(0, ((peak - equity) / peak) * 100) : 0;
     const openOnSymbol = positions.some((x) => String(x.symbol || '') === symbol && Number(x.magic) === ENGINE_MAGIC);
-    const gate = S.riskGates({ spreadPips, maxSpread: risk.maxSpread, inSession: S.inSession(new Date(), risk.sessStart, risk.sessEnd, tz), dayLossPct, maxDaily: risk.maxDaily, ddPct, maxDD: risk.maxDD, openOnSymbol, onePerSymbol: risk.onePerSymbol });
+    const gate = S.riskGates({ spreadPips, maxSpread: risk.maxSpread, inSession: isV2 ? true : S.inSession(new Date(), risk.sessStart, risk.sessEnd, tz), dayLossPct, maxDaily: risk.maxDaily, ddPct, maxDD: risk.maxDD, openOnSymbol, onePerSymbol: risk.onePerSymbol });
     if (gate) { await record('rejected', `${r.side} setup rejected: ${gate}`, { entry: r.entry, sl: r.sl, tp: r.tp }); return reply({ action: 'none', reason: `${r.side} setup rejected: ${gate}` }); }
-    const size = S.positionSize({ equity, riskPct: risk.riskPct, entry: r.entry, sl: r.sl, spec });
+    let riskPct = risk.riskPct, sizeSl = r.sl;
+    if (isV2) {
+      // Same protections as the v2 backtest: weekly loss limit, pause after a long losing streak, half risk when losing.
+      const now = new Date(), wk = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - ((now.getUTCDay() + 6) % 7)));
+      const qw = (await db.q(`SELECT coalesce(sum(profit + commission + swap + fee) FILTER (WHERE deal_time < $2), 0) AS start_bal, coalesce(sum(profit) FILTER (WHERE deal_time >= $2 AND deal_type IN (2,3,6)), 0) AS flows FROM account_deals WHERE account_id = $1`, [acc.id, wk])).rows[0];
+      const wStart = +qw.start_bal, wLoss = wStart > 0 ? Math.max(0, -((equity - +qw.flows - wStart) / wStart) * 100) : 0;
+      const lastOut = (await db.q(`SELECT profit + commission + swap + fee AS net, deal_time FROM account_deals WHERE account_id = $1 AND magic = $2 AND entry = 1 ORDER BY deal_time DESC LIMIT 12`, [acc.id, ENGINE_MAGIC])).rows;
+      let streak = 0; for (const d of lastOut) { if (+d.net < -0.005) streak++; else if (+d.net > 0.005) break; }
+      const lossToday = lastOut[0] && A.dayKey(new Date(lastOut[0].deal_time), tz) === A.dayKey(now, tz);
+      const why = wLoss >= p.weeklyLossPct ? `Weekly loss limit (${p.weeklyLossPct}%) reached` : streak >= p.pauseAfterLosses && lossToday ? `Paused for today after ${streak} losses in a row` : null;
+      if (why) { await record('rejected', `${r.side} setup rejected: ${why}`, { entry: r.entry, sl: r.sl, tp: r.tp }); return reply({ action: 'none', reason: `${r.side} setup rejected: ${why}` }); }
+      if (streak >= p.halveRiskAfterLosses || ddPct >= risk.maxDD / 2) riskPct = risk.riskPct / 2;
+      const costDist = Math.abs(r.entry - r.sl) + (ask - bid) + (p.slipAllowancePips || 0) * pip; // size for the stop, the spread and expected slippage
+      sizeSl = r.side === 'BUY' ? r.entry - costDist : r.entry + costDist;
+    }
+    const size = S.positionSize({ equity, riskPct, entry: r.entry, sl: sizeSl, spec });
     if (!size.ok) { await record('rejected', `${r.side} setup rejected: ${size.reason}`, { entry: r.entry, sl: r.sl, tp: r.tp }); return reply({ action: 'none', reason: `${r.side} setup rejected: ${size.reason}` }); }
     const dg = spec.digits, rd = (v) => +v.toFixed(dg);
-    const reason = `${r.side} ${size.volume} lots: ${r.h1.reason}; ${r.m15.reason}; ${r.m5.reason}. Risk ${size.actualRisk.toFixed(2)} (${risk.riskPct}%), target 1:${p.rr}`;
+    const reason = isV2 ? `${r.side} ${size.volume} lots · ${r.reason}. Risk ${size.actualRisk.toFixed(2)} (${riskPct}% incl. spread and slippage)`
+      : `${r.side} ${size.volume} lots: ${r.h1.reason}; ${r.m15.reason}; ${r.m5.reason}. Risk ${size.actualRisk.toFixed(2)} (${risk.riskPct}%), target 1:${p.rr}`;
     const id = await record('order', reason, { entry: rd(r.entry), sl: rd(r.sl), tp: rd(r.tp), volume: size.volume, riskMoney: Math.round(size.actualRisk * 100) / 100 });
     if (!id) return reply({ action: 'none' });
-    return reply({ action: 'open', id, side: r.side, volume: size.volume, sl: rd(r.sl), tp: rd(r.tp), risk_max: riskMax(equity), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, id), reason });
+    return reply({ action: 'open', id, side: r.side, volume: size.volume, sl: rd(r.sl), tp: rd(r.tp), risk_max: Math.floor(Math.max(0, equity) * riskPct) / 100, magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, id), reason });
   });
 
   // The Trader reports what happened to an order.
@@ -192,7 +236,79 @@ module.exports = function register(ctx) {
     await db.q('UPDATE engine_settings SET last_poll_at = now(), trader_status = coalesce($2, trader_status), last_quote = coalesce($3, last_quote) WHERE account_id = $1',
       [acc.id, b.status ? String(b.status).slice(0, 200) : null, quote ? JSON.stringify(quote) : null]);
     const hr = eng.history_request || null;
-    json(res, 200, { state: eng.state, command: eng.command || '', history_months: hr ? hr.months : 0, symbol: eng.symbol, magic: ENGINE_MAGIC });
+    const out = { state: eng.state, command: eng.command || '', history_months: hr ? hr.months : 0, symbol: eng.symbol, magic: ENGINE_MAGIC };
+    // Trader 1.2: position management for the approved strategy, and economic-calendar requests.
+    const pv = { ...V2.V2_DEFAULTS, ...(eng.params || {}) }, v2on = (eng.params || {}).engine === 'v2';
+    if (v2on) {
+      const wc = V2.weekClock(Date.now(), pv);
+      out.manage = { enabled: true, be_r: pv.breakEvenR, friday_close_min: 30, entry_cutoff_min: 120, weekend_close: pv.weekendClose !== false, close_now: pv.weekendClose !== false && (wc.fridayClose || !wc.open) };
+    } else out.manage = { enabled: false };
+    const owner = (await db.q('SELECT role FROM users WHERE id = $1', [acc.user_id])).rows[0];
+    if (owner && ['founder', 'admin'].includes(owner.role)) { // calendar is shared by everyone, so only trusted accounts upload it
+      const nowS = Math.floor(Date.now() / 1000);
+      if (!eng.calendar_history_done) out.calendar = { from: nowS - 540 * 86400, to: nowS + 14 * 86400, history: true, currencies: 'USD,EUR,GBP,JPY,CHF,AUD,CAD,NZD' };
+      else if (!eng.calendar_synced_at || Date.now() - new Date(eng.calendar_synced_at) > 30 * 60 * 1000) out.calendar = { from: nowS - 2 * 86400, to: nowS + 14 * 86400, history: false, currencies: 'USD,EUR,GBP,JPY,CHF,AUD,CAD,NZD' };
+    }
+    json(res, 200, out);
+  });
+
+  // Trader 1.2 reports position management it carried out (break-even, weekend close).
+  route('POST', /^\/api\/engine\/manage$/, async (req, res) => {
+    const b = await readJson(req);
+    const acc = await traderAuth(req, b);
+    const action = ['break_even', 'weekend_close', 'time_exit'].includes(b.action) ? b.action : null;
+    if (!action) throw bad('Unknown management action.');
+    const ticket = /^\d{1,19}$/.test(String(b.ticket || '')) ? String(b.ticket) : '?', ok = b.ok === true, msg = String(b.message || '').slice(0, 200);
+    const what = action === 'break_even' ? `Break-even: stop moved to the entry price on position ${ticket}` : action === 'weekend_close' ? `Closed position ${ticket} before the weekend` : `Closed position ${ticket} (time exit)`;
+    await event(acc, acc.user_id, action, `${ok ? what : 'FAILED — ' + what}${msg ? ' · MT5: ' + msg : ''}`);
+    await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'bot', key: `manage:${ticket}:${action}:${ok ? 1 : 0}`, severity: ok ? 'info' : 'critical',
+      title: ok ? (action === 'break_even' ? 'Break-even activated (demo)' : action === 'weekend_close' ? 'Bot position closed before the weekend (demo)' : 'Bot position closed (time exit, demo)') : 'Bot could not manage a position',
+      body: ok ? `${what}.` : `${what} did not work. MT5 said: ${msg || 'unknown error'}. Check the position in MT5.` });
+    json(res, 200, { ok: true });
+  });
+
+  // Trader 1.2 sends its own MT5 positions and recent deals after a restart: decisions are matched by the #order number.
+  route('POST', /^\/api\/engine\/reconcile$/, async (req, res) => {
+    const b = await readJson(req, 512 * 1024);
+    const acc = await traderAuth(req, b);
+    const deals = Array.isArray(b.deals) ? b.deals.slice(0, 500) : [];
+    let updated = 0;
+    for (const d of deals) {
+      const m = String(d.comment || '').match(/#(\d{1,18})(?!\d)/);
+      if (!m || Number(d.entry) !== 0 || Number(d.magic) !== ENGINE_MAGIC) continue;
+      const pos = /^\d{1,19}$/.test(String(d.position || '')) ? String(d.position) : null, price = Number(d.price);
+      const r = await db.q(`UPDATE engine_decisions SET outcome = 'filled', ticket = $3, fill_price = $4, executed_at = coalesce(executed_at, now()),
+          exec_message = CASE WHEN outcome = 'filled' THEN exec_message ELSE 'Confirmed from MT5 history by the Trader after a restart' END
+        WHERE id = $1 AND account_id = $2 AND (outcome IN ('order','failed') OR ticket IS DISTINCT FROM $3)`, [m[1], acc.id, pos, isFinite(price) && price > 0 ? price : null]);
+      updated += r.rowCount;
+    }
+    if (updated) await event(acc, acc.user_id, 'reconcile', `${updated} bot order(s) confirmed from MT5 history after a Trader restart`);
+    json(res, 200, { ok: true, updated });
+  });
+
+  // Economic calendar from MT5's built-in calendar. Only accepted from founder/admin accounts (shared data).
+  route('POST', /^\/api\/news\/calendar$/, async (req, res) => {
+    const b = await readJson(req, 1024 * 1024);
+    const acc = await traderAuth(req, b);
+    const owner = (await db.q('SELECT role FROM users WHERE id = $1', [acc.user_id])).rows[0];
+    if (!owner || !['founder', 'admin'].includes(owner.role)) throw new HttpError(403, 'Calendar uploads are accepted only from the TEMPOFX founder account.');
+    const evs = Array.isArray(b.events) ? b.events.slice(0, 1000) : [];
+    const ok = [];
+    const fin = (v) => (v == null || v === '' || !isFinite(Number(v)) ? null : Number(v));
+    for (const e of evs) {
+      const id = String(e.id || ''), eid = String(e.event_id || '');
+      if (!/^\d{1,19}$/.test(id) || !/^\d{1,19}$/.test(eid)) continue;
+      const t = Number(e.time); if (!(t > 1e9 && t < 4e9)) continue;
+      const cur = String(e.currency || '').toUpperCase(); if (!/^[A-Z]{3}$/.test(cur)) continue;
+      const imp = Math.round(Number(e.importance)); if (!(imp >= 0 && imp <= 3)) continue;
+      const url = /^https:\/\/[^\s"'<>]{4,300}$/.test(String(e.url || '')) ? String(e.url) : null;
+      ok.push([id, eid, new Date(t * 1000), cur, String(e.country || '').slice(0, 40) || null, imp, String(e.name || '').slice(0, 160) || 'Event', fin(e.actual), fin(e.forecast), fin(e.previous), fin(e.revised), url]);
+    }
+    for (const r of ok) await db.q(`INSERT INTO econ_events (id, event_id, t, currency, country, importance, name, actual, forecast, previous, revised, source_url, updated_at)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12, now()) ON CONFLICT (id) DO UPDATE SET t = EXCLUDED.t, importance = EXCLUDED.importance, name = EXCLUDED.name,
+      actual = EXCLUDED.actual, forecast = EXCLUDED.forecast, previous = EXCLUDED.previous, revised = EXCLUDED.revised, source_url = EXCLUDED.source_url, updated_at = now()`, r);
+    if (b.done === true) await db.q(`UPDATE engine_settings SET calendar_synced_at = now(), calendar_history_done = calendar_history_done OR $2 WHERE account_id = $1`, [acc.id, b.history === true]);
+    json(res, 200, { ok: true, saved: ok.length });
   });
   route('POST', /^\/api\/engine\/command-done$/, async (req, res) => {
     const b = await readJson(req);
@@ -338,10 +454,11 @@ module.exports = function register(ctx) {
     const b = await readJson(req);
     const acc = await primaryAccount(u);
     const eng = await engineRow(acc), settings = await notifier.settingsFor(u.id);
-    const params = b.which === 'approved' ? { ...S.DEFAULT_PARAMS, ...eng.params } : paramsFromSettings(settings);
+    const approvedIsV2 = (eng.params || {}).engine === 'v2';
+    const params = b.which === 'v2' ? { ...V2.V2_DEFAULTS } : b.which === 'approved' ? (approvedIsV2 ? { ...V2.V2_DEFAULTS, ...eng.params } : { ...S.DEFAULT_PARAMS, ...eng.params }) : paramsFromSettings(settings);
     const running = await db.q(`SELECT 1 FROM backtests WHERE account_id = $1 AND status IN ('queued','running') AND created_at > now() - interval '10 minutes'`, [acc.id]);
     if (running.rowCount) throw bad('A backtest is already running. Wait for it to finish.');
-    const opts = { equity: Math.max(100, Math.min(1e7, Number(b.equity) || 10000)), commissionPerLot: Math.max(0, Math.min(100, Number(b.commissionPerLot) || 0)), months: Math.max(1, Math.min(12, Number(b.months) || 12)), tz: jobs.tzOf(settings) };
+    const opts = { equity: Math.max(100, Math.min(1e7, Number(b.equity) || 10000)), commissionPerLot: Math.max(0, Math.min(100, Number(b.commissionPerLot) || 0)), months: Math.max(1, Math.min(24, Number(b.months) || 12)), tz: jobs.tzOf(settings), strategy: params.engine === 'v2' ? 'v2' : 'v1', slippage: { entryPips: 0.2, stopPips: 0.3 } };
     const ins = await db.q(`INSERT INTO backtests (user_id, account_id, symbol, params, params_hash, risk, opts) VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
       [u.id, acc.id, eng.symbol, JSON.stringify(params), hashParams(params), JSON.stringify(riskFrom(settings)), JSON.stringify(opts)]);
     const id = ins.rows[0].id;
@@ -358,7 +475,9 @@ module.exports = function register(ctx) {
       const since = Math.floor(Date.now() / 1000) + sp.gmt_offset - bt.opts.months * 31 * 86400;
       const rows = (await db.q('SELECT t, o, h, l, c, s FROM candles WHERE account_id = $1 AND symbol = $2 AND t >= $3 ORDER BY t', [bt.account_id, sp.symbol, since])).rows;
       const m5 = rows.map((x) => ({ t: +x.t, o: +x.o, h: +x.h, l: +x.l, c: +x.c, s: +x.s }));
-      const result = BT.run({ m5, spec: sp.spec, params: bt.params, risk: bt.risk, opts: { ...bt.opts, gmtOffset: sp.gmt_offset, symbol: sp.symbol } });
+      const isV2 = (bt.params || {}).engine === 'v2', curs = [sp.symbol.slice(0, 3).toUpperCase(), sp.symbol.slice(3, 6).toUpperCase()];
+      const events = isV2 && (bt.params.newsBeforeMin > 0 || bt.params.newsAfterMin > 0) ? (await db.q('SELECT t, currency, importance, name FROM econ_events WHERE currency = ANY($1) AND importance >= 2', [curs])).rows.map((e) => ({ t: +new Date(e.t), cur: e.currency, imp: e.importance, name: e.name })) : [];
+      const result = BT.run({ m5, spec: sp.spec, params: bt.params, risk: bt.risk, opts: { ...bt.opts, gmtOffset: sp.gmt_offset, symbol: sp.symbol, events, currencies: curs } });
       result.dataSource = `Your broker's ${sp.symbol} M5 history from MT5 (${m5.length.toLocaleString('en-US')} candles)`;
       await db.q(`UPDATE backtests SET status = 'done', result = $2, finished_at = now() WHERE id = $1`, [id, JSON.stringify(result)]);
       await notifier.notify({ userId: bt.user_id, accountId: bt.account_id, kind: 'bot', key: `bt:${id}`, severity: 'info', title: 'Backtest finished',

@@ -28,6 +28,11 @@ const V2KEY = (r) => {
   if (r.stage === 'm5') return /RSI/.test(x) ? 'M5: break without momentum' : 'M5: waiting for a break of structure';
   return 'Other';
 };
+// Forex trading day: starts at 17:00 New York (the daily rollover, when brokers charge or pay swap).
+const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit' });
+function tradingDay(ms) { const o = {}; for (const x of nyFmt.formatToParts(new Date(ms))) o[x.type] = x.value; const d = Date.UTC(+o.year, +o.month - 1, +o.day) / 86400000; return +o.hour >= 17 ? d + 1 : d; }
+// Swap nights between two times, counting the broker's triple-swap weekday (usually Wednesday) as 3.
+function swapNights(openMs, closeMs, tripleDay) { let n = 0; for (let d = tradingDay(openMs), e = tradingDay(closeMs); d < e; d++) n += new Date(d * 86400000).getUTCDay() === tripleDay ? 3 : 1; return n; }
 const QKEY = (r) => (r.stage === 'target' ? 'Target blocked by a nearby zone' : r.stage === 'score' ? 'Quality score below minimum' : /too wide/.test(r.reason) ? 'Stop too wide (structure too far)' : /Spread/.test(r.reason) ? 'Spread too large for the stop' : 'Stop on the wrong side');
 
 function run({ m5, spec, params = S.DEFAULT_PARAMS, risk, opts = {} }) {
@@ -40,7 +45,10 @@ function run({ m5, spec, params = S.DEFAULT_PARAMS, risk, opts = {} }) {
   if (!m5 || m5.length < 3000) throw new Error('Not enough history: at least 3,000 M5 candles (about two weeks) are needed.');
   const h1 = S.aggregate(m5, 60), m15 = S.aggregate(m5, 15);
   const ind = isV2 ? null : { h1: S.indicators(h1, p), m15: S.indicators(m15, p), m5: S.indicators(m5, p) };
-  const ctx2 = isV2 ? V2.prepare({ m5, h1, m15, params: p }) : null;
+  const ctx2 = isV2 ? V2.prepare({ m5, h1, m15, params: p, events: opts.events, currencies: opts.currencies }) : null;
+  // Swap from the broker's own rates (sent by Trader v1.2). Points mode and deposit-currency mode are supported; otherwise not modelled.
+  const swapOn = opts.swap !== false && spec.swapMode != null && (spec.swapMode === 1 || spec.swapMode === 4) && (spec.swapLong != null || spec.swapShort != null);
+  const swapMoney = (side, vol, nights) => { if (!swapOn || !nights) return 0; const rate = side === 'BUY' ? +spec.swapLong || 0 : +spec.swapShort || 0; return spec.swapMode === 1 ? nights * rate * (spec.point / spec.tickSize) * spec.tickValue * vol : nights * rate * vol; };
   const pip = S.pipSize(spec.digits, spec.point);
   const sE = slipE * pip, sS = slipS * pip;
   const breaches = [], exits = {}, scoreBuckets = {};
@@ -55,7 +63,9 @@ function run({ m5, spec, params = S.DEFAULT_PARAMS, risk, opts = {} }) {
   const money = (entry, exit, side, vol) => ((side === 'BUY' ? exit - entry : entry - exit) / spec.tickSize) * spec.tickValue * vol;
 
   const closePos = (price, tUtc, res, gap) => {
-    const gross = money(pos.entry, price, pos.side, pos.volume), c = -comm * pos.volume, net = Math.round((gross + c) * 100) / 100;
+    const gross = money(pos.entry, price, pos.side, pos.volume), c = -comm * pos.volume;
+    const sw = swapOn ? Math.round(swapMoney(pos.side, pos.volume, swapNights(pos.openUtc, tUtc, spec.swap3Day == null ? 3 : +spec.swap3Day)) * 100) / 100 : 0;
+    const net = Math.round((gross + c + sw) * 100) / 100;
     if (res === 'SL' && pos.moved) res = (pos.side === 'BUY' ? pos.sl >= pos.entry : pos.sl <= pos.entry) ? (Math.abs(pos.sl - pos.entry) < pip * 0.5 ? 'BE' : 'Trail') : 'SL';
     exits[res] = (exits[res] || 0) + 1;
     const lossPct = net < 0 ? (-net / pos.balAtEntry) * 100 : 0;
@@ -65,7 +75,7 @@ function run({ m5, spec, params = S.DEFAULT_PARAMS, risk, opts = {} }) {
     balance = Math.round((balance + net) * 100) / 100;
     peak = Math.max(peak, balance);
     trades.push({ id: 'BT' + (trades.length + 1), sym: symbol, side: pos.side, entry: pos.entry, exit: price, sl: pos.sl, tp: pos.tp, lot: pos.volume,
-      open: new Date(pos.openUtc), close: new Date(tUtc), gross: Math.round(gross * 100) / 100, comm: Math.round(c * 100) / 100, swap: 0, fees: 0, net, res,
+      open: new Date(pos.openUtc), close: new Date(tUtc), gross: Math.round(gross * 100) / 100, comm: Math.round(c * 100) / 100, swap: sw, fees: 0, net, res,
       pips: (pos.side === 'BUY' ? price - pos.entry : pos.entry - price), slp: pos.dist, strat: p.version, real: false, backtest: true, score: pos.score, riskPct: pos.riskPct, balAtEntry: pos.balAtEntry });
     curve.push({ t: tUtc, v: balance });
     pos = null;
@@ -125,7 +135,7 @@ function run({ m5, spec, params = S.DEFAULT_PARAMS, risk, opts = {} }) {
     }
     stats.setups++;
     const dS = dayStart.get(dk), dayLossPct = dS > 0 ? Math.max(0, ((dS - balance) / dS) * 100) : 0, ddPct = peak > 0 ? ((peak - balance) / peak) * 100 : 0;
-    const gate = S.riskGates({ spreadPips: spr / pip, maxSpread: risk.maxSpread, inSession: S.inSession(new Date(closeUtc), risk.sessStart, risk.sessEnd, tz),
+    const gate = S.riskGates({ spreadPips: spr / pip, maxSpread: risk.maxSpread, inSession: isV2 ? true : S.inSession(new Date(closeUtc), risk.sessStart, risk.sessEnd, tz), // v2 follows the 24/5 market clock
       dayLossPct, maxDaily: risk.maxDaily, ddPct, maxDD: risk.maxDD, openOnSymbol: !!pos, onePerSymbol: risk.onePerSymbol });
     if (gate) { const k = GATE(gate); stats.rejected[k] = (stats.rejected[k] || 0) + 1; continue; }
     let riskPct = risk.riskPct, sizeDist = null;
@@ -165,7 +175,7 @@ function run({ m5, spec, params = S.DEFAULT_PARAMS, risk, opts = {} }) {
     sessions: an ? an.sessions.map((s) => ({ name: s.name, n: s.n, net: s.net, winRate: s.winRate })) : [],
     exits, breaches, scoreBuckets: isV2 ? scoreBuckets : undefined, monthly: monthly(trades),
     assumptions: { strategy: isV2 ? 'v2' : 'v1', commissionPerLot: comm, slippageEntryPips: slipE, slippageStopPips: slipS, spread: 'recorded MT5 spread for each M5 candle',
-      swap: 'not modelled (broker swap rates not available yet)', fills: 'next candle open; stop hit on a candle = stop price; gap past the stop = reopening price; both SL and TP on one candle = SL',
+      swap: swapOn ? `broker rates: long ${spec.swapLong}, short ${spec.swapShort} (${spec.swapMode === 1 ? 'points' : 'account currency'} per lot per night; triple on weekday ${spec.swap3Day == null ? 3 : spec.swap3Day})` : 'not modelled (broker swap rates not available yet)', fills: 'next candle open; stop hit on a candle = stop price; gap past the stop = reopening price; both SL and TP on one candle = SL',
       lookAhead: 'decisions use closed candles only; swings are used only after they are confirmed', tradeFrom: tradeFrom ? new Date(tradeFrom).toISOString() : null },
   };
 }
@@ -176,4 +186,4 @@ function monthly(trades) {
 }
 function thin(pts, max) { if (pts.length <= max) return pts; const k = Math.ceil(pts.length / max); return pts.filter((_, i) => i % k === 0 || i === pts.length - 1); }
 
-module.exports = { run };
+module.exports = { tradingDay, swapNights, run };

@@ -42,6 +42,8 @@ const V2_DEFAULTS = {
   weeklyLossPct: 4, halveRiskAfterLosses: 3, pauseAfterLosses: 5, slipAllowancePips: 0.3,
   // trade management (each part is tested before it is used)
   breakEvenR: 1.0, trailStartR: 0, trailAtr: 1.5, timeExitBars: 0, timeExitMinR: 0.3, weekendClose: true,
+  // news protection: OFF until it has been backtested with real calendar history and approved
+  newsBeforeMin: 0, newsAfterMin: 0, newsImportance: 3,
 };
 
 /* ---------- time: New York clock for the Forex week, session map with daylight saving ---------- */
@@ -160,12 +162,13 @@ function lastLeg(st, cnt, j, up) {
 }
 
 /* ---------- prepare once per data set ---------- */
-function prepare({ m5, h1, m15, params }) {
+function prepare({ m5, h1, m15, params, events, currencies }) {
   const p = { ...V2_DEFAULTS, ...params };
   const ind = { h1: S.indicators(h1, p), m15: S.indicators(m15, p), m5: S.indicators(m5, p) };
   const ctx = { p, m5, h1, m15, iH: ind.h1, iM: ind.m15, i5: ind.m5, sH1: structure(h1, p.swingH1), sM15: structure(m15, p.swingM15), sM5: structure(m5, p.swingM5),
     zoneCache: { j: -1, z: [] }, dayLevels: { day: null }, volCache: { j: -1, pct: null } };
   ctx.cM15 = swingCounts(ctx.sM15, m15.length);
+  ctx.events = (events || []).filter((e) => !currencies || currencies.includes(e.cur)).sort((a, b) => a.t - b.t);
   return ctx;
 }
 
@@ -193,6 +196,11 @@ function evaluate(ctx, { i, jH, jM, ask, bid, closeUtc, pip }) {
   if (!wk.open) return no('market', 'Market closed (weekend)');
   if (wk.justOpened) return no('market', `First ${p.weekOpenWaitMin} minutes after the weekly open: spreads are often wide`);
   if (wk.afterFridayCutoff) return no('market', `No new trades after ${p.fridayCutoffNY} New York time on Friday (weekend gap risk)`);
+  if ((p.newsBeforeMin > 0 || p.newsAfterMin > 0) && ctx.events.length) {
+    const lo = closeUtc - p.newsAfterMin * 60000, hi = closeUtc + p.newsBeforeMin * 60000;
+    const ev = ctx.events.find((e) => e.t >= lo && e.t <= hi && e.imp >= p.newsImportance);
+    if (ev) return no('market', `High-impact news nearby: ${ev.name} (${ev.cur}) at ${new Date(ev.t).toISOString().slice(11, 16)} UTC`);
+  }
   if (jH < Math.max(p.ma, p.volLookbackH1 / 5) + p.slopeBars || jM < p.ma + 10 || i < 60) return no('data', 'Not enough history yet');
 
   // 2) volatility regime
@@ -288,4 +296,16 @@ function evaluate(ctx, { i, jH, jM, ask, bid, closeUtc, pip }) {
   return Object.assign(out, { side: bias, stage: 'setup', entry, sl, tp, dist, reason: `${bias} setup · quality ${score}/100 · target ${tpWhy}, 1:${rr.toFixed(2)}` });
 }
 
-module.exports = { V2_DEFAULTS, prepare, evaluate, structure, sessionAt, weekClock, hm };
+// Live decision at the latest CLOSED M5 candle, built exactly like the backtester builds it (same aggregation, same indices).
+function evaluateLatest({ m5, params, ask, bid, off, pip, events, currencies }) {
+  const h1 = S.aggregate(m5, 60), m15 = S.aggregate(m5, 15);
+  const i = m5.length - 1, closeBroker = m5[i].t + 300;
+  let jH = -1, jM = -1;
+  while (jH + 1 < h1.length && h1[jH + 1].t + 3600 <= closeBroker) jH++;
+  while (jM + 1 < m15.length && m15[jM + 1].t + 900 <= closeBroker) jM++;
+  if (jH < 0 || jM < 0) return { engine: 'v2', side: null, stage: 'data', reason: 'Not enough history yet' };
+  const ctx = prepare({ m5, h1, m15, params, events, currencies });
+  return evaluate(ctx, { i, jH, jM, ask, bid, closeUtc: (closeBroker - off) * 1000, pip });
+}
+
+module.exports = { V2_DEFAULTS, prepare, evaluate, evaluateLatest, structure, sessionAt, weekClock, hm };
