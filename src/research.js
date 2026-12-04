@@ -6,6 +6,31 @@
  */
 const BT = require('./backtest');
 
+// Extra evidence computed from the trades (no strategy changes): swap exposure, buy/sell split, quarters, and a
+// resampling test that reorders trade results many times to show how deep a drawdown could realistically be.
+const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', weekday: 'short' });
+function tradingDay(ms) { // Forex trading day starts at 17:00 New York (the daily rollover, when swap is charged)
+  const o = {}; for (const x of nyFmt.formatToParts(new Date(ms))) o[x.type] = x.value;
+  const d = Date.UTC(+o.year, +o.month - 1, +o.day) / 86400000; return +o.hour >= 17 ? d + 1 : d;
+}
+function evidence(r, equity) {
+  const T = r.trades || [], all = r.tradeCount || T.length;
+  let nights = 0, swapNights = 0, held = 0;
+  for (const t of T) {
+    const a = tradingDay(+new Date(t.open)), b = tradingDay(+new Date(t.close));
+    if (b > a) { held++; nights += b - a; for (let d = a; d < b; d++) swapNights += new Date(d * 86400000).getUTCDay() === 3 ? 3 : 1; } // the rollover that ends Wednesday's trading day (17:00 NY Wed) usually counts 3 nights
+  }
+  const grp = (f) => { const m = {}; for (const t of T) { const k = f(t), x = m[k] || (m[k] = { n: 0, wins: 0, net: 0, gw: 0, gl: 0 }); x.n++; if (t.net > 0) { x.wins++; x.gw += t.net; } else x.gl -= t.net; x.net = Math.round((x.net + t.net) * 100) / 100; } for (const k in m) { m[k].pf = m[k].gl ? Math.round((m[k].gw / m[k].gl) * 100) / 100 : null; delete m[k].gw; delete m[k].gl; } return m; };
+  const nets = T.map((t) => t.net), dds = [];
+  let seed = 12345; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648);
+  for (let k = 0; k < 2000 && nets.length; k++) { let bal = equity, peak = equity, dd = 0; for (let i = 0; i < nets.length; i++) { bal += nets[Math.floor(rnd() * nets.length)]; peak = Math.max(peak, bal); dd = Math.max(dd, (peak - bal) / peak * 100); } dds.push(dd); }
+  dds.sort((x, y) => x - y);
+  const pct = (q) => (dds.length ? Math.round(dds[Math.min(dds.length - 1, Math.floor(q * dds.length))] * 100) / 100 : null);
+  return { tradesAnalysed: T.length, tradesTotal: all, heldOverRollover: held, rolloverNights: nights, swapNights,
+    bySide: grp((t) => t.side), byQuarter: grp((t) => { const d = new Date(t.close); return d.getUTCFullYear() + '-Q' + (Math.floor(d.getUTCMonth() / 3) + 1); }),
+    resampledDrawdown: { median: pct(0.5), p95: pct(0.95), worst: pct(0.999) } };
+}
+
 module.exports = function research({ db }) {
   let busy = false;
   const trim = (r) => ({ ...r, trades: (r.trades || []).slice(-150), curve: (r.curve || []).filter((_, i, a) => a.length <= 300 || i % Math.ceil(a.length / 300) === 0 || i === a.length - 1) });
@@ -29,7 +54,8 @@ module.exports = function research({ db }) {
         for (const r of sp.runs || []) {
           const t0 = Date.now();
           const out = BT.run({ m5, spec: spec.spec, params: r.params || {}, risk: { ...(sp.risk || {}), ...(r.risk || {}) }, opts: { ...base, strategy: r.strategy || 'v1' } });
-          results.push({ label: r.label || r.strategy, strategy: r.strategy || 'v1', ms: Date.now() - t0, ...trim(out) });
+          const ev = evidence(out, base.equity);
+          results.push({ label: r.label || r.strategy, strategy: r.strategy || 'v1', ms: Date.now() - t0, evidence: ev, ...trim(out) });
         }
         const data = { symbol: spec.symbol, candles: m5.length, first: m5.length ? new Date((m5[0].t - off) * 1000).toISOString() : null, last: m5.length ? new Date((m5[m5.length - 1].t - off) * 1000).toISOString() : null };
         await db.q(`UPDATE research_runs SET status = 'done', result = $2, finished_at = now() WHERE id = $1`, [row.id, JSON.stringify({ data, results })]);
@@ -42,3 +68,4 @@ module.exports = function research({ db }) {
   setTimeout(step, 5000).unref();
   return { step };
 };
+module.exports.evidence = evidence;
