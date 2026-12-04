@@ -41,7 +41,7 @@ module.exports = function research({ db }) {
       if (!row) return;
       try {
         const sp = row.spec || {};
-        const spec = (await db.q('SELECT * FROM symbol_specs WHERE account_id = $1 ORDER BY updated_at DESC LIMIT 1', [row.account_id])).rows[0];
+        const spec = (await db.q(`SELECT s.* FROM symbol_specs s LEFT JOIN engine_settings e ON e.account_id = s.account_id WHERE s.account_id = $1 ORDER BY (s.symbol LIKE coalesce(e.symbol, '') || '%') DESC, s.updated_at DESC LIMIT 1`, [row.account_id])).rows[0];
         if (!spec) throw new Error('No symbol details for this account yet');
         const off = spec.gmt_offset || 0, from = sp.from ? Date.parse(sp.from) : 0, to = sp.to ? Date.parse(sp.to) : Date.now();
         const warm = (sp.warmupDays == null ? 45 : +sp.warmupDays) * 86400;

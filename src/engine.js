@@ -107,11 +107,30 @@ module.exports = function register(ctx) {
 
   if (signals) signals.setAccount(primaryAccount);
 
+  /* ---------- research Traders (stage 4) ----------
+   * A TEMPOFX Trader attached to a chart of ANOTHER instrument than the bot's only collects that instrument's broker history
+   * for its own backtest. It never trades, never changes the bot's state, quote, pause or reconciliation. */
+  const rootOf = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+  const isResearch = (eng, b) => !!(b && b.symbol && eng && eng.symbol && rootOf(b.symbol) !== rootOf(eng.symbol));
+  async function researchFeed(acc, b) {
+    const root = rootOf(b.symbol);
+    const r = (await db.q('UPDATE research_feeds SET last_seen_at = now() WHERE account_id = $1 AND symbol = $2 RETURNING months, done_at', [acc.id, root])).rows[0];
+    return { root, months: r && !r.done_at ? r.months : 0 };
+  }
+
   /* ---------- the Trader EA ---------- */
   route('POST', /^\/api\/engine\/tick$/, async (req, res) => {
     const b = await readJson(req, 512 * 1024);
     const acc = await traderAuth(req, b);
     const eng = await engineRow(acc);
+    if (isResearch(eng, b)) {
+      const rf = await researchFeed(acc, b);
+      const m5r = parseBars((b.bars || {}).m5, 'M5').slice(-MAX_BARS);
+      if (m5r.length) await saveCandles(acc.id, String(b.symbol).slice(0, 40), m5r);
+      if (b.spec) await db.q(`INSERT INTO symbol_specs (account_id, symbol, spec, gmt_offset, updated_at) VALUES ($1, $2, $3, $4, now())
+        ON CONFLICT (account_id, symbol) DO UPDATE SET spec = EXCLUDED.spec, gmt_offset = EXCLUDED.gmt_offset, updated_at = now()`, [acc.id, String(b.symbol).slice(0, 40), JSON.stringify(parseSpec(b.spec)), Math.round(num(b.gmt_offset || 0, -50400, 50400))]);
+      return json(res, 200, { state: 'off', action: 'none', research: true, reason: `Research only: ${rf.root} prices are collected for its own backtest. The bot does not trade ${rf.root}.` });
+    }
     const settings = await notifier.settingsFor(acc.user_id), risk = riskFrom(settings), tz = jobs.tzOf(settings);
     if (acc.account_type === 'Real') risk.riskPct = Math.min(risk.riskPct, Number(eng.live_risk_pct) || 0.25); // live risk: the member's live choice, never above 0.5%
     const symbol = String(b.symbol || '').slice(0, 40), off = Math.round(num(b.gmt_offset || 0, -50400, 50400));
@@ -211,6 +230,9 @@ module.exports = function register(ctx) {
       }
     }
     if (!r.side) { await record('no_setup', r.reason); return reply({ action: 'none' }); }
+    // Founder/admin control per instrument (stage 4): a disabled instrument gets no new orders or signals.
+    const insRow = (await db.q('SELECT status FROM instruments WHERE symbol = $1', [rootOf(eng.symbol)])).rows[0];
+    if (insRow && insRow.status === 'disabled') { const why = `${r.side} setup not taken: automated trading on ${rootOf(eng.symbol)} is disabled by TEMPOFX`; await record('blocked', why); return reply({ action: 'none', reason: why }); }
     // Signals only: the setup is recorded and shown; no order is ever sent.
     if (eng.exec_mode === 'signals' && eng.state === 'running') {
       const dg = spec.digits, rd = (v) => +Number(v).toFixed(dg);
@@ -288,6 +310,10 @@ module.exports = function register(ctx) {
     const b = await readJson(req);
     const acc = await traderAuth(req, b);
     const eng = await engineRow(acc);
+    if (isResearch(eng, b)) {
+      const rf = await researchFeed(acc, b);
+      return json(res, 200, { state: 'off', command: '', research: true, history_months: rf.months, symbol: String(b.symbol).slice(0, 40), magic: ENGINE_MAGIC, manage: { enabled: false } });
+    }
     if (eng.state === 'running' && eng.last_poll_at && Date.now() - new Date(eng.last_poll_at).getTime() > 10 * 60 * 1000) {
       if (await autoPause(acc, `The Trader was offline for ${Math.round((Date.now() - new Date(eng.last_poll_at).getTime()) / 60000)} minutes`)) eng.state = 'paused';
     }
@@ -339,6 +365,7 @@ module.exports = function register(ctx) {
   route('POST', /^\/api\/engine\/reconcile$/, async (req, res) => {
     const b = await readJson(req, 512 * 1024);
     const acc = await traderAuth(req, b);
+    if (isResearch(await engineRow(acc), b)) return json(res, 200, { ok: true, updated: 0, research: true }); // a research Trader never pauses the bot
     const deals = Array.isArray(b.deals) ? b.deals.slice(0, 500) : [];
     let updated = 0;
     for (const d of deals) {
@@ -409,8 +436,13 @@ module.exports = function register(ctx) {
     await saveCandles(acc.id, symbol, bars);
     if (b.spec) await db.q(`INSERT INTO symbol_specs (account_id, symbol, spec, gmt_offset, updated_at) VALUES ($1, $2, $3, $4, now())
       ON CONFLICT (account_id, symbol) DO UPDATE SET spec = EXCLUDED.spec, gmt_offset = EXCLUDED.gmt_offset, updated_at = now()`, [acc.id, symbol, JSON.stringify(parseSpec(b.spec)), off]);
+    const researchHist = isResearch(await engineRow(acc), b);
+    if (b.done === true && researchHist) {
+      await db.q('UPDATE research_feeds SET done_at = now() WHERE account_id = $1 AND symbol = $2', [acc.id, rootOf(symbol)]);
+      await db.q(`UPDATE instruments SET status = 'history', updated_at = now() WHERE symbol = $1 AND status = 'not_tested'`, [rootOf(symbol)]);
+    }
     if (b.done === true) {
-      await db.q('UPDATE engine_settings SET history_request = NULL WHERE account_id = $1', [acc.id]);
+      if (!researchHist) await db.q('UPDATE engine_settings SET history_request = NULL WHERE account_id = $1', [acc.id]);
       const c = (await db.q('SELECT count(*)::int AS n FROM candles WHERE account_id = $1 AND symbol = $2', [acc.id, symbol])).rows[0].n;
       await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'bot', key: `hist:${acc.id}:${Date.now()}`, severity: 'good', title: 'Price history uploaded',
         body: `${c.toLocaleString('en-US')} M5 candles of ${symbol} are ready for backtesting.` });
@@ -637,10 +669,10 @@ module.exports = function register(ctx) {
       db.q(`SELECT count(*)::int AS n, min(t) AS first, max(t) AS last FROM candles WHERE account_id = $1 AND symbol LIKE $2`, [acc.id, eng.symbol + '%']),
       db.q(`SELECT id, status, params, params_hash, created_at, finished_at, error, result->'summary'->'n' AS trades, result->'netProfit' AS net, result->'maxDrawdown' AS dd,
               result->'summary'->'winRate' AS win_rate, result->'summary'->'pf' AS pf, result->'from' AS "from", result->'to' AS "to", opts
-            FROM backtests WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20`, [acc.id]),
+            FROM backtests WHERE account_id = $1 AND (symbol IS NULL OR symbol LIKE $2) ORDER BY created_at DESC LIMIT 20`, [acc.id, eng.symbol + '%']),
       db.q(`SELECT count(*)::int AS n FROM account_deals WHERE account_id = $1 AND magic = $2 AND entry IN (1,3)`, [acc.id, ENGINE_MAGIC]),
     ]);
-    const spec = (await db.q('SELECT gmt_offset, spec FROM symbol_specs WHERE account_id = $1 ORDER BY updated_at DESC LIMIT 1', [acc.id])).rows[0];
+    const spec = (await db.q('SELECT gmt_offset, spec FROM symbol_specs WHERE account_id = $1 ORDER BY (symbol LIKE $2) DESC, updated_at DESC LIMIT 1', [acc.id, eng.symbol + '%'])).rows[0];
     const off = spec ? spec.gmt_offset : 0;
     const forward = await forwardStats(acc, eng, spec && spec.spec);
     const draft = paramsFromSettings(await notifier.settingsFor(u.id));
@@ -900,6 +932,7 @@ module.exports = function register(ctx) {
     if ((bt.result && bt.result.tradeCount) < 1) throw bad('This backtest has no trades to judge. Test on more history first.');
     const acc = await ownAccount(u, bt.account_id);
     const eng = await engineRow(acc);
+    if (bt.symbol && eng.symbol && !String(bt.symbol).toUpperCase().startsWith(String(eng.symbol).toUpperCase())) throw bad(`That backtest is for ${bt.symbol}; the bot trades ${eng.symbol}. Approve other instruments under Instruments for the bot.`);
     if (eng.state === 'running') throw bad('Pause the bot before approving different rules.');
     await db.q(`UPDATE engine_settings SET params = $2, params_version = params_version + 1, approved_backtest_id = $3, approved_at = now(), forward_started_at = NULL, updated_at = now() WHERE account_id = $1`,
       [acc.id, JSON.stringify(bt.params), bt.id]);

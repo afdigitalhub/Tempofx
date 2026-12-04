@@ -233,7 +233,7 @@ module.exports = function register(ctx) {
     if (want && want !== st.symbol) return otherData(acc, st, want, tf, before, small);
     const eng = (await db.q('SELECT symbol, last_quote, last_poll_at FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || null;
     const feedSymbol = st.symbol || null;
-    const spRow = (await db.q('SELECT symbol, spec, gmt_offset FROM symbol_specs WHERE account_id = $1 ORDER BY (symbol = $2) DESC, updated_at DESC LIMIT 1', [acc.id, feedSymbol || (eng && eng.symbol) || ''])).rows[0] || null;
+    const spRow = (await db.q('SELECT symbol, spec, gmt_offset FROM symbol_specs WHERE account_id = $1 ORDER BY (symbol = $2) DESC, (symbol LIKE $3) DESC, updated_at DESC LIMIT 1', [acc.id, feedSymbol || (eng && eng.symbol) || '', ((eng && eng.symbol) || '') + '%'])).rows[0] || null;
     const symbol = feedSymbol || (spRow && spRow.symbol) || (eng && eng.symbol) || null;
     const feedAlive = !!(st.receivedAt && Date.now() - st.receivedAt < 120000);
     const n = small ? 3 : LIMITS[tf];

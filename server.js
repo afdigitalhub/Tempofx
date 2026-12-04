@@ -772,6 +772,7 @@ route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
 const academy = require('./src/academy')({ route, db, json, readJson, HttpError, bad, limit, requireUser, clientIp });
 const signals = require('./src/signals')({ route, db, json, readJson, HttpError, bad, limit, requireUser, notifier, logActivity, clientIp });
 const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals });
+require('./src/instruments')({ route, db, json, readJson, bad, HttpError, limit, requireUser, logActivity, clientIp, engine, notifier, jobs });
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
 
 /* ---------- static files ---------- */
