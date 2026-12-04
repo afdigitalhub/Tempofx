@@ -85,7 +85,7 @@ module.exports = function register(ctx) {
       essentialModules: s.essentialDone === s.essentialTotal,
       demoTest: (await testsOf(u.id)).demo.taken,
       riskDisclosure: (await disclosureOf(u.id)).accepted,
-      note: 'Education is one requirement among several. Starting a bot also needs every preflight check and your typed START DEMO. Real-money trading stays locked.',
+      note: 'Lessons and the quiz are optional but recommended. Starting a bot needs the risk disclosure, every safety check and your typed START DEMO.',
     };
     json(res, 200, s);
   });

@@ -485,15 +485,16 @@ module.exports = function register(ctx) {
     const botOpen = pos.filter((x) => Number(x.magic) === ENGINE_MAGIC);
     add('Safety', 'live_lock', 'Real-money trading locked', 'pass', 'There is no live mode in TEMPOFX; the Trader refuses real accounts');
     add('Safety', 'positions', 'Bot positions open now', 'info', botOpen.length ? `${botOpen.length} open` : 'None', false);
-    // G. Trading Academy: required before a bot's FIRST start on an account. An account whose demo forward test has
+    // G. Trading Academy: the risk disclosure is required before a bot's FIRST start on an account (lessons and quiz are optional). An account whose demo forward test has
     // already started is not blocked when it resumes after a safety pause. Education never replaces these checks
     // or the member's typed START DEMO, and it unlocks nothing for real money.
     if (academy) {
       const R = await academy.readinessOf(acc.user_id);
       const first = !eng.forward_started_at;
       const why = first ? '' : ` · not required to resume: this account's forward test started ${new Date(eng.forward_started_at).toISOString().slice(0, 10)}`;
-      add('Trading Academy', 'academy_essential', 'Essential Academy modules finished', R.essential ? 'pass' : (first ? 'fail' : 'warn'), `${R.essentialDone} of ${R.essentialTotal} essential modules${why}`, first);
-      add('Trading Academy', 'academy_quiz', 'Demo knowledge quiz taken (practice, no pass mark)', R.demoQuiz ? 'pass' : (first ? 'fail' : 'warn'), (R.demoQuiz ? `Last score ${R.demoScore}%` : 'Not taken yet: Trade → Academy') + why, first);
+      // Lessons and the quiz are recommended, never forced (founder, 4 Dec 2026). The risk disclosure stays required.
+      add('Trading Academy', 'academy_essential', 'Essential Academy modules (recommended)', R.essential ? 'pass' : 'warn', `${R.essentialDone} of ${R.essentialTotal} essential modules finished · optional`, false);
+      add('Trading Academy', 'academy_quiz', 'Demo knowledge quiz (recommended)', R.demoQuiz ? 'pass' : 'warn', R.demoQuiz ? `Last score ${R.demoScore}%` : 'Not taken yet · optional', false);
       add('Trading Academy', 'academy_disclosure', 'Risk disclosure read and accepted', R.disclosure ? 'pass' : (first ? 'fail' : 'warn'), (R.disclosure ? `Accepted ${new Date(R.disclosureAt).toISOString().slice(0, 10)}` : 'Not accepted yet: Trade → Academy') + why, first);
     }
     const critical = C.filter((c) => c.critical && c.status !== 'pass');

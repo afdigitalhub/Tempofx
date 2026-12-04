@@ -1191,10 +1191,11 @@ function pgAcademy(){
   <section class="card s8"><div class="ch"><h2>Your progress</h2><span class="sp"></span><span class="chip">${A.lessonsDone} of ${A.lessonsTotal} lessons</span></div>
    <div class="acprog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
    <p class="small muted" style="margin:8px 0 0">${A.essentialDone} of ${A.essentialTotal} essential modules finished${A.available<A.lessonsTotal?` · ${A.available} of ${A.lessonsTotal} lessons published so far`:''}.</p></section>
-  <section class="card s4"><div class="ch"><h2>Before demo automation</h2></div><ul class="pflist">
-   ${req(R.essentialModules,'Essential modules',`${A.essentialDone} of ${A.essentialTotal} finished`)}
-   ${req(R.demoTest,'Demo knowledge quiz',`Practice only, no pass mark · 15 questions${T&&T.demo.taken?' · last score '+T.demo.lastScore+'%':''}`)}
-   ${req(R.riskDisclosure,'Risk disclosure',R.riskDisclosure?'Accepted':'Read it and type I UNDERSTAND')}</ul>
+  <section class="card s4"><div class="ch"><h2>Before using the bot</h2></div><ul class="pflist">
+   ${req(R.riskDisclosure,'Risk disclosure (required)',R.riskDisclosure?'Accepted':'Read it and type I UNDERSTAND')}
+   ${req(R.essentialModules,'Essential modules (recommended)',`${A.essentialDone} of ${A.essentialTotal} finished`)}
+   ${req(R.demoTest,'Demo knowledge quiz (recommended)',`Practice only, no pass mark · 15 questions${T&&T.demo.taken?' · last score '+T.demo.lastScore+'%':''}`)}
+</ul>
    <div class="tools" style="margin-top:10px"><button class="btn sm${R.demoTest?'':' pri'}" data-act="actest" data-k="demo">${R.demoTest?'Retake the quiz':'Take the quiz'}</button><button class="btn sm${R.riskDisclosure?'':' pri'}" data-act="acdisc">${R.riskDisclosure?'View disclosure':'Read the disclosure'}</button></div>
    <p class="small muted" style="margin:8px 0 0">${esc(R.note||'')}</p></section>
   <section class="card s12"><div class="ch"><h2>Live risk test</h2><span class="sp"></span>${T&&T.live.passed?'<span class="chip">Passed</span>':'<span class="chip mut">90% to pass</span>'}<span class="chip amb">Live trading locked</span></div>
