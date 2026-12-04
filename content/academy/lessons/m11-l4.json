@@ -1,0 +1,69 @@
+{
+ "id": "m11-l4",
+ "module": 11,
+ "n": 4,
+ "title": "How to stop everything fast",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Know your stop buttons before you need them. TEMPOFX gives you several ways to stop trading, from gentle to complete."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Pause: no new trades; open trades keep their stop loss and take profit.",
+    "Emergency stop: closes the TEMPOFX bot's open trades and stops the bot. Your own manual trades are never touched.",
+    "Revoke the trade key: the Trader can no longer act for TEMPOFX.",
+    "In MT5: switch off Algo Trading, or close MT5."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "On 4 December 2026 the emergency stop was tested live with the founder's MT5: the Trader received the command and answered in 11 seconds, with nothing to close and no errors."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Pause stops new trades.",
+    "Emergency stop closes the bot's trades.",
+    "Algo Trading off in MT5 stops all automated trading there."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Which button closes the bot's open trades?",
+   "o": [
+    "Pause",
+    "Emergency stop",
+    "Refresh"
+   ],
+   "a": 1,
+   "why": "Emergency stop closes TEMPOFX's trades and stops the bot."
+  },
+  {
+   "q": "Does the emergency stop close your own manual trades?",
+   "o": [
+    "Yes",
+    "No, only the bot's trades",
+    "Only losing ones"
+   ],
+   "a": 1,
+   "why": "It only touches trades opened by the TEMPOFX bot."
+  },
+  {
+   "q": "How fast did the real emergency stop test answer?",
+   "o": [
+    "11 seconds",
+    "11 minutes",
+    "It failed"
+   ],
+   "a": 0,
+   "why": "The Trader answered in 11 seconds."
+  }
+ ]
+}

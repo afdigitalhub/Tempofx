@@ -1,0 +1,64 @@
+{
+ "id": "m10-l2",
+ "module": 10,
+ "n": 2,
+ "title": "Demo vs live accounts",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A demo account trades with virtual money at real market prices. A live account trades with real money. The charts look the same, but the consequences are completely different."
+  },
+  {
+   "t": "p",
+   "text": "Demo is for learning, testing and practising: mistakes cost nothing. Fills on demo can be smoother than on live, and it is easier to stay calm when the money is not real."
+  },
+  {
+   "t": "example",
+   "title": "How TEMPOFX checks",
+   "text": "MT5 itself reports whether an account is demo or real, and TEMPOFX checks this before every bot start. Today the TEMPOFX Trader only runs on demo accounts; on a real account it does nothing."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Demo: virtual money, real prices.",
+    "Demo results can be better than live results.",
+    "TEMPOFX checks the account type from MT5 itself."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What does a demo account use?",
+   "o": [
+    "Real money",
+    "Virtual money at real prices",
+    "Old prices"
+   ],
+   "a": 1,
+   "why": "Demo uses virtual money with live market prices."
+  },
+  {
+   "q": "Why can demo results look better than live?",
+   "o": [
+    "Smoother fills and no real emotions",
+    "Demo has more pips",
+    "They can't"
+   ],
+   "a": 0,
+   "why": "Live trading adds slippage and real fear and greed."
+  },
+  {
+   "q": "On which accounts does the TEMPOFX Trader run today?",
+   "o": [
+    "Demo only",
+    "Live only",
+    "Both"
+   ],
+   "a": 0,
+   "why": "Real-money trading is locked."
+  }
+ ]
+}

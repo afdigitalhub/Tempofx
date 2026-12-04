@@ -1,0 +1,64 @@
+{
+ "id": "m12-l2",
+ "module": 12,
+ "n": 2,
+ "title": "Overtrading and revenge trading",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Overtrading is taking too many trades, often out of boredom. Revenge trading is trading bigger or faster to win back a loss. Both turn small losses into big ones."
+  },
+  {
+   "t": "p",
+   "text": "Signs: trading without a clear setup, increasing size after a loss, feeling you must win today, trading late at night out of frustration."
+  },
+  {
+   "t": "example",
+   "title": "How TEMPOFX prevents it",
+   "text": "The bot halves its risk after 3 losses in a row and stops for the day after 5. It stops new trades at the daily 2% and weekly 4% loss limits. It never increases risk to win back losses."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "No setup, no trade.",
+    "Never trade bigger to win back a loss.",
+    "Stopping for the day is a strength, not a failure."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "After a loss you double your lot size to win it back. What is that?",
+   "o": [
+    "Revenge trading",
+    "Good risk management",
+    "Hedging"
+   ],
+   "a": 0,
+   "why": "Trying to win back losses fast usually makes them bigger."
+  },
+  {
+   "q": "What does the TEMPOFX bot do after 5 losses in a row?",
+   "o": [
+    "Doubles its risk",
+    "Stops for the day",
+    "Nothing"
+   ],
+   "a": 1,
+   "why": "It takes no more trades that day."
+  },
+  {
+   "q": "Is stopping for the day after losses a failure?",
+   "o": [
+    "Yes",
+    "No, it protects your account",
+    "Only on demo"
+   ],
+   "a": 1,
+   "why": "Stopping prevents a bad day from becoming a disaster."
+  }
+ ]
+}

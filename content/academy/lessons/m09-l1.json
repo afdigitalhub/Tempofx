@@ -1,0 +1,69 @@
+{
+ "id": "m09-l1",
+ "module": 9,
+ "n": 1,
+ "title": "How a rules-based bot decides",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A rules-based bot follows the same written steps every time. It has no feelings and no hunches: if every rule passes, it trades; if any rule fails, it doesn't."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 304' role='img' aria-label='MTF v2 decision steps: trend, pullback, entry, risk, quality, order' class='adsvg'><rect x='1' y='4' width='358' height='40' rx='10' class='ad-box'/><text x='14' y='29' class='ad-md'>1. H1 trend</text><text x='350' y='29' text-anchor='end' class='ad-sm'>Is there a clear trend?</text><path d='M180 44V54' class='ad-ln'/><rect x='1' y='54' width='358' height='40' rx='10' class='ad-box'/><text x='14' y='79' class='ad-md'>2. M15 pullback</text><text x='350' y='79' text-anchor='end' class='ad-sm'>Has the price pulled back?</text><path d='M180 94V104' class='ad-ln'/><rect x='1' y='104' width='358' height='40' rx='10' class='ad-box'/><text x='14' y='129' class='ad-md'>3. M5 entry</text><text x='350' y='129' text-anchor='end' class='ad-sm'>Has the pullback ended?</text><path d='M180 144V154' class='ad-ln'/><rect x='1' y='154' width='358' height='40' rx='10' class='ad-box'/><text x='14' y='179' class='ad-md'>4. Risk check</text><text x='350' y='179' text-anchor='end' class='ad-sm'>Stop distance and spread OK?</text><path d='M180 194V204' class='ad-ln'/><rect x='1' y='204' width='358' height='40' rx='10' class='ad-box'/><text x='14' y='229' class='ad-md'>5. Quality and room</text><text x='350' y='229' text-anchor='end' class='ad-sm'>Score OK; target 2–3× risk?</text><path d='M180 244V254' class='ad-ln'/><rect x='1' y='254' width='358' height='40' rx='10' class='ad-box ad-hi'/><text x='14' y='279' class='ad-md'>6. Order</text><text x='350' y='279' text-anchor='end' class='ad-sm'>Sent with stop loss and take profit</text></svg>",
+   "caption": "MTF v2 checks these steps at every closed 5-minute candle. A NO at any step means no trade."
+  },
+  {
+   "t": "p",
+   "text": "The rules run on the TEMPOFX server. The Trader in your MT5 only carries out the decision: it places the order with its stop loss and take profit, and it refuses anything without a stop."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "Every decision is recorded with its reason. In tests, the live engine and the backtest made the same decision on 2,858 out of 2,858 candles, so what you see in a backtest is the same logic that runs live."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Fixed rules, same every time.",
+    "Any failed rule means no trade.",
+    "Every decision and its reason is recorded."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What happens if one rule fails?",
+   "o": [
+    "The bot trades anyway",
+    "No trade",
+    "The bot doubles the size"
+   ],
+   "a": 1,
+   "why": "Every rule must pass."
+  },
+  {
+   "q": "Where do the MTF v2 rules run?",
+   "o": [
+    "On the TEMPOFX server",
+    "In the broker's office",
+    "On the news page"
+   ],
+   "a": 0,
+   "why": "The server decides; the Trader in MT5 carries it out."
+  },
+  {
+   "q": "What is the last step before an order?",
+   "o": [
+    "Checking the target room and setup quality",
+    "Turning off the stop loss",
+    "Asking the member's password"
+   ],
+   "a": 0,
+   "why": "Quality and room to a 2–3× target are checked before ordering."
+  }
+ ]
+}

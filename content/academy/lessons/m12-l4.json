@@ -1,0 +1,76 @@
+{
+ "id": "m12-l4",
+ "module": 12,
+ "n": 4,
+ "title": "Scams and \"guaranteed\" returns",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Forex is a favourite cover for scams. The biggest warning sign is any promise of guaranteed or fixed returns: real trading never has them."
+  },
+  {
+   "t": "list",
+   "title": "Warning signs",
+   "items": [
+    "Guaranteed or fixed daily, weekly or monthly returns.",
+    "\"Send me money and I'll trade it for you\", especially to a personal or mobile money account.",
+    "Rewards for recruiting other people.",
+    "Requests for your passwords, PINs or card details.",
+    "Screenshots of profits with no verifiable account history.",
+    "Pressure to act fast or keep it secret."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "Ghana's Securities and Exchange Commission regularly publishes warnings about unlicensed online investment platforms, including ones offering forex trading, and advises the public to check whether a platform is licensed before investing."
+  },
+  {
+   "t": "p",
+   "text": "TEMPOFX never holds your money, never asks for passwords, never promises profits, and shows results with their losses."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Guaranteed returns = scam.",
+    "Never send trading money to a person.",
+    "Never share passwords, PINs or card details."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Someone promises 10% profit every month, guaranteed. What is it most likely to be?",
+   "o": [
+    "A scam",
+    "A safe investment",
+    "A demo account"
+   ],
+   "a": 0,
+   "why": "No real trading has guaranteed returns."
+  },
+  {
+   "q": "Someone asks you to send money to their mobile money so they can trade it. What should you do?",
+   "o": [
+    "Send it",
+    "Refuse",
+    "Send half"
+   ],
+   "a": 1,
+   "why": "Your money should stay in your own broker account."
+  },
+  {
+   "q": "Which is a warning sign?",
+   "o": [
+    "Results showing both wins and losses",
+    "Rewards for recruiting other people",
+    "A stop loss on every trade"
+   ],
+   "a": 1,
+   "why": "Recruitment rewards are typical of pyramid and Ponzi schemes."
+  }
+ ]
+}

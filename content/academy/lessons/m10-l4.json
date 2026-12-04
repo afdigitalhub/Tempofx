@@ -1,0 +1,69 @@
+{
+ "id": "m10-l4",
+ "module": 10,
+ "n": 4,
+ "title": "Keeping MT5 running",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "The bot can only trade while MT5 is open with the TEMPOFX Trader running and Algo Trading switched on. If your computer sleeps or loses internet, the bot can't act."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Keep MT5 open with the Trader on the chart.",
+    "Make sure the Algo Trading button in MT5 is on.",
+    "Stop your computer from sleeping, or use a VPS (a computer in a data centre that runs 24/5).",
+    "Check the Bot page: it shows when the Trader last connected."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "What TEMPOFX does if MT5 stops",
+   "text": "If the Trader restarts, or is offline for more than 10 minutes while the bot is running, TEMPOFX pauses the bot and notifies you. It never restarts on its own: you press Resume when you're ready. Open trades keep their stop loss and take profit inside MT5 and at the broker."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "No MT5, no bot.",
+    "Algo Trading must be on.",
+    "After a restart the bot pauses and waits for you."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Your laptop goes to sleep. What happens to the bot?",
+   "o": [
+    "It keeps trading",
+    "It can't act; TEMPOFX pauses it if offline over 10 minutes",
+    "It closes all trades"
+   ],
+   "a": 1,
+   "why": "The Trader needs MT5 running."
+  },
+  {
+   "q": "After a pause, how does the bot start again?",
+   "o": [
+    "Automatically",
+    "Only when you press Resume",
+    "Never"
+   ],
+   "a": 1,
+   "why": "TEMPOFX never restarts trading by itself."
+  },
+  {
+   "q": "What is a VPS?",
+   "o": [
+    "A computer in a data centre that can run MT5 24/5",
+    "A type of lot",
+    "A broker"
+   ],
+   "a": 0,
+   "why": "It keeps MT5 running when your own computer is off."
+  }
+ ]
+}

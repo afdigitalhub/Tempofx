@@ -1,0 +1,64 @@
+{
+ "id": "m12-l3",
+ "module": 12,
+ "n": 3,
+ "title": "Only money you can afford to lose",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Trade only with money whose loss would not change your daily life. Never use money for rent, food, school fees, health or debts, and never borrow to trade."
+  },
+  {
+   "t": "p",
+   "text": "Money you can't afford to lose changes how you trade: it creates fear, pushes you to risk more and makes it hard to follow the rules. Even good strategies have losing months."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Forex trading can lose money, including all the money in your account. Results are never guaranteed."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Only risk money you can afford to lose completely.",
+    "Never borrow to trade.",
+    "Losing months happen, even to good strategies."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Which money is fine to trade with?",
+   "o": [
+    "School fees",
+    "Money you can afford to lose completely",
+    "A loan"
+   ],
+   "a": 1,
+   "why": "Only money whose loss wouldn't change your daily life."
+  },
+  {
+   "q": "Should you borrow to trade?",
+   "o": [
+    "Yes, to earn more",
+    "No, never",
+    "Only small amounts"
+   ],
+   "a": 1,
+   "why": "Borrowed money adds pressure and can leave you in debt."
+  },
+  {
+   "q": "Can a good strategy have losing months?",
+   "o": [
+    "No",
+    "Yes",
+    "Only on demo"
+   ],
+   "a": 1,
+   "why": "Losing periods are normal."
+  }
+ ]
+}

@@ -1,0 +1,72 @@
+{
+ "id": "m10-l3",
+ "module": 10,
+ "n": 3,
+ "title": "TEMPOFX keys, never passwords",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "TEMPOFX connects with keys that you create in the app, never with your MT5 or broker password. Each key does one job, works for one account only, and can be cancelled at any time."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Bridge key: read-only account data.",
+    "Chart key: read-only prices.",
+    "Trade key: bot orders on that demo account only."
+   ]
+  },
+  {
+   "t": "p",
+   "text": "Keys are shown once when created. TEMPOFX stores only a scrambled fingerprint of each key, so not even TEMPOFX staff can read it back."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "TEMPOFX will never ask for your MT5 password, investor password, broker login, PIN or card details. Anyone who does, in TEMPOFX's name or any other, is trying to steal from you."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Keys, never passwords.",
+    "One key, one job, one account.",
+    "Revoke a key any time from Account → Connected accounts."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Someone claiming to be TEMPOFX support asks for your MT5 password. What do you do?",
+   "o": [
+    "Send it",
+    "Refuse; it's a scam",
+    "Send half of it"
+   ],
+   "a": 1,
+   "why": "TEMPOFX never asks for passwords."
+  },
+  {
+   "q": "What can a Bridge key do?",
+   "o": [
+    "Read account data only",
+    "Withdraw money",
+    "Change your password"
+   ],
+   "a": 0,
+   "why": "It is read-only."
+  },
+  {
+   "q": "Can you cancel a key?",
+   "o": [
+    "Yes, any time",
+    "No",
+    "Only once a year"
+   ],
+   "a": 0,
+   "why": "Revoke it in Connected accounts."
+  }
+ ]
+}

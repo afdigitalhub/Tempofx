@@ -1,0 +1,80 @@
+{
+ "id": "m07-l5",
+ "module": 7,
+ "n": 5,
+ "title": "ATR and volatility",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "The Average True Range (ATR) measures how much the price typically moves per candle. A high ATR means a volatile, fast market; a low ATR means a quiet one."
+  },
+  {
+   "t": "p",
+   "text": "ATR 14 is the average of the last 14 candles' ranges, including any gap from the previous close. It does not show direction, only size."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "On these EURUSD H1 candles, ATR 14 was 11.0 pips at the last complete candle (4 Dec 11:00–12:00 Ghana time). In the 72-hour window it ranged from 6.0 pips (2 Dec 06:00) to 13.5 pips (2 Dec 17:00)."
+  },
+  {
+   "t": "h",
+   "text": "How traders use ATR"
+  },
+  {
+   "t": "list",
+   "items": [
+    "Stop distance: a stop closer than the normal movement is hit by noise.",
+    "Position size: a wider stop in a volatile market means a smaller lot for the same risk.",
+    "Filters: MTF v2 only trades when volatility is within a normal range, not extremely quiet or wild."
+   ]
+  },
+  {
+   "t": "calc",
+   "k": "lot"
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "ATR = typical candle size, not direction.",
+    "Higher ATR: wider stops and smaller lots.",
+    "Very high or very low volatility carries extra risk."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "ATR rises from 5 to 12 pips. What happened?",
+   "o": [
+    "The market became more volatile",
+    "The trend turned up",
+    "Spreads fell"
+   ],
+   "a": 0,
+   "why": "ATR measures the size of moves, not their direction."
+  },
+  {
+   "q": "Volatility doubles and you keep the same money at risk with a wider stop. What happens to the lot size?",
+   "o": [
+    "It doubles",
+    "It gets smaller",
+    "It stays the same"
+   ],
+   "a": 1,
+   "why": "A wider stop needs a smaller lot for the same money at risk."
+  },
+  {
+   "q": "Does ATR show whether the price will go up or down?",
+   "o": [
+    "Yes",
+    "No, only how big moves are",
+    "Only on H1"
+   ],
+   "a": 1,
+   "why": "ATR has no direction."
+  }
+ ]
+}

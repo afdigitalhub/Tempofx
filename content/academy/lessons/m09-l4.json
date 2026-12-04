@@ -1,0 +1,75 @@
+{
+ "id": "m09-l4",
+ "module": 9,
+ "n": 4,
+ "title": "Past results don't promise future results",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Every result you see, backtest or live, describes the past. Markets change, and a strategy that worked for 18 months can stop working."
+  },
+  {
+   "t": "list",
+   "title": "Why the future can differ",
+   "items": [
+    "Markets change: interest rates, volatility and behaviour shift over time.",
+    "Small samples: 46 trades is useful evidence, but luck can still play a big part.",
+    "Costs and fills: real spreads, slippage and gaps can be worse than assumed.",
+    "Rare events: a crisis or shock may not appear in the test period at all."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "How TEMPOFX reports results",
+   "text": "Results are always labelled as backtest, demo forward or live, and never mixed. Failed strategies and failed tests are reported too. No result is ever presented as a promise of profit."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Anyone who shows you only winning months, or promises a fixed monthly return, is hiding the risk. Module 12 explains how to spot scams."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Past results describe the past only.",
+    "Small samples can be luck.",
+    "Trust results that show losses as well as wins."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "A strategy made money for 18 months in a backtest. Is future profit guaranteed?",
+   "o": [
+    "Yes",
+    "No",
+    "Only if leverage is high"
+   ],
+   "a": 1,
+   "why": "Markets change; past results are not promises."
+  },
+  {
+   "q": "Why is 46 trades a small sample?",
+   "o": [
+    "Luck can still have a big effect on the results",
+    "It is too many to count",
+    "Brokers don't allow it"
+   ],
+   "a": 0,
+   "why": "The fewer the trades, the more luck can distort results."
+  },
+  {
+   "q": "Which is a warning sign?",
+   "o": [
+    "Results showing losses and wins",
+    "A promise of a fixed monthly return",
+    "Clearly labelled backtests"
+   ],
+   "a": 1,
+   "why": "Trading returns are never fixed; promises like that hide risk."
+  }
+ ]
+}

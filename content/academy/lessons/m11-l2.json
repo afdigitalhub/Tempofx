@@ -1,0 +1,64 @@
+{
+ "id": "m11-l2",
+ "module": 11,
+ "n": 2,
+ "title": "Execution differences",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "On a live account, orders go to the real market. Fills can be slower, slippage can be bigger, and spreads can widen more than on demo, especially during news."
+  },
+  {
+   "t": "p",
+   "text": "That is why demo results should be read as a best case. Compare demo and live results over the same period before trusting either one."
+  },
+  {
+   "t": "example",
+   "title": "How TEMPOFX plans for it",
+   "text": "The bot sizes trades with a slippage allowance, checks the spread before sending, and skips an order if the price has already moved past the stop or target. Live results will still differ from demo; TEMPOFX will report them separately."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Live fills can be worse than demo.",
+    "Treat demo results as a best case.",
+    "Compare demo and live over the same period."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "When are live fills usually worst?",
+   "o": [
+    "During major news",
+    "On a quiet Tuesday morning",
+    "Never"
+   ],
+   "a": 0,
+   "why": "Fast markets cause bigger slippage."
+  },
+  {
+   "q": "How should you read demo results?",
+   "o": [
+    "As a best case",
+    "As a guarantee",
+    "As a worst case"
+   ],
+   "a": 0,
+   "why": "Live conditions are usually a little harder."
+  },
+  {
+   "q": "What does the bot do if the price has already passed the stop before the order goes out?",
+   "o": [
+    "Skips the order",
+    "Sends it anyway",
+    "Doubles the size"
+   ],
+   "a": 0,
+   "why": "It won't send an order that is already invalid."
+  }
+ ]
+}

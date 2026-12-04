@@ -1,0 +1,73 @@
+{
+ "id": "m07-l1",
+ "module": 7,
+ "n": 1,
+ "title": "Candles and timeframes",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A candle shows four prices for a period of time: where it opened, the highest and lowest prices, and where it closed. A green candle closed higher than it opened; a red one closed lower."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 214' role='img' aria-label='Parts of a candle: open, high, low and close' class='adsvg'><line x1='120' x2='120' y1='38.0' y2='162.0' class='ad-cupw' style='stroke-width:3'/><rect x='100' y='53.1' width='40' height='89.9' rx='3' class='ad-cup'/><path d='M128 38.0L180 38.0H190' class='ad-ln'/><text x='196' y='43.0' class='ad-md'>High 1.08080</text><path d='M140 53.1L180 60.0H190' class='ad-ln'/><text x='196' y='65.0' class='ad-md'>Close 1.08061</text><path d='M140 143.0L180 143.0H190' class='ad-ln'/><text x='196' y='148.0' class='ad-md'>Open 1.07948</text><path d='M128 162.0L180 165.0H190' class='ad-ln'/><text x='196' y='170.0' class='ad-md'>Low 1.07924</text><text x='0' y='16' class='ad-sm'>One real 1-hour candle, 4 Dec 11:00–12:00 Ghana time</text></svg>",
+   "caption": "This candle is green: it closed higher than it opened. The thick body runs from open to close; the thin wicks show the high and low."
+  },
+  {
+   "t": "h",
+   "text": "Timeframes"
+  },
+  {
+   "t": "p",
+   "text": "The same market can be shown with candles of different lengths: M1 (1 minute), M5, M15, M30, H1 (1 hour), H4 and D1 (1 day). One H1 candle covers the same time as twelve M5 candles. Longer timeframes show the bigger picture; shorter ones show the detail."
+  },
+  {
+   "t": "example",
+   "title": "How the TEMPOFX bot uses timeframes",
+   "text": "MTF v2 means multi-timeframe: it reads the trend on H1, looks for a pullback on M15, and times its entry on M5. The TEMPOFX chart shows all seven timeframes from your own MT5."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Each candle shows open, high, low and close.",
+    "Green closed higher; red closed lower.",
+    "Longer timeframes for direction, shorter ones for timing."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "A candle opened at 1.0800 and closed at 1.0820. What colour is it on the TEMPOFX chart?",
+   "o": [
+    "Green",
+    "Red",
+    "Grey"
+   ],
+   "a": 0,
+   "why": "It closed higher than it opened, so it is a rising (green) candle."
+  },
+  {
+   "q": "How many M5 candles fit in one H1 candle?",
+   "o": [
+    "5",
+    "12",
+    "60"
+   ],
+   "a": 1,
+   "why": "60 minutes ÷ 5 minutes = 12."
+  },
+  {
+   "q": "On which timeframe does MTF v2 read the main trend?",
+   "o": [
+    "M1",
+    "M5",
+    "H1"
+   ],
+   "a": 2,
+   "why": "It reads the trend on H1, the pullback on M15 and the entry on M5."
+  }
+ ]
+}

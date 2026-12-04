@@ -1,0 +1,77 @@
+{
+ "id": "m09-l3",
+ "module": 9,
+ "n": 3,
+ "title": "Backtest, unseen test, forward test",
+ "minutes": 8,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A strategy has to pass three different tests. Each one catches problems the others miss."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 196' role='img' aria-label='Three tests: backtest, unseen test, forward test' class='adsvg'><rect x='1' y='6' width='358' height='52' rx='10' class='ad-box'/><text x='14' y='28' class='ad-md'>Backtest</text><text x='14' y='47' class='ad-sm'>Rules replayed on past data, with costs</text><rect x='1' y='68' width='358' height='52' rx='10' class='ad-box'/><text x='14' y='90' class='ad-md'>Unseen test</text><text x='14' y='109' class='ad-sm'>Past data never used to build or tune the rules</text><rect x='1' y='130' width='358' height='52' rx='10' class='ad-box ad-hi'/><text x='14' y='152' class='ad-md'>Forward test</text><text x='14' y='171' class='ad-sm'>Running on a demo account in real time</text></svg>",
+   "caption": "TEMPOFX's MTF v2 is now in the third stage, on the founder's demo account."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Backtest: the rules are replayed on past prices, including spread, slippage and swap. Easy to fool yourself by tuning the rules until the past looks good.",
+    "Unseen test: the rules are tested on a period that was never used to design or tune them. This is the honest check.",
+    "Forward test: the rules run in real time on a demo account, with real fills and real delays."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "In TEMPOFX's research on real EURUSD data, MTF v2 had a profit factor of 1.02 on the design period (barely above break-even) and 1.83 on the unseen period. The older Strategy v1 failed its tests (profit factor 0.60 over six months) and is kept only for comparison. MTF v2's demo forward test started on 4 December 2026."
+  },
+  {
+   "t": "p",
+   "text": "Profit factor = money won ÷ money lost. Above 1 made money in that test; below 1 lost money. A good unseen result can still be partly luck when there are only a few dozen trades."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Backtest, unseen test and forward test each check something different.",
+    "Never tune rules on the unseen test and then call it proof.",
+    "Strategies that fail are retired, not hidden."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What makes an unseen test honest?",
+   "o": [
+    "The period was never used to build or tune the rules",
+    "It uses more leverage",
+    "It has no costs"
+   ],
+   "a": 0,
+   "why": "Testing on data the rules never saw avoids fooling yourself."
+  },
+  {
+   "q": "What does a profit factor of 0.60 mean?",
+   "o": [
+    "It lost money in that test",
+    "It made 60% profit",
+    "It never traded"
+   ],
+   "a": 0,
+   "why": "Below 1 means more money lost than won."
+  },
+  {
+   "q": "Which test runs in real time on a demo account?",
+   "o": [
+    "Backtest",
+    "Unseen test",
+    "Forward test"
+   ],
+   "a": 2,
+   "why": "The forward test runs live, on demo."
+  }
+ ]
+}

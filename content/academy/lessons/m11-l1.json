@@ -1,0 +1,72 @@
+{
+ "id": "m11-l1",
+ "module": 11,
+ "n": 1,
+ "title": "What changes with real money",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "With real money, every loss is real. Many traders who do well on demo struggle on live, not because the market changed, but because they did."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Fear makes people close good trades too early or skip valid ones.",
+    "Hope makes them remove stops or hold losing trades.",
+    "Money pressure makes them trade too big or too often."
+   ]
+  },
+  {
+   "t": "p",
+   "text": "The rules don't change with real money, and they shouldn't. The same small risk per trade, the same stops, the same limits."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Only move to live with money you can afford to lose completely, and start with a small amount."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Real money brings real emotions.",
+    "Keep the same rules on live as on demo.",
+    "Start small."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Why do many good demo traders struggle on live?",
+   "o": [
+    "Emotions change their behaviour",
+    "Live charts are different",
+    "Demo uses old prices"
+   ],
+   "a": 0,
+   "why": "Fear and hope push people to break their own rules."
+  },
+  {
+   "q": "Should your risk rules change on live?",
+   "o": [
+    "Yes, risk more",
+    "No, keep the same rules",
+    "Remove the stops"
+   ],
+   "a": 1,
+   "why": "The rules that protected you on demo protect you on live."
+  },
+  {
+   "q": "How much should you start live trading with?",
+   "o": [
+    "A small amount you can afford to lose",
+    "All your savings",
+    "Borrowed money"
+   ],
+   "a": 0,
+   "why": "Start small with money you can afford to lose."
+  }
+ ]
+}

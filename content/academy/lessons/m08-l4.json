@@ -1,0 +1,68 @@
+{
+ "id": "m08-l4",
+ "module": 8,
+ "n": 4,
+ "title": "Breakouts and false breaks",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A breakout is when the price closes clearly beyond support or resistance. A false break pushes through the level, then quickly comes back. False breaks are common and trap traders who chase."
+  },
+  {
+   "t": "p",
+   "text": "Ways traders avoid false breaks: wait for a candle to close beyond the level (not just touch it), check that the break goes with the bigger trend, and avoid breakouts just before major news or late on Friday."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "In the real EURUSD chart, the support zone from the previous lesson (1.08507 to 1.08587) held several times before the price finally moved lower. Until it broke, every dip into the zone looked like it might be a breakout."
+  },
+  {
+   "t": "p",
+   "text": "MTF v2 does not chase breakouts. It waits for a pullback in an established trend, which avoids many false breaks but also means it misses some fast moves. Every approach has trade-offs."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Breakout: a clear close beyond a level.",
+    "False break: the price goes through and quickly comes back.",
+    "Wait for a close, trade with the trend, avoid news times."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "What is a false break?",
+   "o": [
+    "The price goes through a level and quickly comes back",
+    "A broken internet connection",
+    "A gap"
+   ],
+   "a": 0,
+   "why": "It looks like a breakout but fails."
+  },
+  {
+   "q": "Which helps avoid false breaks?",
+   "o": [
+    "Waiting for a candle to close beyond the level",
+    "Entering on the first touch",
+    "Doubling the lot size"
+   ],
+   "a": 0,
+   "why": "A close beyond the level is stronger evidence than a touch."
+  },
+  {
+   "q": "Does MTF v2 chase breakouts?",
+   "o": [
+    "Yes, always",
+    "No, it waits for pullbacks in a trend",
+    "Only at night"
+   ],
+   "a": 1,
+   "why": "It joins trends after pullbacks instead."
+  }
+ ]
+}

@@ -406,3 +406,6 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
 .acin label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--mut)}
 .acin input{border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;font-weight:700;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums;width:100%}
 .acout{margin-top:12px;display:grid;gap:6px}.acout div{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding-top:6px;font-size:14.5px}.acout b{font-variant-numeric:tabular-nums;text-align:right}
+.adsvg .ad-cup{fill:var(--g)}.adsvg .ad-cupw{stroke:var(--g);stroke-width:1}.adsvg .ad-cdn{fill:var(--rt)}.adsvg .ad-cdnw{stroke:var(--rt);stroke-width:1}
+.adsvg .ad-ema{fill:none;stroke:#0B8A4E;stroke-width:2.2;stroke-linejoin:round}html[data-mode=dark] .adsvg .ad-ema{stroke:#3DDB8E}
+.adsvg .ad-mkup{fill:var(--g)}.adsvg .ad-mkdn{fill:var(--rt)}

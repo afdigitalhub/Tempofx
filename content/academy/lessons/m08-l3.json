@@ -1,0 +1,69 @@
+{
+ "id": "m08-l3",
+ "module": 8,
+ "n": 3,
+ "title": "Pullbacks",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A pullback is a short move against the trend before it continues. In a downtrend, the price bounces up a little, then falls again. Pullbacks give traders a better price to join the trend."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 200' role='img' aria-label='A downtrend with pullbacks' class='adsvg'><polyline points='10,40 60,110 90,85 140,150 175,118 230,180 300,140 350,195' class='ad-price' transform='translate(0,-10)'/><rect x='158' y='96' width='34' height='34' rx='6' class='ad-band'/><text x='176' y='86' text-anchor='middle' class='ad-sm ad-strong'>pullback</text><rect x='283' y='118' width='34' height='34' rx='6' class='ad-band'/><text x='300' y='108' text-anchor='middle' class='ad-sm ad-strong'>pullback</text><text x='0' y='198' class='ad-sm'>Illustration: a downtrend, with pullbacks between steps</text></svg>",
+   "caption": "Trends move in steps: a push in the trend direction, then a pullback, then another push."
+  },
+  {
+   "t": "p",
+   "text": "Selling after a pullback in a downtrend gives a higher entry price and a stop that can sit just above the pullback's peak, so the stop is closer and the reward-to-risk better."
+  },
+  {
+   "t": "example",
+   "title": "How MTF v2 uses pullbacks",
+   "text": "When the H1 trend is down, MTF v2 waits for an M15 pullback, then for an M5 signal that the pullback has ended. If the pullback grows too big, the trend may be changing and the setup is cancelled."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "A pullback is a pause against the trend.",
+    "It offers a better entry and a closer stop.",
+    "A pullback that goes too far may be a trend change."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "In a downtrend, what does a pullback look like?",
+   "o": [
+    "A short rise before the fall continues",
+    "A big fall",
+    "No movement"
+   ],
+   "a": 0,
+   "why": "It moves against the trend for a while."
+  },
+  {
+   "q": "Why trade after a pullback?",
+   "o": [
+    "Better entry price and a closer stop",
+    "It guarantees profit",
+    "Spreads are lower"
+   ],
+   "a": 0,
+   "why": "You join the trend at a better price with less risk."
+  },
+  {
+   "q": "On which timeframe does MTF v2 look for the pullback?",
+   "o": [
+    "M15",
+    "D1",
+    "M1"
+   ],
+   "a": 0,
+   "why": "H1 for trend, M15 for the pullback, M5 for the entry."
+  }
+ ]
+}

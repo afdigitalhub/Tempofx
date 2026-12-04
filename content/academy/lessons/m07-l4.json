@@ -1,0 +1,69 @@
+{
+ "id": "m07-l4",
+ "module": 7,
+ "n": 4,
+ "title": "RSI",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "The Relative Strength Index (RSI) measures how strongly the price has been rising or falling, on a scale from 0 to 100. Above 70 the recent moves have been strongly up; below 30, strongly down."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 170' role='img' aria-label='RSI 14 on real EURUSD hourly candles' class='adsvg'><text x='0' y='16' class='ad-sm'>RSI 14 on the same EURUSD H1 candles</text><rect x='4' y='66.0' width='308' height='48.0' class='ad-band'/><line x1='4' x2='312' y1='114.0' y2='114.0' class='ad-grid'/><text x='360' y='118.0' text-anchor='end' class='ad-sm'>30</text><line x1='4' x2='312' y1='90.0' y2='90.0' class='ad-grid'/><text x='360' y='94.0' text-anchor='end' class='ad-sm'>50</text><line x1='4' x2='312' y1='66.0' y2='66.0' class='ad-grid'/><text x='360' y='70.0' text-anchor='end' class='ad-sm'>70</text><polyline points='6.1,85.9 10.4,96.3 14.7,103.6 19.0,109.2 23.2,113.9 27.5,115.1 31.8,111.1 36.1,112.3 40.4,113.0 44.6,113.8 48.9,113.2 53.2,113.5 57.5,114.0 61.8,116.1 66.0,113.3 70.3,113.6 74.6,103.4 78.9,104.1 83.1,102.0 87.4,99.9 91.7,103.9 96.0,101.5 100.2,106.7 104.5,90.8 108.8,95.2 113.1,108.9 117.4,97.7 121.6,98.1 125.9,110.1 130.2,105.0 134.5,107.5 138.8,105.3 143.0,105.3 147.3,105.7 151.6,103.6 155.9,98.5 160.1,105.9 164.4,106.4 168.7,109.1 173.0,113.7 177.2,114.9 181.5,111.2 185.8,107.5 190.1,110.5 194.4,106.7 198.6,94.7 202.9,94.4 207.2,95.6 211.5,97.1 215.8,109.3 220.0,108.5 224.3,96.6 228.6,100.9 232.9,105.2 237.1,101.7 241.4,100.7 245.7,103.4 250.0,98.0 254.2,98.2 258.5,101.9 262.8,107.1 267.1,99.9 271.4,102.0 275.6,96.8 279.9,97.3 284.2,100.6 288.5,104.6 292.8,105.1 297.0,108.3 301.3,101.1 305.6,108.2 309.9,96.3' class='ad-ema'/><circle cx='61.8' cy='116.1' r='4' class='ad-dotneg'/><text x='61.8' y='134.1' text-anchor='middle' class='ad-sm ad-negb'>28</text></svg>",
+   "caption": "Real EURUSD H1 candles, Exness MT5 (founder's demo account), 1 Dec 12:00 to 4 Dec 11:00–12:00 Ghana time. Lowest RSI in the window: 28, on 2 Dec 01:00."
+  },
+  {
+   "t": "p",
+   "text": "Many people read RSI above 70 as 'overbought' and below 30 as 'oversold'. Be careful: in a strong trend RSI can stay high or low for a long time while the price keeps going. A low RSI is not a reason to buy on its own."
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "In this downtrend, RSI dipped to 28 and the price still went on to make lower lows later. At the last complete candle (4 Dec 11:00–12:00 Ghana time) RSI was 45."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "RSI runs from 0 to 100; 50 is neutral.",
+    "Above 70 strong rises; below 30 strong falls.",
+    "Extreme RSI alone is not a trade signal."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "RSI is 25. What does it tell you?",
+   "o": [
+    "Recent moves have been strongly down",
+    "The price must rise now",
+    "The market is closed"
+   ],
+   "a": 0,
+   "why": "Below 30 means strong recent falls, not a guaranteed bounce."
+  },
+  {
+   "q": "Can RSI stay below 30 while the price keeps falling?",
+   "o": [
+    "No, never",
+    "Yes, in a strong downtrend",
+    "Only on weekends"
+   ],
+   "a": 1,
+   "why": "Strong trends can keep RSI extreme for a long time."
+  },
+  {
+   "q": "What is a neutral RSI value?",
+   "o": [
+    "0",
+    "50",
+    "100"
+   ],
+   "a": 1,
+   "why": "50 means rises and falls have been balanced."
+  }
+ ]
+}

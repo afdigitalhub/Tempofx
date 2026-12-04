@@ -1,0 +1,73 @@
+{
+ "id": "m10-l1",
+ "module": 10,
+ "n": 1,
+ "title": "MT5 and brokers",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "MetaTrader 5 (MT5) is trading software. Your broker, such as Exness, holds your money and fills your orders. TEMPOFX connects to your MT5 through small add-ons, never directly to your money."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 176' role='img' aria-label='TEMPOFX connects to your MT5, which connects to your broker' class='adsvg'><rect x='1' y='4' width='358' height='46' rx='10' class='ad-box'/><text x='14' y='24' class='ad-md'>TEMPOFX</text><text x='14' y='41' class='ad-sm'>Rules, checks, chart, results</text><path d='M180 50V64' class='ad-ln'/><rect x='1' y='64' width='358' height='46' rx='10' class='ad-box ad-hi'/><text x='14' y='84' class='ad-md'>MT5 on your PC or VPS</text><text x='14' y='101' class='ad-sm'>TEMPOFX add-ons run here with your keys</text><path d='M180 110V124' class='ad-ln'/><rect x='1' y='124' width='358' height='46' rx='10' class='ad-box'/><text x='14' y='144' class='ad-md'>Broker (e.g. Exness)</text><text x='14' y='161' class='ad-sm'>Holds your money and fills orders</text></svg>",
+   "caption": "Your broker login stays inside MT5. TEMPOFX never sees it."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Bridge: reads your balance, positions and history (read-only).",
+    "Chart Feed: sends MT5's prices and candles to the TEMPOFX chart (read-only).",
+    "Trader: carries out the bot's decisions on a demo account."
+   ]
+  },
+  {
+   "t": "example",
+   "title": "Real example",
+   "text": "On the founder's account, TEMPOFX's chart candles were checked against MT5's own on all seven timeframes, and the bid and ask matched MT5's Market Watch, apart from normal movement during the seconds between the two screenshots."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "MT5 is the software; the broker holds the money.",
+    "TEMPOFX talks to MT5 through add-ons.",
+    "Your broker login never leaves MT5."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Who holds your trading money?",
+   "o": [
+    "TEMPOFX",
+    "Your broker",
+    "MetaQuotes"
+   ],
+   "a": 1,
+   "why": "Your money stays with your broker."
+  },
+  {
+   "q": "Which TEMPOFX add-on can only read your account?",
+   "o": [
+    "The Bridge",
+    "The Trader",
+    "Neither"
+   ],
+   "a": 0,
+   "why": "The Bridge is read-only."
+  },
+  {
+   "q": "Does TEMPOFX ever see your broker password?",
+   "o": [
+    "Yes",
+    "No, it stays inside MT5",
+    "Only for live accounts"
+   ],
+   "a": 1,
+   "why": "MT5 logs in; TEMPOFX uses separate keys."
+  }
+ ]
+}

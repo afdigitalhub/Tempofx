@@ -1,0 +1,74 @@
+{
+ "id": "m09-l2",
+ "module": 9,
+ "n": 2,
+ "title": "Why it skips most setups",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A disciplined bot spends most of its time doing nothing. Every rule removes weak setups, so only a small number of candles ever become trades."
+  },
+  {
+   "t": "example",
+   "title": "Real example from the MTF v2 backtest",
+   "text": "Over 18 months, MTF v2 checked 101,367 five-minute candles on real Exness EURUSD data and traded 46 times. That is about one candle in every 2,200."
+  },
+  {
+   "t": "example",
+   "title": "Real example from the forward test",
+   "text": "On its first day of the demo forward test (4 December 2026), the bot checked 17 candles before midday. Every time the answer was the same: no confirmed entry signal on M5. No trade is a normal result."
+  },
+  {
+   "t": "p",
+   "text": "On the Bot page, TEMPOFX shows how many setups were rejected today and why: market closed, no clear trend, no pullback, spread too wide, volatility outside the range, or not enough room to the target."
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Being selective doesn't make losses impossible. It means the trades that are taken follow the tested rules."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Most candles are skipped; that's by design.",
+    "MTF v2: 46 trades from 101,367 candles in its backtest.",
+    "Check the Bot page to see why setups were skipped."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "How many trades did MTF v2 make from 101,367 candles in its backtest?",
+   "o": [
+    "46",
+    "4,600",
+    "46,000"
+   ],
+   "a": 0,
+   "why": "Its rules let only a small number through."
+  },
+  {
+   "q": "The bot makes no trade all day. What does that usually mean?",
+   "o": [
+    "It is broken",
+    "No setup passed every rule",
+    "The broker closed"
+   ],
+   "a": 1,
+   "why": "No trade is a normal outcome of strict rules."
+  },
+  {
+   "q": "Where can you see why setups were skipped?",
+   "o": [
+    "On the Bot page",
+    "In the Academy only",
+    "Nowhere"
+   ],
+   "a": 0,
+   "why": "The Bot page lists rejected setups and reasons today."
+  }
+ ]
+}

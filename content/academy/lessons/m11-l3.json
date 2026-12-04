@@ -1,0 +1,72 @@
+{
+ "id": "m11-l3",
+ "module": 11,
+ "n": 3,
+ "title": "Live gates in TEMPOFX",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Real-money trading is locked in TEMPOFX today. When live access opens, each member will move to live only after passing every gate for their own account, and only by their own explicit choice."
+  },
+  {
+   "t": "list",
+   "title": "Planned live gates",
+   "items": [
+    "Essential Academy modules and the live risk test (90% pass mark).",
+    "Live risk disclosure read and accepted.",
+    "A demo period with the same strategy and pair on your own account.",
+    "Broker checks: live account confirmed by MT5, Algo Trading on, symbol details received.",
+    "Live risk settings within the live limits, and an emergency stop test on that account.",
+    "Your typed authorisation for that specific account, which you can withdraw at any time."
+   ]
+  },
+  {
+   "t": "callout",
+   "kind": "risk",
+   "text": "Finishing the Academy is one requirement among several. It is never a substitute for your own explicit authorisation, and it doesn't make trading safe."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Live is locked today.",
+    "When it opens, every gate applies to every account.",
+    "You decide, explicitly, and can withdraw any time."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Does finishing the Academy switch on live trading?",
+   "o": [
+    "Yes",
+    "No, it is one requirement among several",
+    "Only on Fridays"
+   ],
+   "a": 1,
+   "why": "Live needs every gate and your explicit authorisation."
+  },
+  {
+   "q": "Who authorises live trading on an account?",
+   "o": [
+    "TEMPOFX automatically",
+    "The member, by typing a confirmation for that account",
+    "The broker"
+   ],
+   "a": 1,
+   "why": "Only your own explicit choice switches it on."
+  },
+  {
+   "q": "Can live authorisation be withdrawn?",
+   "o": [
+    "Yes, at any time",
+    "No",
+    "Only after a year"
+   ],
+   "a": 0,
+   "why": "One tap withdraws it."
+  }
+ ]
+}

@@ -1,0 +1,67 @@
+{
+ "id": "m12-l1",
+ "module": 12,
+ "n": 1,
+ "title": "Fear and greed",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Fear and greed cause more trading losses than any chart pattern. Fear makes traders cut winners short; greed makes them hold losers, trade too big or chase moves."
+  },
+  {
+   "t": "list",
+   "items": [
+    "Fear: closing a winning trade early, skipping a valid setup after a loss.",
+    "Greed: removing a take profit, adding to a losing trade, risking more after wins.",
+    "Both: watching every tick and changing the plan mid-trade."
+   ]
+  },
+  {
+   "t": "p",
+   "text": "Rules protect you from yourself. Deciding risk, stop and target before the trade, and then leaving them alone, is the simplest defence."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Fear cuts winners; greed holds losers.",
+    "Decide before the trade, not during it.",
+    "Rules are there for the emotional moments."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "You close a winning trade early because you're scared it will turn. Which emotion is that?",
+   "o": [
+    "Fear",
+    "Greed",
+    "Neither"
+   ],
+   "a": 0,
+   "why": "Fear of losing gains cuts winners short."
+  },
+  {
+   "q": "You remove your take profit hoping for more. Which emotion?",
+   "o": [
+    "Fear",
+    "Greed",
+    "Patience"
+   ],
+   "a": 1,
+   "why": "Wanting more than the plan is greed."
+  },
+  {
+   "q": "What is the simplest defence?",
+   "o": [
+    "Decide risk, stop and target before the trade",
+    "Trade bigger",
+    "Watch every tick"
+   ],
+   "a": 0,
+   "why": "Pre-made decisions don't panic."
+  }
+ ]
+}
