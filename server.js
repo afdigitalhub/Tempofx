@@ -769,9 +769,9 @@ route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
   json(res, 200, { ok: true, made });
 });
 
-const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs });
+const academy = require('./src/academy')({ route, db, json, readJson, HttpError, bad, limit, requireUser, clientIp });
+const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy });
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
-require('./src/academy')({ route, db, json, readJson, HttpError, bad, limit, requireUser });
 
 /* ---------- static files ---------- */
 const TYPES = {

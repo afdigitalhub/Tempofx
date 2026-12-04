@@ -10,6 +10,7 @@
  * nothing here starts, unlocks or changes trading.
  */
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 
 const DIR = path.join(__dirname, '..', 'content', 'academy');
@@ -17,6 +18,7 @@ const LESSON_ID = /^m(0[1-9]|1[0-2])-l[1-9]$/;
 // Demo is for practice: the demo knowledge test is a practice quiz with no pass mark (founder, 4 Dec 2026).
 // The live risk test needs 90%, and live trading also needs every live gate and the member's explicit authorisation.
 const PASS_MARKS = { demo: null, live: 90 };
+const TEST = { demo: { n: 15, minutes: 60, waitHours: 0 }, live: { n: 25, minutes: 60, waitHours: 24, validDays: 365 } };
 
 const lessonId = (m, k) => `m${String(m).padStart(2, '0')}-l${k}`;
 
@@ -30,12 +32,26 @@ function loadContent() {
     for (const p of L.practice || []) if (!(Number.isInteger(p.a) && p.a >= 0 && p.a < p.o.length)) throw new Error('Bad answer in ' + L.id);
     lessons.set(L.id, L);
   }
-  return { catalog, lessons };
+  // Assessment banks are built from the lessons' own practice questions (plus extra live scenarios), kept on the server.
+  const essentialMods = new Set(catalog.modules.filter((m) => m.essential).map((m) => m.n));
+  const pq = [];
+  for (const L of lessons.values()) (L.practice || []).forEach((q, i) => pq.push({ id: `${L.id}#${i}`, lesson: L.id, module: L.module, ...q }));
+  const extra = JSON.parse(fs.readFileSync(path.join(DIR, 'assessments', 'live_extra.json'), 'utf8'));
+  extra.questions.forEach((q, i) => pq.push({ id: `live#${i}`, lesson: null, module: 0, ...q }));
+  const banks = {
+    demo: pq.filter((q) => essentialMods.has(q.module)),
+    live: pq.filter((q) => q.module === 0 || essentialMods.has(q.module)),
+  };
+  const byId = new Map(pq.map((q) => [q.id, q]));
+  const discText = fs.readFileSync(path.join(DIR, 'disclosures', 'risk_demo.json'), 'utf8');
+  const disclosure = JSON.parse(discText);
+  disclosure.sha256 = crypto.createHash('sha256').update(discText).digest('hex');
+  return { catalog, lessons, banks, byId, disclosure };
 }
 
 module.exports = function register(ctx) {
-  const { route, db, json, readJson, bad, HttpError, limit, requireUser } = ctx;
-  const { catalog, lessons } = loadContent();
+  const { route, db, json, readJson, bad, HttpError, limit, requireUser, clientIp } = ctx;
+  const { catalog, lessons, banks, byId, disclosure } = loadContent();
   const TOTAL = catalog.modules.reduce((s, m) => s + m.lessons.length, 0);
   const ESSENTIAL = catalog.modules.filter((m) => m.essential).length;
 
@@ -67,8 +83,8 @@ module.exports = function register(ctx) {
     // What education unlocks is shown, but it never replaces the preflight checks or the member's typed authorisation.
     s.readiness = {
       essentialModules: s.essentialDone === s.essentialTotal,
-      demoTest: false,           // Academy stage 4
-      riskDisclosure: false,     // Academy stage 4
+      demoTest: (await testsOf(u.id)).demo.taken,
+      riskDisclosure: (await disclosureOf(u.id)).accepted,
       note: 'Education is one requirement among several. Starting a bot also needs every preflight check and your typed START DEMO. Real-money trading stays locked.',
     };
     json(res, 200, s);
@@ -113,6 +129,106 @@ module.exports = function register(ctx) {
     json(res, 200, { results, correct, total: qs.length });
   });
 
+  /* ---------- tests: demo knowledge quiz (practice, no pass mark) and live risk test (90%) ---------- */
+  async function testsOf(userId) {
+    const r = await db.q(`SELECT id, kind, correct, total, pass_mark, passed, started_at, submitted_at, expires_at FROM academy_attempts WHERE user_id = $1 ORDER BY started_at DESC LIMIT 50`, [userId]);
+    const done = r.rows.filter((a) => a.submitted_at);
+    const pct = (a) => Math.round(a.correct / a.total * 100);
+    const lastDemo = done.find((a) => a.kind === 'demo');
+    const livePass = done.find((a) => a.kind === 'live' && a.passed && Date.now() - new Date(a.submitted_at) < TEST.live.validDays * 864e5);
+    const liveLast = done.find((a) => a.kind === 'live');
+    const liveWait = liveLast && !liveLast.passed ? new Date(new Date(liveLast.submitted_at).getTime() + TEST.live.waitHours * 36e5) : null;
+    const open = r.rows.find((a) => !a.submitted_at && new Date(a.expires_at) > new Date());
+    return {
+      demo: { taken: !!lastDemo, lastScore: lastDemo ? pct(lastDemo) : null, attempts: done.filter((a) => a.kind === 'demo').length, at: lastDemo && lastDemo.submitted_at },
+      live: { passed: !!livePass, lastScore: liveLast ? pct(liveLast) : null, attempts: done.filter((a) => a.kind === 'live').length, validUntil: livePass ? new Date(new Date(livePass.submitted_at).getTime() + TEST.live.validDays * 864e5) : null,
+        retryAt: liveWait && liveWait > new Date() ? liveWait : null },
+      open: open ? { id: open.id, kind: open.kind } : null,
+    };
+  }
+  async function disclosureOf(userId) {
+    const r = await db.q(`SELECT version, accepted_at FROM consents WHERE user_id = $1 AND kind = $2 AND withdrawn_at IS NULL ORDER BY accepted_at DESC LIMIT 1`, [userId, disclosure.kind]);
+    const c = r.rows[0];
+    return { accepted: !!(c && c.version === disclosure.version), acceptedAt: c && c.accepted_at, version: disclosure.version, outdated: !!(c && c.version !== disclosure.version) };
+  }
+  // What the Academy contributes to the bot's preflight checks. Education is one requirement among several.
+  async function readinessOf(userId) {
+    const s = summary(await progressOf(userId)), t = await testsOf(userId), d = await disclosureOf(userId);
+    return { essentialDone: s.essentialDone, essentialTotal: s.essentialTotal, essential: s.essentialDone === s.essentialTotal, demoQuiz: t.demo.taken, demoScore: t.demo.lastScore, disclosure: d.accepted, disclosureAt: d.acceptedAt, livePassed: t.live.passed };
+  }
+  const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const showQ = (q, order) => ({ q: q.q, o: order.map((k) => q.o[k]) });
+
+  route('GET', /^\/api\/academy\/tests$/, async (req, res) => {
+    const u = await requireUser(req);
+    json(res, 200, { ...(await testsOf(u.id)), passMarks: PASS_MARKS, sizes: { demo: TEST.demo.n, live: TEST.live.n }, banks: { demo: banks.demo.length, live: banks.live.length } });
+  });
+  route('POST', /^\/api\/academy\/tests\/(demo|live)\/start$/, async (req, res, m) => {
+    const u = await requireUser(req);
+    limit('act:' + u.id, 20, 60_000);
+    const kind = m[1], cfg = TEST[kind];
+    const t = await testsOf(u.id);
+    if (kind === 'live') {
+      const s = summary(await progressOf(u.id));
+      if (s.essentialDone < s.essentialTotal) throw bad(`Finish the ${s.essentialTotal} essential modules before the live risk test (${s.essentialDone} done so far).`);
+      if (t.live.retryAt) throw bad('You can retake the live risk test after ' + t.live.retryAt.toISOString().slice(0, 16).replace('T', ' ') + ' UTC. Meanwhile, review the lessons linked to the questions you missed.');
+    }
+    // one open attempt at a time: carry on with it
+    let a = (await db.q(`SELECT * FROM academy_attempts WHERE user_id = $1 AND kind = $2 AND submitted_at IS NULL AND expires_at > now() ORDER BY started_at DESC LIMIT 1`, [u.id, kind])).rows[0];
+    if (!a) {
+      const qs = shuffle([...banks[kind]]).slice(0, cfg.n).map((q) => ({ id: q.id, order: shuffle(q.o.map((_, k) => k)) }));
+      a = (await db.q(`INSERT INTO academy_attempts (user_id, kind, bank_version, questions, total, pass_mark, expires_at)
+                       VALUES ($1, $2, 1, $3, $4, $5, now() + ($6 || ' minutes')::interval) RETURNING *`,
+        [u.id, kind, JSON.stringify(qs), qs.length, PASS_MARKS[kind] || 0, String(cfg.minutes)])).rows[0];
+    }
+    json(res, 200, { attempt: { id: a.id, kind, expiresAt: a.expires_at, passMark: PASS_MARKS[kind], questions: a.questions.map((x) => showQ(byId.get(x.id), x.order)) } });
+  });
+  route('POST', /^\/api\/academy\/tests\/([0-9a-f-]{36})\/submit$/, async (req, res, m) => {
+    const u = await requireUser(req);
+    limit('acs:' + u.id, 30, 60_000);
+    const a = (await db.q('SELECT * FROM academy_attempts WHERE id = $1 AND user_id = $2', [m[1], u.id])).rows[0];
+    if (!a) throw new HttpError(404, 'Test not found.');
+    if (a.submitted_at) throw bad('This test was already submitted.');
+    if (new Date(a.expires_at) < new Date()) throw bad('This test expired. Start a new one.');
+    const b = await readJson(req);
+    const ans = Array.isArray(b.answers) ? b.answers : [];
+    if (ans.length !== a.questions.length || ans.some((x, i) => !Number.isInteger(x) || x < 0 || x >= a.questions[i].order.length)) throw bad('Answer every question first.');
+    const results = a.questions.map((x, i) => {
+      const q = byId.get(x.id), right = x.order.indexOf(q.a);
+      return { chosen: ans[i], answer: right, correct: ans[i] === right, why: q.why, lesson: q.lesson };
+    });
+    const correct = results.filter((r) => r.correct).length, pct = Math.round(correct / results.length * 100);
+    const passed = a.kind === 'demo' ? true : pct >= PASS_MARKS.live;
+    await db.q('UPDATE academy_attempts SET answers = $1, correct = $2, passed = $3, submitted_at = now() WHERE id = $4 AND user_id = $5 AND submitted_at IS NULL',
+      [JSON.stringify(ans), correct, passed, a.id, u.id]);
+    json(res, 200, { kind: a.kind, correct, total: results.length, percent: pct, passMark: PASS_MARKS[a.kind], passed, results,
+      note: a.kind === 'live' ? (passed ? 'Passed. This unlocks nothing today: real-money trading is locked in TEMPOFX.' : `Not passed: ${PASS_MARKS.live}% needed. You can retake it after ${TEST.live.waitHours} hours.`) : 'Practice quiz finished. There is no pass mark.' });
+  });
+
+  /* ---------- risk disclosure: read, accept with a typed confirmation, withdraw ---------- */
+  route('GET', /^\/api\/academy\/disclosure$/, async (req, res) => {
+    const u = await requireUser(req);
+    json(res, 200, { disclosure: { title: disclosure.title, version: disclosure.version, paragraphs: disclosure.paragraphs }, mine: await disclosureOf(u.id) });
+  });
+  route('POST', /^\/api\/academy\/disclosure\/accept$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('acd:' + u.id, 20, 60_000);
+    const b = await readJson(req);
+    if (b.confirm !== 'I UNDERSTAND') throw bad('Type I UNDERSTAND to accept.');
+    if (b.version !== disclosure.version) throw bad('The disclosure was updated. Please read the new version.');
+    const ip = clientIp ? clientIp(req) : null;
+    await db.q(`INSERT INTO consents (user_id, kind, version, text_sha256, ip, user_agent) VALUES ($1, $2, $3, $4, $5, $6)`,
+      [u.id, disclosure.kind, disclosure.version, disclosure.sha256, ip, String(req.headers['user-agent'] || '').slice(0, 200)]);
+    json(res, 200, { mine: await disclosureOf(u.id) });
+  });
+  route('POST', /^\/api\/academy\/disclosure\/withdraw$/, async (req, res) => {
+    const u = await requireUser(req);
+    const r = await db.q(`UPDATE consents SET withdrawn_at = now() WHERE user_id = $1 AND kind = $2 AND withdrawn_at IS NULL`, [u.id, disclosure.kind]);
+    // withdrawing consent pauses this member's running bots (open trades keep their stop loss and take profit)
+    const p = await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = 'You withdrew your risk disclosure acceptance', updated_at = now() WHERE user_id = $1 AND state = 'running'`, [u.id]);
+    json(res, 200, { withdrawn: r.rowCount, botsPaused: p.rowCount, mine: await disclosureOf(u.id) });
+  });
+
   // Founder/admin: totals only. No member's answers or individual progress.
   route('GET', /^\/api\/academy\/stats$/, async (req, res) => {
     const u = await requireUser(req);
@@ -123,5 +239,5 @@ module.exports = function register(ctx) {
     json(res, 200, { learners, lessons: r.rows });
   });
 
-  return { summary, progressOf, PASS_MARKS };
+  return { summary, progressOf, readinessOf, PASS_MARKS };
 };

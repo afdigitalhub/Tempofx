@@ -1150,7 +1150,7 @@ function pgCommunity(){
    <li>Respect other members. Report anything suspicious — moderators can warn, mute or ban.</li></ul></section></div>`}
 
 /* ---------- Trading Academy: lessons, practice and each member's own progress ---------- */
-async function loadAcademy(){if(S.loading.ac)return;S.loading.ac=1;try{S.ac=await api('GET','/api/academy');if(route()==='academy'&&!typing())render()}catch(e){if(e.status===401)showAuth('login');else toast(e.message)}finally{S.loading.ac=0}}
+async function loadAcademy(){if(S.loading.ac)return;S.loading.ac=1;try{[S.ac,S.acTs]=await Promise.all([api('GET','/api/academy'),api('GET','/api/academy/tests')]);if(route()==='academy'&&!typing())render()}catch(e){if(e.status===401)showAuth('login');else toast(e.message)}finally{S.loading.ac=0}}
 async function openLesson(id){try{S.acL=await api('GET','/api/academy/lessons/'+encodeURIComponent(id));S.acAns=[];S.acRes=null;S.acLesson=id;if(location.hash!=='#academy')location.hash='#academy';render();window.scrollTo(0,0)}catch(e){toast(e.message)}}
 function acBlock(b){
   if(b.t==='lead')return `<p class="aclead">${esc(b.text)}</p>`;
@@ -1180,20 +1180,26 @@ function acCalc(k){const C=CALC[k];if(!C)return '';const vals=Object.fromEntries
   return `<div class="accalc" data-calc="${k}"><h3>${icon('target')}${C.t}</h3><div class="acin">${C.f.map(([n,l,v,st])=>`<label>${l}<input type="number" name="${n}" value="${v}" step="${st}" min="0" inputmode="decimal"></label>`).join('')}</div><div class="acout">${calcRows(k,vals)}</div><p class="small muted" style="margin:8px 0 0">${C.n} Try your own numbers; nothing is saved.</p></div>`}
 document.addEventListener('input',e=>{const c=e.target.closest&&e.target.closest('[data-calc]');if(!c)return;const k=c.dataset.calc,vals={};c.querySelectorAll('input').forEach(i=>{const x=parseFloat(i.value);vals[i.name]=Number.isFinite(x)&&x>=0?x:0});c.querySelector('.acout').innerHTML=calcRows(k,vals)});
 function pgAcademy(){
+  if(S.acT)return pgTest();
+  if(S.acDisc)return pgDisclosure();
   if(S.acLesson&&S.acL)return pgLesson();
   const h=topbar('Trading Academy','Learn forex step by step, at your own pace. Your progress is private to you.');
   const A=S.ac;if(!A){if(!S.loading.ac)setTimeout(loadAcademy,0);return h+loadingCard('Loading the Academy…')}
-  const pct=Math.round(A.lessonsDone/A.lessonsTotal*100),R=A.readiness||{};
+  const pct=Math.round(A.lessonsDone/A.lessonsTotal*100),R=A.readiness||{},T=S.acTs;
   const req=(ok,t,sub)=>`<li class="${ok?'ok':''}"><span class="pfi ${ok?'pos':'mut'}">${icon(ok?'check':'clock')}</span><div><b>${t}</b><p>${sub}</p></div></li>`;
   return h+`<div class="grid">
   <section class="card s8"><div class="ch"><h2>Your progress</h2><span class="sp"></span><span class="chip">${A.lessonsDone} of ${A.lessonsTotal} lessons</span></div>
    <div class="acprog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-   <p class="small muted" style="margin:8px 0 0">${A.essentialDone} of ${A.essentialTotal} essential modules finished · ${A.available} of ${A.lessonsTotal} lessons published so far, more are being added.</p></section>
+   <p class="small muted" style="margin:8px 0 0">${A.essentialDone} of ${A.essentialTotal} essential modules finished${A.available<A.lessonsTotal?` · ${A.available} of ${A.lessonsTotal} lessons published so far`:''}.</p></section>
   <section class="card s4"><div class="ch"><h2>Before demo automation</h2></div><ul class="pflist">
    ${req(R.essentialModules,'Essential modules',`${A.essentialDone} of ${A.essentialTotal} finished`)}
-   ${req(R.demoTest,'Demo knowledge quiz','Coming soon · practice only, no pass mark')}
-   ${req(R.riskDisclosure,'Risk disclosure','Coming soon')}</ul>
-   <p class="small muted" style="margin:6px 0 0">${esc(R.note||'')}</p></section>
+   ${req(R.demoTest,'Demo knowledge quiz',`Practice only, no pass mark · 15 questions${T&&T.demo.taken?' · last score '+T.demo.lastScore+'%':''}`)}
+   ${req(R.riskDisclosure,'Risk disclosure',R.riskDisclosure?'Accepted':'Read it and type I UNDERSTAND')}</ul>
+   <div class="tools" style="margin-top:10px"><button class="btn sm${R.demoTest?'':' pri'}" data-act="actest" data-k="demo">${R.demoTest?'Retake the quiz':'Take the quiz'}</button><button class="btn sm${R.riskDisclosure?'':' pri'}" data-act="acdisc">${R.riskDisclosure?'View disclosure':'Read the disclosure'}</button></div>
+   <p class="small muted" style="margin:8px 0 0">${esc(R.note||'')}</p></section>
+  <section class="card s12"><div class="ch"><h2>Live risk test</h2><span class="sp"></span>${T&&T.live.passed?'<span class="chip">Passed</span>':'<span class="chip mut">90% to pass</span>'}<span class="chip amb">Live trading locked</span></div>
+   <p class="small" style="margin-top:0">25 harder questions on gaps, margin, leverage, losses and live execution. Available after the ${A.essentialTotal} essential modules. Passing is one of several live gates for the future; <b>it unlocks nothing today</b>, and it never replaces your own explicit authorisation.</p>
+   <div class="tools">${A.essentialDone<A.essentialTotal?`<span class="small muted">${A.essentialDone} of ${A.essentialTotal} essential modules finished</span>`:T&&T.live.retryAt?`<span class="small muted">You can retake it after ${esc(fdt(new Date(T.live.retryAt)))}</span>`:`<button class="btn sm" data-act="actest" data-k="live">${T&&T.live.attempts?'Retake the live test':'Take the live test'}</button>`}${T&&T.live.lastScore!=null?`<span class="small muted">Last score ${T.live.lastScore}%${T.live.passed?' · valid until '+esc(fd(new Date(T.live.validUntil))):''}</span>`:''}</div></section>
   ${A.modules.map(m=>`<section class="card s6 acmod"><div class="ch"><h2>${m.n}. ${esc(m.title)}</h2><span class="sp"></span>${m.essential?'<span class="chip">Essential</span>':'<span class="chip mut">Recommended</span>'}</div>
    <div class="acprog sm"><i style="width:${Math.round(m.done/m.total*100)}%"></i></div><p class="small muted" style="margin:6px 0 4px">${m.complete?'Module finished':m.done+' of '+m.total+' lessons'}</p>
    <ul class="aclessons">${m.lessons.map(l=>l.available?`<li><button class="acl${l.done?' done':''}" data-act="aclesson" data-id="${l.id}"><span class="aci">${l.done?icon('check'):l.n}</span><span class="act">${esc(l.title)}${l.reread?' <span class="chip amb">Updated: read again</span>':''}</span><span class="small muted">${l.minutes} min</span></button></li>`:`<li><span class="acl off"><span class="aci">${l.n}</span><span class="act">${esc(l.title)}</span><span class="small muted">Coming soon</span></span></li>`).join('')}</ul></section>`).join('')}
@@ -1210,6 +1216,28 @@ function pgLesson(){
    ${L.practice.map((q,i)=>{const r=R&&R.results[i];return `<div class="acq"><p><b>${i+1}. ${esc(q.q)}</b></p><div class="acopts">${q.o.map((o,j)=>{const cls=r?(j===r.answer?' right':j===r.chosen?' wrong':''):(ans[i]===j?' on':'');return `<button class="acopt${cls}" data-act="acpick" data-q="${i}" data-o="${j}"${R?' disabled':''}>${esc(o)}</button>`}).join('')}</div>${r?`<p class="small ${r.correct?'pos':'neg'}" style="margin:6px 0 0">${r.correct?'Correct.':'Not quite.'} ${esc(r.why)}</p>`:''}</div>`}).join('')}
    <div class="tools" style="margin-top:14px">${R?(N&&N.available?`<button class="btn pri" data-act="aclesson" data-id="${N.id}">Next lesson →</button>`:'')+`<button class="btn" data-act="acback">Back to modules</button><button class="btn" data-act="acretry">Try the questions again</button>`:`<button class="btn pri" data-act="acdone"${all?'':' disabled'}>Check answers and finish lesson</button>`}</div>
    <p class="small muted" style="margin:10px 0 0">Practice scores never block you: the lesson counts as finished once every question is answered.</p></section></div>`;
+}
+
+function pgTest(){
+  const T=S.acT,R=S.acTR,ans=S.acTA||[],live=T.kind==='live';
+  const all=T.questions.every((_,i)=>Number.isInteger(ans[i]));
+  return `<div class="acwrap"><button class="btn sm" data-act="acback">← Academy</button>
+  <section class="card aclesson"><p class="kick">${live?'Live risk test · 90% to pass':'Demo knowledge quiz · practice, no pass mark'}</p><h1>${live?'Live risk test':'Demo knowledge quiz'}</h1>
+   <p class="small muted" style="margin-top:-4px">${T.questions.length} questions · marked by TEMPOFX's server · ${live?'passing unlocks nothing today: real-money trading is locked':'your score is for your own learning'}</p>
+   ${R?`<div class="acres ${R.passed?'ok':'no'}"><b>${R.correct} of ${R.total} correct · ${R.percent}%</b><p>${esc(R.note)}</p></div>`:''}
+   ${T.questions.map((q,i)=>{const r=R&&R.results[i];return `<div class="acq"><p><b>${i+1}. ${esc(q.q)}</b></p><div class="acopts">${q.o.map((o,j)=>{const cls=r?(j===r.answer?' right':j===r.chosen?' wrong':''):(ans[i]===j?' on':'');return `<button class="acopt${cls}" data-act="actpick" data-q="${i}" data-o="${j}"${R?' disabled':''}>${esc(o)}</button>`}).join('')}</div>${r?`<p class="small ${r.correct?'pos':'neg'}" style="margin:6px 0 0">${r.correct?'Correct.':'Not quite.'} ${esc(r.why)}${!r.correct&&r.lesson?` <button class="lnk" data-act="aclesson" data-id="${r.lesson}">Review the lesson</button>`:''}</p>`:''}</div>`}).join('')}
+   <div class="tools" style="margin-top:14px">${R?`<button class="btn pri" data-act="acback">Back to the Academy</button>`:`<button class="btn pri" data-act="actsubmit"${all?'':' disabled'}>Submit answers</button><span class="small muted">${ans.filter(Number.isInteger).length} of ${T.questions.length} answered</span>`}</div></section></div>`;
+}
+function pgDisclosure(){
+  const D=S.acDisc,d=D.disclosure,m=D.mine;
+  return `<div class="acwrap"><button class="btn sm" data-act="acback">← Academy</button>
+  <article class="card aclesson"><p class="kick">Version ${esc(d.version)}</p><h1>${esc(d.title)}</h1>
+   ${d.paragraphs.map((p,i)=>i===0?`<p class="aclead">${esc(p)}</p>`:`<div class="acpt"><span>${i}</span><p>${esc(p)}</p></div>`).join('')}
+   ${m.accepted?`<div class="acres ok"><b>You accepted this disclosure on ${esc(fdt(new Date(m.acceptedAt)))}.</b><p>You can withdraw your acceptance at any time. Withdrawing pauses your running bots; open trades keep their stop loss and take profit.</p></div><div class="tools"><button class="btn" data-act="acdiscw">Withdraw my acceptance</button></div>`:
+   `<label class="acchk"><input type="checkbox" id="acdchk"> I have read and understood every point above.</label>
+    <label class="small" style="display:grid;gap:6px;margin-top:10px">Type <b>I UNDERSTAND</b> to accept<input id="acdtxt" class="inp" autocomplete="off" autocapitalize="characters" placeholder="I UNDERSTAND"></label>
+    <div class="tools" style="margin-top:12px"><button class="btn pri" data-act="acdisca">Accept</button></div>`}
+   <p class="small muted" style="margin:10px 0 0">Your acceptance is recorded with this version, the date and your device, so you can always see what you agreed to.</p></article></div>`;
 }
 
 const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
@@ -1264,8 +1292,15 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
-  aclesson(b){openLesson(b.dataset.id)},
-  acback(){S.acLesson=null;S.acL=null;S.acRes=null;S.ac=null;loadAcademy();render();window.scrollTo(0,0)},
+  aclesson(b){S.acT=null;S.acTR=null;S.acDisc=null;openLesson(b.dataset.id)},
+  async actest(b){try{const r=await api('POST','/api/academy/tests/'+b.dataset.k+'/start',{});S.acT=r.attempt;S.acTR=null;S.acTA=[];render();window.scrollTo(0,0)}catch(e){toast(e.message)}},
+  actpick(b){if(S.acTR)return;S.acTA=S.acTA||[];S.acTA[+b.dataset.q]=+b.dataset.o;const y=window.scrollY;render();window.scrollTo(0,y)},
+  async actsubmit(){try{S.acTR=await api('POST','/api/academy/tests/'+S.acT.id+'/submit',{answers:S.acTA});S.ac=null;render();window.scrollTo(0,0)}catch(e){toast(e.message)}},
+  async acdisc(){try{S.acDisc=await api('GET','/api/academy/disclosure');render();window.scrollTo(0,0)}catch(e){toast(e.message)}},
+  async acdisca(){const c=$('#acdchk'),t=$('#acdtxt');if(!c||!c.checked){toast('Tick the box to confirm you have read every point.');return}if(!t||t.value.trim().toUpperCase()!=='I UNDERSTAND'){toast('Type I UNDERSTAND to accept.');return}
+    try{const r=await api('POST','/api/academy/disclosure/accept',{confirm:'I UNDERSTAND',version:S.acDisc.disclosure.version});S.acDisc.mine=r.mine;S.ac=null;toast('Risk disclosure accepted');render()}catch(e){toast(e.message)}},
+  async acdiscw(){if(!confirm('Withdraw your acceptance? Your running bots will be paused.'))return;try{const r=await api('POST','/api/academy/disclosure/withdraw',{});S.acDisc.mine=r.mine;S.ac=null;toast(r.botsPaused?'Acceptance withdrawn. Your bot was paused.':'Acceptance withdrawn.');render()}catch(e){toast(e.message)}},
+  acback(){S.acLesson=null;S.acL=null;S.acRes=null;S.ac=null;S.acT=null;S.acTR=null;S.acDisc=null;loadAcademy();render();window.scrollTo(0,0)},
   acpick(b){if(S.acRes)return;S.acAns=S.acAns||[];S.acAns[+b.dataset.q]=+b.dataset.o;const y=window.scrollY;render();window.scrollTo(0,y)},
   async acdone(){const L=S.acL.lesson;try{const r=await api('POST','/api/academy/lessons/'+L.id+'/complete',{answers:S.acAns});S.acRes=r;S.acL.progress.done=true;S.ac=null;const y=window.scrollY;render();window.scrollTo(0,y);toast(r.correct===r.total?'Lesson finished. All correct!':'Lesson finished. Read the explanations below.')}catch(e){toast(e.message)}},
   acretry(){S.acRes=null;S.acAns=[];const y=window.scrollY;render();window.scrollTo(0,y)},

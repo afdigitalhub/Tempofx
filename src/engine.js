@@ -18,7 +18,7 @@ const V2_MIN_TRADER = 1.2; // break-even moves and the Friday close need Trader 
 const ORDER_TTL_MS = 10 * 60 * 1000; // an order MT5 has not confirmed within 10 minutes of being issued expires and is never re-sent
 
 module.exports = function register(ctx) {
-  const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs } = ctx;
+  const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy } = ctx;
   const n = (v) => (v == null ? null : Number(v));
 
   /* ---------- helpers ---------- */
@@ -485,6 +485,17 @@ module.exports = function register(ctx) {
     const botOpen = pos.filter((x) => Number(x.magic) === ENGINE_MAGIC);
     add('Safety', 'live_lock', 'Real-money trading locked', 'pass', 'There is no live mode in TEMPOFX; the Trader refuses real accounts');
     add('Safety', 'positions', 'Bot positions open now', 'info', botOpen.length ? `${botOpen.length} open` : 'None', false);
+    // G. Trading Academy: required before a bot's FIRST start on an account. An account whose demo forward test has
+    // already started is not blocked when it resumes after a safety pause. Education never replaces these checks
+    // or the member's typed START DEMO, and it unlocks nothing for real money.
+    if (academy) {
+      const R = await academy.readinessOf(acc.user_id);
+      const first = !eng.forward_started_at;
+      const why = first ? '' : ` · not required to resume: this account's forward test started ${new Date(eng.forward_started_at).toISOString().slice(0, 10)}`;
+      add('Trading Academy', 'academy_essential', 'Essential Academy modules finished', R.essential ? 'pass' : (first ? 'fail' : 'warn'), `${R.essentialDone} of ${R.essentialTotal} essential modules${why}`, first);
+      add('Trading Academy', 'academy_quiz', 'Demo knowledge quiz taken (practice, no pass mark)', R.demoQuiz ? 'pass' : (first ? 'fail' : 'warn'), (R.demoQuiz ? `Last score ${R.demoScore}%` : 'Not taken yet: Trade → Academy') + why, first);
+      add('Trading Academy', 'academy_disclosure', 'Risk disclosure read and accepted', R.disclosure ? 'pass' : (first ? 'fail' : 'warn'), (R.disclosure ? `Accepted ${new Date(R.disclosureAt).toISOString().slice(0, 10)}` : 'Not accepted yet: Trade → Academy') + why, first);
+    }
     const critical = C.filter((c) => c.critical && c.status !== 'pass');
     return { at: new Date().toISOString(), ok: critical.length === 0, failed: critical.map((c) => c.id), checks: C, equity, riskNow, streak, ddPct };
   }

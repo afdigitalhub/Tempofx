@@ -1,0 +1,17 @@
+{
+ "kind": "risk_demo",
+ "version": "1",
+ "title": "Risk disclosure",
+ "paragraphs": [
+  "Trading forex carries a high risk of losing money. Read this before you use TEMPOFX automation.",
+  "You can lose money, including all the money in your trading account. Only trade with money you can afford to lose.",
+  "Leverage works against you as well as for you. A small price move can cause a large loss.",
+  "A stop loss does not guarantee your maximum loss. Prices can jump past your stop, for example at the weekly open, during news or when spreads widen. Your loss can then be bigger than planned.",
+  "Past results do not promise future results. Backtests are simulations on past data. Demo results can differ from live results. TEMPOFX does not promise any profit.",
+  "Automated trading can fail. Your computer, internet, MT5, your broker or TEMPOFX can stop working, and trades may be opened, managed or closed differently from what you expect.",
+  "Your money stays with your broker. TEMPOFX never holds your funds and never asks for your broker password. Your broker's terms and protections apply, and TEMPOFX does not control them.",
+  "You are in control and responsible. You choose the account, the strategy and the risk, and you can pause or stop at any time.",
+  "Forex trading may be restricted or unregulated where you live. You are responsible for checking that you may trade. TEMPOFX is not a licensed financial adviser, and the Academy is general education, not personal financial advice.",
+  "Today TEMPOFX automation runs on demo accounts only. Real-money trading is locked."
+ ]
+}

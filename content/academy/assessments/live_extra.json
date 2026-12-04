@@ -1,0 +1,105 @@
+{
+ "version": 1,
+ "questions": [
+  {
+   "q": "Your stop is 10 pips away. Over the weekend the market gaps 25 pips past it. Roughly how big is the loss compared with the plan?",
+   "o": [
+    "The same as planned",
+    "About 3.5 times the planned loss",
+    "Zero, the stop protects you"
+   ],
+   "a": 1,
+   "why": "The stop fills at the first price after the gap: 35 pips instead of 10."
+  },
+  {
+   "q": "Equity $600, used margin $500. What is the margin level?",
+   "o": [
+    "83%",
+    "120%",
+    "500%"
+   ],
+   "a": 1,
+   "why": "600 ÷ 500 × 100 = 120%."
+  },
+  {
+   "q": "A $2,000 live account risks 0.5% per trade with a 12-pip stop plus 0.9 pip of spread and slippage. What lot size, rounded down?",
+   "o": [
+    "0.07",
+    "0.08",
+    "0.77"
+   ],
+   "a": 0,
+   "why": "$10 ÷ (12.9 × $10) = 0.0775, rounded down to 0.07."
+  },
+  {
+   "q": "On a live account, when is slippage most likely to be large?",
+   "o": [
+    "During major news releases",
+    "On a quiet Tuesday morning",
+    "It never happens on live"
+   ],
+   "a": 0,
+   "why": "Fast markets leave gaps between available prices."
+  },
+  {
+   "q": "After passing every live gate, who switches live trading on for your account?",
+   "o": [
+    "TEMPOFX automatically",
+    "You, by typing a confirmation for that account",
+    "The broker"
+   ],
+   "a": 1,
+   "why": "Live trading needs your explicit authorisation, per account, and you can withdraw it any time."
+  },
+  {
+   "q": "Your live account is down 8% from its peak equity. What does TEMPOFX do?",
+   "o": [
+    "Doubles the risk to recover",
+    "Opens no new trades",
+    "Removes the stop losses"
+   ],
+   "a": 1,
+   "why": "The 8% drawdown limit stops new trades; open trades keep their stops."
+  },
+  {
+   "q": "Which statement about a stop loss is true?",
+   "o": [
+    "It guarantees the maximum loss",
+    "It limits risk but can fill worse after a gap",
+    "It is only needed on demo"
+   ],
+   "a": 1,
+   "why": "Gaps and slippage can make the loss bigger than planned."
+  },
+  {
+   "q": "Demo results were good. What should you expect on live?",
+   "o": [
+    "Exactly the same results",
+    "Results that may be worse, because fills and emotions differ",
+    "Guaranteed profit"
+   ],
+   "a": 1,
+   "why": "Treat demo as a best case."
+  },
+  {
+   "q": "Which money is suitable for live trading?",
+   "o": [
+    "Money set aside for rent",
+    "Money you can afford to lose completely",
+    "A loan from a friend"
+   ],
+   "a": 1,
+   "why": "Only money whose loss would not affect your daily life."
+  },
+  {
+   "q": "With 1:500 leverage, a $300 account opens 1.00 lot of EUR/USD. The price moves 30 pips against it. What happens?",
+   "o": [
+    "A $3 loss",
+    "The whole account is lost",
+    "Nothing, leverage protects it"
+   ],
+   "a": 1,
+   "why": "30 pips × $10 = $300, the entire account."
+  }
+ ]
+}
