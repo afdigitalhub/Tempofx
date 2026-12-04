@@ -114,14 +114,14 @@ const vbadge=u=>u&&u.verified===true?`<span class="vb" role="img" aria-label="Ve
 const nameTag=u=>`<span class="nm">${esc(u.display_name)}</span>${vbadge(u)}`;
 /* ---------- pages ---------- */
 const PAGES=[
- ['dashboard','Overview','home'],['academy','Academy','book'],['bot','Bot','bot'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
+ ['dashboard','Overview','home'],['academy','Academy','book'],['bot','Bot','bot'],['signals','Signals','live'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
  ['live-trading','Chart','candles'],['market-watch','Market Watch','market'],
  ['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
  ['news','News','news'],['community','Community','people'],
  ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Build status','status']];
 // Six main destinations. Every earlier page is kept and grouped under one of them.
 const GROUPS=[
- ['trade','Trade','home',['dashboard','academy','bot','strategy','risk','backtesting']],
+ ['trade','Trade','home',['dashboard','signals','bot','academy','strategy','risk','backtesting']],
  ['chart','Chart','candles',['live-trading','market-watch']],
  ['results','Results','perf',['history','performance','insights','reports']],
  ['news','News','news',['news']],
@@ -515,7 +515,7 @@ function pgBot(){
   ${pfCard(E)}
   ${fwdCard(E)}
   <section class="card s6"><div class="ch"><h2>Engine</h2><span class="sp"></span>${E.account.account_type==='Real'?'<span class="chip neg">LIVE · real money</span>':'<span class="chip amb">DEMO</span>'}<span class="chip ${st==='running'?'':st==='stopped'?'neg':'mut'}">${STATE_LABEL[st]}</span></div>
-  <div class="kvlist"><div><span>Account</span><b>Exness MT5 ${esc(E.account.account_type)} #${esc(E.account.login)}</b></div><div><span>Market</span><b>${esc(e.symbol)}</b></div><div><span>Strategy</span><b>${esc((e.params&&e.params.version)||'MTF v1')} · version ${e.params_version}${e.approved_at?' · approved '+fd(new Date(e.approved_at)):' · baseline'}</b></div>
+  <div class="kvlist"><div><span>Account</span><b>Exness MT5 ${esc(E.account.account_type)} #${esc(E.account.login)}</b></div><div><span>Market</span><b>${esc(e.symbol)}</b></div><div><span>Trading mode</span><b>${({signals:'Signals only',manual:'Manual approval',auto:'Automated'})[e.exec_mode||'auto']} · <a class="lnk" href="#signals">change</a></b></div><div><span>Strategy</span><b>${esc((e.params&&e.params.version)||'MTF v1')} · version ${e.params_version}${e.approved_at?' · approved '+fd(new Date(e.approved_at)):' · baseline'}</b></div>
   <div><span>TEMPOFX Trader in MT5</span><b class="${online?'pos':''}">${online?'Connected':'Not connected'}${e.trader_version?' · v'+esc(e.trader_version)+(e.trader_build?' (build '+esc(e.trader_build)+')':''):''}${e.last_poll_at?' · '+since(e.last_poll_at):''}</b></div><div><span>Last analysis</span><b>${e.last_tick_at?fdt(new Date(e.last_tick_at)):'—'}</b></div>${e.trader_status?`<div><span>Trader says</span><b class="small" style="font-weight:600">${esc(e.trader_status)}</b></div>`:''}${e.command==='close_all'?'<div><span>Emergency stop</span><b class="neg">Waiting for the Trader to close bot positions</b></div>':''}</div>
   ${st==='paused'&&e.paused_reason?`<div class="demo err" style="margin:12px 0 0"><span class="tag">PAUSED</span><span>${esc(e.paused_reason)}. The bot never restarts by itself — press Resume when you are ready.</span></div>`:''}
   <div class="tools" style="margin-top:14px">${ctrl}<a class="btn" href="#live-trading">${icon('candles')}Open chart</a></div>
@@ -618,6 +618,41 @@ function pgLive(){
   <section class="card s12"><div class="ch"><h2>Trade replay</h2><span class="sp"></span><span class="small muted">see the chart around each entry and exit</span></div><div id="treplaylist">${tradeReplayList()}</div></section></div>`;
 }
 function tradeReplayList(){const T=(D.real?D.trades:[]).slice(-(TERM.more?60:(innerWidth<600?6:12))).reverse();return T.length?`<div class="scroll"><table class="stack"><thead><tr><th>Closed</th><th>Pair</th><th>Type</th><th>By</th><th class="r">Lots</th><th>Result</th><th class="r">Net</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${fdt(t.close)}</td><td>${esc(t.sym)}</td><td><span class="side-b ${t.side}">${t.side}</span></td><td>${isBotTrade(t)?'<span class="chip">TEMPOFX bot</span>':esc(t.strat)}</td><td class="r">${t.lot.toFixed(2)}</td><td><span class="res ${t.res}">${t.res}</span></td><td class="r ${t.net>=0?'pos':'neg'}"><b>${money(t.net,1)}</b></td><td><button class="btn sm" data-act="treplay" data-id="${esc(t.id)}">Replay</button></td></tr>`).join('')}</tbody></table></div>${!TERM.more&&D.trades.length>T.length?'<button class="btn sm" data-act="tmore" style="margin-top:10px">Show more trades</button>':''}`:'<p class="muted small" style="margin:0">No closed trades from your MT5 account yet. Real trades appear here once the bridge syncs them.</p>'}
+
+/* ---------- Signal Centre and trading modes ---------- */
+const SG={data:null,view:'active',rej:null,stats:null,timer:null,on:false,sess:0};
+const SG_MODES=[['signals','Signals only','You get every signal with entry, stop loss and take profit. The bot never places an order.','bell'],['manual','Manual approval','The bot prepares each order with its lot size; nothing is sent to MT5 until you approve it.','check'],['auto','Automated','The bot places each approved-strategy order itself, with a stop loss, within your risk limits.','bot']];
+const SG_ST={active:['Active',''],pending:['Waiting for you','amb'],executed:['Trade open',''],won:['Won',''],lost:['Lost','neg'],breakeven:['Break-even','mut'],expired:['Expired','mut'],failed:['Failed','neg'],rejected:['Rejected by a risk limit','neg'],declined:['Declined','mut']};
+const SG_PARTS={trend:['Trend',25],pullback:['Pullback',20],confirmation:['Confirmation',15],room:['Room to target',20],execution:['Spread vs stop',10],session:['Session',10]};
+async function sgLoad(){const sess=SG.sess;const[d]=await Promise.all([api('GET','/api/signals?view='+(['active','closed','expired','rejected'].includes(SG.view)?SG.view:'all'))]);if(sess!==SG.sess)return;SG.data=d;
+  if(SG.view==='rejected')SG.rej=await api('GET','/api/signals/rejected');if(SG.view==='perf')SG.stats=await api('GET','/api/signals/stats')}
+async function sgInit(){clearTimeout(SG.timer);const sess=++SG.sess;try{await sgLoad();if(sess===SG.sess&&route()==='signals'&&!typing())render()}catch(e){if(e.status===401)return showAuth('login');toast(e.message)}
+  const loop=async()=>{if(sess!==SG.sess||route()!=='signals')return;try{if(document.visibilityState==='visible'){await sgLoad();if(sess===SG.sess&&route()==='signals'&&!typing()&&!($('#veil')&&$('#veil').classList.contains('open')))render()}}catch(e){}SG.timer=setTimeout(loop,15000)};SG.timer=setTimeout(loop,15000)}
+function sgCard(x){const st=SG_ST[x.status]||[x.status,'mut'],dg=x.digits??5,f=v=>v==null?'—':(+v).toFixed(dg),buy=x.side==='BUY';
+  const parts=x.scoreParts?Object.entries(SG_PARTS).filter(([k])=>x.scoreParts[k]!=null).map(([k,[l,m]])=>`<span class="sgp"><small>${l}</small><b>${x.scoreParts[k]}/${m}</b></span>`).join(''):'';
+  const left=x.status==='pending'&&!x.approvedAt?Math.max(0,Math.round((Date.parse(x.expiresAt)-Date.now())/60000)):null;
+  const res=['won','lost','breakeven'].includes(x.status)?`<div class="sgres ${x.status==='won'?'pos':x.status==='lost'?'neg':''}"><b>${x.resultR!=null?(x.resultR>0?'+':'')+x.resultR.toFixed(2)+'R':st[0]}</b>${x.net!=null?` · ${money(x.net,1)}`:''} · <span class="small">${x.source==='trade'?'real MT5 trade':'tracked on MT5 prices — no trade was placed'}</span>${x.closedAt?` · ${fdt(new Date(x.closedAt))}`:''}</div>`:'';
+  return `<article class="sgcard ${x.status}"><div class="sgh"><span class="side-b ${x.side}">${x.side}</span><b class="sgsym">${esc(x.symbol)}</b><span class="chip mut">${esc(x.timeframe)}</span><span class="chip ${st[1]}">${st[0]}</span><span class="sp"></span><span class="small muted">${fdt(new Date(x.createdAt))}</span></div>
+   <div class="sglv"><div><small>Entry</small><b class="num">${f(x.entry)}</b></div><div><small>Stop loss</small><b class="num neg">${f(x.sl)}</b></div><div><small>Take profit</small><b class="num pos">${f(x.tp)}</b></div><div><small>Reward : risk</small><b class="num">1:${x.rr!=null?x.rr.toFixed(2):'—'}</b></div>${x.score!=null?`<div><small>Setup quality</small><b class="num">${x.score}/100</b></div>`:''}${x.volume!=null?`<div><small>Lots</small><b class="num">${(+x.volume).toFixed(2)}</b></div>`:''}</div>
+   ${parts?`<div class="sgparts">${parts}</div>`:''}
+   <p class="small" style="margin:8px 0 4px"><b>Why:</b> ${esc(x.explanation||'')}</p><p class="small muted" style="margin:0"><b>Expiry and invalidation:</b> ${esc(x.invalidation||'')}</p>
+   <p class="small muted" style="margin:4px 0 0">${esc(x.strategy)} · ${esc(x.modeLabel||x.mode)} · ${esc(x.accountType)} account${x.ticket?' · MT5 ticket '+esc(x.ticket):''}${x.fillPrice?' · filled '+f(x.fillPrice):''}${x.reason?' · '+esc(x.reason):''}</p>
+   ${res}${left!=null?`<div class="tools" style="margin-top:10px"><button class="btn pri" data-act="sgapprove" data-id="${x.id}">${icon('check')}Approve order</button><button class="btn" data-act="sgdecline" data-id="${x.id}">Decline</button><span class="small" style="color:var(--at);font-weight:600">${left} min left</span></div>`:''}</article>`}
+function sgStatsTable(title,rows){if(!rows.length)return '';return `<h3 class="sgt">${title}</h3><div class="scroll"><table class="stack"><thead><tr><th></th><th>Result from</th><th class="r">Signals</th><th class="r">Won</th><th class="r">Lost</th><th class="r">Win rate</th><th class="r">Total R</th><th class="r">Net</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r.key)}</b></td><td>${r.source==='trade'?'Real MT5 trades':'MT5 prices (no trade)'}</td><td class="r">${r.n}</td><td class="r pos">${r.won}</td><td class="r neg">${r.lost}</td><td class="r">${r.winRate!=null?r.winRate+'%':'—'}</td><td class="r ${r.sumR>0?'pos':r.sumR<0?'neg':''}">${r.sumR!=null?(r.sumR>0?'+':'')+r.sumR+'R':'—'}</td><td class="r">${r.net!=null?money(r.net,1):'—'}</td></tr>`).join('')}</tbody></table></div>`}
+function pgSignals(){
+  const h=topbar('Signal Centre','Every setup the approved strategy finds on your broker\'s real prices, and what happened to it.');
+  if(!ACC())return h+emptyConnect('Signals appear once your MT5 account is connected and the TEMPOFX Trader is running.');
+  const d=SG.data;if(!d)return h+'<div class="grid"><section class="card s12"><p class="muted">Loading signals…</p></section></div>';
+  const c=d.counts||{},tabs=[['active','Active',c.active],['closed','Closed',c.closed],['expired','Expired',c.expired],['rejected','Rejected setups',null],['perf','Performance',null]];
+  let body='';
+  if(SG.view==='rejected'){const R=(SG.rej&&SG.rej.items)||[];body=R.length?`<div class="scroll"><table class="stack"><thead><tr><th>Time</th><th>Pair</th><th>Stopped by</th><th>Reason</th></tr></thead><tbody>${R.map(x=>`<tr><td>${fdt(new Date(x.at))}</td><td>${esc(x.symbol)}${x.side?` <span class="side-b ${x.side}">${x.side}</span>`:''}</td><td><span class="chip ${x.by==='risk'?'neg':'mut'}">${x.by==='risk'?'Risk limit':x.by==='quality'?'Quality score':'Target too close'}</span></td><td class="small">${esc(x.reason)}</td></tr>`).join('')}</tbody></table></div>`:'<p class="muted">No rejected setups yet. When the strategy finds a setup but its quality rules or your risk limits turn it down, it is listed here with the reason.</p>'}
+  else if(SG.view==='perf'){const P=SG.stats;body=!P?'<p class="muted">Loading…</p>':(P.bySymbol.length?sgStatsTable('By instrument',P.bySymbol)+sgStatsTable('By timeframe',P.byTimeframe)+sgStatsTable('By strategy',P.byStrategy)+sgStatsTable('By trading mode',P.byMode):'<p class="muted">No closed signals yet, so there is no performance to show. Nothing is estimated or invented: results appear here only after real signals close.</p>')+`<p class="small muted">${esc(P?P.note:'')}</p>`}
+  else{const L=d.signals||[];body=L.length?L.map(sgCard).join(''):`<p class="muted">${SG.view==='active'?(d.state==='running'?`No active signal. The bot is checking ${esc(d.botSymbol||'the market')} on every M5 candle and has not found a complete setup that passes every rule.`:'No active signal. Start the bot on the Bot page so it can analyse the market.'):SG.view==='closed'?'No closed signals yet.':'Nothing here yet.'}</p>`}
+  return h+`<div class="grid"><section class="card s12"><div class="ch"><h2>${icon('bot')}Trading mode</h2><span class="sp"></span><span class="chip">${esc(d.modeLabel)}</span>${c.pending?`<span class="chip amb">${c.pending} waiting for you</span>`:''}</div>
+   <div class="sgmodes">${SG_MODES.map(([k,l,t,ic])=>`<button class="sgmode${d.mode===k?' on':''}" data-act="sgmode" data-m="${k}" aria-pressed="${d.mode===k}"><span>${icon(ic)}<b>${l}</b>${d.mode===k?'<span class="chip">Current</span>':''}</span><small>${t}</small></button>`).join('')}</div>
+   <p class="small muted" style="margin:8px 0 0">Every mode uses the same approved strategy, the same risk limits and a stop loss on every order. The mode only decides who presses the button.</p></section>
+   <section class="card s12"><div class="filters sgtabs" role="tablist">${tabs.map(([k,l,n])=>`<button class="${SG.view===k?'on':''}" data-act="sgview" data-v="${k}" role="tab" aria-selected="${SG.view===k}">${l}${n!=null?` <small>${n}</small>`:''}</button>`).join('')}</div><div class="sglist">${body}</div></section></div>`;
+}
 
 /* ---------- Market Watch: every instrument the broker offers on this account, MT5's own prices ---------- */
 const MW={data:null,cat:'fav',q:'',since:null,sess:0,timer:null,full:0};
@@ -1240,7 +1275,7 @@ const fm=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDi
 function calcRows(k,vals){return CALC[k].o(vals).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}
 function acCalc(k){const C=CALC[k];if(!C)return '';const vals=Object.fromEntries(C.f.map(f=>[f[0],f[2]]));
   return `<div class="accalc" data-calc="${k}"><h3>${icon('target')}${C.t}</h3><div class="acin">${C.f.map(([n,l,v,st])=>`<label>${l}<input type="number" name="${n}" value="${v}" step="${st}" min="0" inputmode="decimal"></label>`).join('')}</div><div class="acout">${calcRows(k,vals)}</div><p class="small muted" style="margin:8px 0 0">${C.n} Try your own numbers; nothing is saved.</p></div>`}
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='accsw'){S.accSel=e.target.value;try{localStorage.setItem('tfx-acc',S.accSel)}catch(x){}S.eng=null;MW.data=null;MW.on=false;termSym(null);S.pf=null;S.cert=null;S.btSel=null;D=DEMO;loadReal(true);loadEngine();if(route()==='bot')loadPreflight();render();toast((isLiveAcc(ACC())?'LIVE account ':'Demo account ')+'#'+ACC().login)}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='accsw'){S.accSel=e.target.value;try{localStorage.setItem('tfx-acc',S.accSel)}catch(x){}S.eng=null;MW.data=null;MW.on=false;SG.data=null;SG.on=false;termSym(null);S.pf=null;S.cert=null;S.btSel=null;D=DEMO;loadReal(true);loadEngine();if(route()==='bot')loadPreflight();render();toast((isLiveAcc(ACC())?'LIVE account ':'Demo account ')+'#'+ACC().login)}});
 document.addEventListener('input',e=>{const c=e.target.closest&&e.target.closest('[data-calc]');if(!c)return;const k=c.dataset.calc,vals={};c.querySelectorAll('input').forEach(i=>{const x=parseFloat(i.value);vals[i.name]=Number.isFinite(x)&&x>=0?x:0});c.querySelector('.acout').innerHTML=calcRows(k,vals)});
 function pgAcademy(){
   if(S.acT)return pgTest();
@@ -1328,7 +1363,7 @@ function liveCard(E){
    </ol></section>`;
 }
 
-const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
+const RENDER={'dashboard':pgDashboard,'signals':pgSignals,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -1371,6 +1406,7 @@ async function copyText(t,label){try{await navigator.clipboard.writeText(t);toas
 async function loadDeliveries(){try{S.deliveries=(await api('GET','/api/notifications/deliveries')).items;if(route()==='profile'&&!typing())render()}catch(e){}}
 function afterRender(cur){
   paintBadge();
+  if(cur==='signals'){if(!SG.on){SG.on=true;sgInit()}}else if(SG.on){SG.on=false;clearTimeout(SG.timer)}
   if(cur==='market-watch'){if(!MW.on){MW.on=true;mwInit()}}else if(MW.on){MW.on=false;mwStop()}
   if(cur==='live-trading')termInit().then(()=>{if(TERM.pending){const id=TERM.pending;TERM.pending=null;termReplay(id)}});else{termStop();if(TERM.full){TERM.full=false;document.body.classList.remove('tfull')}}
   if(['bot','backtesting','live-trading','strategy'].includes(cur)&&ACC()&&!S.eng&&!S.loading.eng){S.loading.eng=1;loadEngine().finally(()=>{S.loading.eng=0})}
@@ -1381,6 +1417,14 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
+  async sgview(b){SG.view=b.dataset.v;SG.rej=null;SG.stats=null;render();try{await sgLoad();render()}catch(e){toast(e.message)}},
+  sgmode(b){const m=b.dataset.m,D0=SG.data;if(!D0||m===D0.mode)return;const L=(SG_MODES.find(x=>x[0]===m)||[])[1];
+    openSheet(`<h2>Switch to ${esc(L)}?</h2><p class="muted">${m==='auto'?'The bot will place orders on this account by itself, with a stop loss on every order and within your risk limits. The bot must be paused first.':m==='manual'?'Each order waits for your approval in the Signal Centre. If you do not approve it within 15 minutes, it expires and nothing is sent.':'The bot keeps analysing and shows every signal, but it never sends an order to MT5.'}</p>${m==='auto'?'<div class="field"><label for="sgauto">Type AUTO to confirm</label><input id="sgauto" autocomplete="off" autocapitalize="characters"></div>':''}<div class="tools" style="margin-top:12px"><button class="btn pri" data-act="sgmodego" data-m="${m}">Switch to ${esc(L)}</button><button class="btn" data-act="close">Cancel</button></div>`)},
+  async sgmodego(b){const m=b.dataset.m,c=(($('#sgauto')||{}).value||'').trim().toUpperCase();try{await api('POST','/api/engine/mode',{mode:m,confirm:c});closeSheet();toast('Trading mode changed');S.eng=null;loadEngine();await sgLoad();render()}catch(e){toast(e.message)}},
+  sgapprove(b){const x=SG.data&&SG.data.signals.find(s=>s.id===b.dataset.id);if(!x)return;const dg=x.digits??5;
+    openSheet(`<h2>Approve ${x.side} ${esc(x.symbol)}?</h2><p class="muted">${x.volume!=null?(+x.volume).toFixed(2)+' lots · ':''}entry about ${(+x.entry).toFixed(dg)} · stop loss ${(+x.sl).toFixed(dg)} · take profit ${(+x.tp).toFixed(dg)}${x.riskMoney!=null?' · risk about '+money(x.riskMoney,1):''}. The TEMPOFX Trader sends it to MT5 at the next M5 candle close (within 5 minutes) if the price is still valid. Losses are possible.</p><div class="field"><label for="sgok">Type APPROVE to confirm</label><input id="sgok" autocomplete="off" autocapitalize="characters"></div><div class="tools" style="margin-top:12px"><button class="btn pri" data-act="sgapprovego" data-id="${x.id}">Approve order</button><button class="btn" data-act="close">Cancel</button></div>`)},
+  async sgapprovego(b){const c=(($('#sgok')||{}).value||'').trim().toUpperCase();try{const r=await api('POST','/api/signals/'+b.dataset.id+'/approve',{confirm:c});closeSheet();toast(r.message||'Approved');await sgLoad();render()}catch(e){toast(e.message)}},
+  async sgdecline(b){try{await api('POST','/api/signals/'+b.dataset.id+'/decline',{});toast('Signal declined: nothing was sent to MT5');await sgLoad();render()}catch(e){toast(e.message)}},
   mwcat(b){MW.cat=b.dataset.k;MW.q='';render()},
   mwopen(b,e){if(e&&e.target&&e.target.closest('[data-act=mwfav]'))return;const r=MW.data&&MW.data.symbols.find(x=>x.s===b.dataset.s);if(r)mwSheet(r)},
   async mwfav(b,e){if(e)e.stopPropagation();const r=MW.data&&MW.data.symbols.find(x=>x.s===b.dataset.s);if(!r)return;

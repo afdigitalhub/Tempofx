@@ -18,7 +18,7 @@ const V2_MIN_TRADER = 1.2; // break-even moves and the Friday close need Trader 
 const ORDER_TTL_MS = 10 * 60 * 1000; // an order MT5 has not confirmed within 10 minutes of being issued expires and is never re-sent
 
 module.exports = function register(ctx) {
-  const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy } = ctx;
+  const { route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals } = ctx;
   const n = (v) => (v == null ? null : Number(v));
 
   /* ---------- helpers ---------- */
@@ -105,6 +105,8 @@ module.exports = function register(ctx) {
       ON CONFLICT (account_id, symbol, t) DO UPDATE SET o = EXCLUDED.o, h = EXCLUDED.h, l = EXCLUDED.l, c = EXCLUDED.c, s = EXCLUDED.s`,
     [accountId, symbol, bars.map((x) => x.t), bars.map((x) => x.o), bars.map((x) => x.h), bars.map((x) => x.l), bars.map((x) => x.c), bars.map((x) => x.s)]) : Promise.resolve());
 
+  if (signals) signals.setAccount(primaryAccount);
+
   /* ---------- the Trader EA ---------- */
   route('POST', /^\/api\/engine\/tick$/, async (req, res) => {
     const b = await readJson(req, 512 * 1024);
@@ -153,7 +155,15 @@ module.exports = function register(ctx) {
         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) ON CONFLICT (account_id, symbol, bar_time) DO NOTHING RETURNING id`,
         [acc.id, acc.user_id, symbol, barTime, outcome, r.side, r.stage, reason, JSON.stringify({ h1: r.h1, m15: r.m15, m5: r.m5, engine: analysis.engine, score: analysis.score, scoreParts: analysis.scoreParts, target: analysis.target, session: analysis.session }), extra.entry ?? null, extra.sl ?? null, extra.tp ?? null,
           extra.volume ?? null, extra.riskMoney ?? null, Math.round(spreadPips * 100) / 100, eng.params_version]);
-      return q.rowCount ? String(q.rows[0].id) : null;
+      const id = q.rowCount ? String(q.rows[0].id) : null;
+      // Signal Centre: every complete setup becomes a signal with its own life (active, pending, rejected …)
+      const sigStatus = { order: 'active', signal: 'active', awaiting: 'pending', rejected: 'rejected' }[outcome];
+      if (id && sigStatus && signals && r.side && extra.entry) {
+        const rd5 = (v) => (v == null ? v : +Number(v).toFixed(spec.digits));
+        await signals.create({ acc, eng, decisionId: id, r, symbol, barTime, status: sigStatus, reason: outcome === 'rejected' ? reason : null,
+          extra: { ...extra, entry: rd5(extra.entry), sl: rd5(extra.sl), tp: rd5(extra.tp) }, digits: spec.digits }).catch((e) => console.error('signal', e.message));
+      }
+      return id;
     };
 
     // Demo: the demo key on a demo account. Live: the live key on a REAL account that the member authorised, and MT5 must agree.
@@ -183,7 +193,30 @@ module.exports = function register(ctx) {
       if (prior.outcome === 'order' && !prior.executed_at) return reply({ action: 'open', id: String(prior.id), side: prior.side, volume: n(prior.volume), sl: n(prior.sl), tp: n(prior.tp), risk_max: riskMax(equity), magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, prior.id), reason: prior.reason });
       return reply({ action: 'none', reason: prior.reason });
     }
+    // Manual approval: an order the member approved goes to MT5 now, if the price is still valid.
+    if (signals && eng.state === 'running' && eng.exec_mode === 'manual') {
+      const ap = await signals.approvedFor(acc.id);
+      if (ap) {
+        const dir = ap.side === 'BUY' ? 1 : -1, px = ap.side === 'BUY' ? ask : bid, sl0 = Number(ap.dsl), tp0 = Number(ap.dtp), risk0 = Math.abs(Number(ap.entry) - sl0);
+        const valid = ap.side === 'BUY' ? sl0 < bid && tp0 > ask : sl0 > ask && tp0 < bid, drift = (px - Number(ap.entry)) * dir;
+        const why = new Date(ap.expires_at) < new Date() ? 'The entry window closed before MT5 could take the approved order'
+          : !valid ? 'Price reached the stop loss or the target before the approved order could be sent'
+          : drift > 0.5 * risk0 ? 'Price moved more than half the stop distance away from the signal before the order could be sent' : null;
+        if (why) await signals.expire(ap, why);
+        else {
+          const dg = spec.digits, rd = (v) => +Number(v).toFixed(dg), did = String(ap.did);
+          return reply({ action: 'open', id: did, side: ap.side, volume: Number(ap.dvol), sl: rd(sl0), tp: rd(tp0), risk_max: Math.floor(Math.max(0, equity) * risk.riskPct) / 100, magic: ENGINE_MAGIC,
+            max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, did), reason: `Sending your approved signal #${ap.id}` });
+        }
+      }
+    }
     if (!r.side) { await record('no_setup', r.reason); return reply({ action: 'none' }); }
+    // Signals only: the setup is recorded and shown; no order is ever sent.
+    if (eng.exec_mode === 'signals' && eng.state === 'running') {
+      const dg = spec.digits, rd = (v) => +Number(v).toFixed(dg);
+      await record('signal', `${r.side} signal (Signals only, no order) · ${r.reason}`, { entry: rd(r.entry), sl: rd(r.sl), tp: rd(r.tp) });
+      return reply({ action: 'none', reason: `${r.side} signal recorded (Signals only: no order)` });
+    }
     if (eng.state === 'paused') { await record('rejected', 'Bot paused: setup not taken'); return reply({ action: 'none', reason: 'Bot paused: setup not taken' }); }
 
     // Risk limits need fresh account figures from the read-only bridge; without them the bot does not trade.
@@ -222,6 +255,10 @@ module.exports = function register(ctx) {
     const dg = spec.digits, rd = (v) => +v.toFixed(dg);
     const reason = isV2 ? `${r.side} ${size.volume} lots · ${r.reason}. Risk ${size.actualRisk.toFixed(2)} (${riskPct}% incl. spread and slippage)`
       : `${r.side} ${size.volume} lots: ${r.h1.reason}; ${r.m15.reason}; ${r.m5.reason}. Risk ${size.actualRisk.toFixed(2)} (${risk.riskPct}%), target 1:${p.rr}`;
+    if (eng.exec_mode === 'manual') {
+      await record('awaiting', `${reason} · waiting for your approval`, { entry: rd(r.entry), sl: rd(r.sl), tp: rd(r.tp), volume: size.volume, riskMoney: Math.round(size.actualRisk * 100) / 100 });
+      return reply({ action: 'none', reason: `${r.side} signal waiting for approval in TEMPOFX` });
+    }
     const id = await record('order', reason, { entry: rd(r.entry), sl: rd(r.sl), tp: rd(r.tp), volume: size.volume, riskMoney: Math.round(size.actualRisk * 100) / 100 });
     if (!id) return reply({ action: 'none' });
     return reply({ action: 'open', id, side: r.side, volume: size.volume, sl: rd(r.sl), tp: rd(r.tp), risk_max: Math.floor(Math.max(0, equity) * riskPct) / 100, magic: ENGINE_MAGIC, max_spread_points: Math.round((risk.maxSpread * pip) / spec.point), deviation: 10, comment: orderComment(p, id), reason });
@@ -236,10 +273,11 @@ module.exports = function register(ctx) {
     const ok = b.ok === true, msg = String(b.message || '').slice(0, 300), ticket = /^\d{1,19}$/.test(String(b.ticket || '')) ? String(b.ticket) : null;
     const r = await db.q(`UPDATE engine_decisions SET outcome = $3, ticket = $4, fill_price = $5, exec_message = $6, executed_at = now()
       WHERE id = $1 AND account_id = $2 AND ((outcome = 'order' AND executed_at IS NULL) OR (outcome = 'failed' AND $3 = 'filled')) RETURNING side, volume, symbol`, [id, acc.id, ok ? 'filled' : 'failed', ticket, isFinite(+b.price) && +b.price > 0 ? +b.price : null, msg || (ok ? 'Order filled' : 'Order failed')]);
+    if (r.rowCount && signals) await signals.onResult(id, ok, ticket, isFinite(+b.price) && +b.price > 0 ? +b.price : null, msg || null).catch((e) => console.error('signal result', e.message));
     if (r.rowCount) {
       const d = r.rows[0];
       await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'bot', key: `bot:${id}:${ok ? 'filled' : 'failed'}`, severity: ok ? 'info' : 'critical',
-        title: ok ? `Bot opened ${d.side} ${(+d.volume).toFixed(2)} ${d.symbol} (demo)` : `Bot order failed on ${d.symbol}`,
+        title: ok ? `Bot opened ${d.side} ${(+d.volume).toFixed(2)} ${d.symbol} (${modeLabel(acc)})` : `Bot order failed on ${d.symbol}`,
         body: ok ? `Filled at ${b.price}. Ticket ${ticket}. Stop loss and take profit were set with the order.` : `MT5 said: ${msg || 'unknown error'}. No position was opened.` });
     }
     json(res, 200, { ok: true });
@@ -611,7 +649,7 @@ module.exports = function register(ctx) {
       engine: { state: eng.state, mode: eng.mode, symbol: eng.symbol, params: eng.params, params_version: eng.params_version, approved_at: eng.approved_at, approved_backtest_id: eng.approved_backtest_id,
         command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request,
         trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at,
-        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON },
+        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON, exec_mode: eng.exec_mode || 'auto' },
       magic: ENGINE_MAGIC, key: key.rows[0] || null, decisions: decisions.rows.map((d) => ({ ...d, id: String(d.id), ticket: d.ticket ? String(d.ticket) : null })),
       today: Object.fromEntries(today.rows.map((x) => [x.outcome, x.n])), events: events.rows,
       history: { candles: hist.rows[0].n, from: hist.rows[0].first ? new Date((+hist.rows[0].first - off) * 1000) : null, to: hist.rows[0].last ? new Date((+hist.rows[0].last + 300 - off) * 1000) : null },
@@ -770,6 +808,27 @@ module.exports = function register(ctx) {
     await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStop', key: `lwd:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Live trading withdrawn',
       body: `No new live trades on #${acc.login}. Open trades keep their stop loss and take profit; use Emergency stop to close them.` });
     json(res, 200, { ok: true });
+  });
+
+  // Trading mode per account: Signals only, Manual approval or Automated.
+  route('POST', /^\/api\/engine\/mode$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('mode:' + u.id, 20, 60 * 60 * 1000);
+    const b = await readJson(req);
+    const acc = await primaryAccount(u, req);
+    const eng = await engineRow(acc);
+    const mode = String(b.mode || '');
+    if (!signals || !signals.MODES.includes(mode)) throw bad('Choose Signals only, Manual approval or Automated.');
+    if (mode === eng.exec_mode) return json(res, 200, { ok: true, mode });
+    // Moving to a mode that sends orders without asking needs the bot paused first; moving to a safer mode is always allowed.
+    if (mode === 'auto' && eng.state === 'running') throw bad('Pause the bot first, then switch to Automated.');
+    if (mode === 'auto' && String(b.confirm || '') !== 'AUTO') throw bad('Type AUTO to let the bot place orders without asking you.');
+    await db.q(`UPDATE engine_settings SET exec_mode = $2, updated_at = now() WHERE account_id = $1`, [acc.id, mode]);
+    // signals waiting for approval cannot be approved any more once the account leaves Manual approval
+    if (mode !== 'manual') for (const s of (await db.q(`SELECT * FROM signals WHERE account_id = $1 AND status = 'pending'`, [acc.id])).rows) await signals.expire(s, 'Trading mode changed before it was approved');
+    await event(acc, u.id, 'mode', `Trading mode: ${signals.MODE_LABEL[mode]} (was ${signals.MODE_LABEL[eng.exec_mode] || 'Automated'})`);
+    logActivity(u.id, `Trading mode for account #${acc.login}: ${signals.MODE_LABEL[mode]}`, clientIp(req));
+    json(res, 200, { ok: true, mode });
   });
 
   route('POST', /^\/api\/engine\/history-request$/, async (req, res) => {
