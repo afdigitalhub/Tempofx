@@ -75,8 +75,15 @@ module.exports = function register(ctx) {
     if (Math.random() < 0.05) db.q('UPDATE bridge_tokens SET last_used_at = now() WHERE id = $1', [acc.token_id]).catch(() => {});
     return acc;
   }
-  async function primaryAccount(u) {
-    const r = await db.q('SELECT * FROM trading_accounts WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [u.id]);
+  // Same account choice as the engine: the app's account switcher (X-Tfx-Account, ownership checked), else the first demo account.
+  async function primaryAccount(u, req) {
+    const id = req ? String(req.headers['x-tfx-account'] || '') : '';
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) {
+      const o = await db.q('SELECT * FROM trading_accounts WHERE id = $1 AND user_id = $2', [id, u.id]);
+      if (o.rowCount) return o.rows[0];
+      throw new HttpError(404, 'Account not found.');
+    }
+    const r = await db.q(`SELECT * FROM trading_accounts WHERE user_id = $1 ORDER BY (account_type = 'Demo') DESC, created_at ASC LIMIT 1`, [u.id]);
     if (!r.rowCount) throw new HttpError(404, 'Save your Exness MT5 account first (Connected accounts).');
     return r.rows[0];
   }
@@ -84,7 +91,7 @@ module.exports = function register(ctx) {
   route('POST', /^\/api\/chart\/key$/, async (req, res) => {
     const u = await requireUser(req);
     limit('ckey:' + u.id, 10, 60 * 60 * 1000);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const key = 'tfxc_' + crypto.randomBytes(24).toString('base64url');
     await db.tx(async (c) => {
       await c.query(`UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND scope = 'chart' AND revoked_at IS NULL`, [acc.id]);
@@ -196,7 +203,7 @@ module.exports = function register(ctx) {
   }
 
   async function chartData(u, tf, before, small) {
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const st = await liveOf(acc.id);
     const eng = (await db.q('SELECT symbol, last_quote, last_poll_at FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || null;
     const feedSymbol = st.symbol || null;
@@ -253,7 +260,7 @@ module.exports = function register(ctx) {
     limit('clive:' + u.id, 400, 60 * 1000);
     const url = new URL(req.url, 'http://x');
     const tf = tfOf(url), ver = parseInt(url.searchParams.get('ver') || '0', 10) || 0;
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const st = await liveOf(acc.id);
     if (!st.symbol) return json(res, 200, { mode: 'poll', ver: st.ver });
     if (st.ver === ver) {

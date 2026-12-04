@@ -414,3 +414,16 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
 .acchk{display:flex;gap:10px;align-items:flex-start;font-weight:600;margin-top:16px;font-size:15px}.acchk input{width:20px;height:20px;margin-top:2px;accent-color:var(--g)}
 .lnk{background:none;border:0;padding:0;color:var(--gt);font-weight:700;text-decoration:underline;cursor:pointer;font-size:inherit}
 .inp{width:100%;font-size:16px;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:var(--bg);min-height:46px;font-weight:700;letter-spacing:.03em}.inp:focus{border-color:var(--g);outline:none;box-shadow:0 0 0 3px var(--gs)}
+/* ---------- live trading ---------- */
+.accsw{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:12px;padding:0 4px 0 8px;background:var(--card);min-height:40px}
+.accsw select{border:0;background:transparent;font-weight:700;font-size:13.5px;padding:8px 4px;color:var(--ink)}
+.accsw.live{border-color:var(--rt);background:var(--rs)}.accsw.live select{color:var(--rt)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.livecard{border:2px solid var(--rt)}.livecard h2{display:flex;align-items:center;gap:8px;color:var(--rt)}
+.livetrack{background:var(--soft);border-radius:12px;padding:10px 12px;margin:10px 0}
+.livesteps{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.livesteps li{display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:start;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.livesteps li.done{border-color:var(--g);background:var(--gs)}.livesteps p{margin:2px 0 6px;font-size:13.5px}
+.lsn{width:28px;height:28px;border-radius:9px;background:var(--soft);display:grid;place-items:center;font-weight:800;font-size:13px}.livesteps li.done .lsn{background:var(--g);color:#fff}.lsn .ic{width:16px;height:16px;stroke-width:2.6}
+.livauth{display:grid;gap:8px;margin-top:6px}.livauth label{display:grid;gap:4px;font-weight:600}.livauth select{border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--bg);font-size:15px}
+.btn.dan:disabled{opacity:.5}

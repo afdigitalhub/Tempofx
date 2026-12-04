@@ -43,6 +43,11 @@ module.exports = function register(ctx) {
     }
     return r.rows[0];
   }
+  // Live trading: only a REAL account, with the member's typed authorisation for that exact account, not withdrawn.
+  // Feature flag: LIVE_TRADING=off in the server environment switches every live account off at once (rollback).
+  const LIVE_ON = String(process.env.LIVE_TRADING || 'on').toLowerCase() !== 'off';
+  const liveAuthorised = (acc, eng) => LIVE_ON && acc.account_type === 'Real' && eng.mode === 'live' && !!eng.live_authorised_at && !eng.live_withdrawn_at;
+  const modeLabel = (acc) => (acc.account_type === 'Real' ? 'LIVE' : 'demo');
   // The TEMPOFX order number travels in the MT5 comment (max 31 characters) so every position can be matched to its decision.
   const orderComment = (p, id) => `TFX ${String(p.version || '').slice(0, 12)} #${id}`;
   const event = (acc, userId, action, detail) => db.q('INSERT INTO engine_events (account_id, user_id, action, detail) VALUES ($1, $2, $3, $4)', [acc.id, userId, action, detail || null]).catch(() => {});
@@ -51,20 +56,21 @@ module.exports = function register(ctx) {
     const r = await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = $2, updated_at = now() WHERE account_id = $1 AND state = 'running'`, [acc.id, reason]);
     if (!r.rowCount) return false;
     await event(acc, acc.user_id, 'auto_pause', reason);
-    await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'botStop', key: `apause:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Bot paused automatically (demo)',
+    await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'botStop', key: `apause:${acc.id}:${Date.now()}`, severity: 'warn', title: `Bot paused automatically (${modeLabel(acc)})`,
       body: `${reason}. No new trades until you press Resume in TEMPOFX. Open bot trades keep their stop loss and take profit.` });
     return true;
   }
 
   // Authenticates the TEMPOFX Trader: trade-scope key, active member, terminal logged into exactly this account.
   async function traderAuth(req, body) {
-    const mk = String(req.headers.authorization || '').match(/^Bearer\s+(tfxt_[A-Za-z0-9_-]{20,80})\s*$/);
+    const mk = String(req.headers.authorization || '').match(/^Bearer\s+(tfx[tl]_[A-Za-z0-9_-]{20,80})\s*$/);
     if (!mk) throw new HttpError(401, 'Trading key missing. Paste your trading key from TEMPOFX into the Trader inputs.');
     const hash = sha256(mk[1]);
     limit('trader:' + hash, 40, 60 * 1000);
-    const { rows } = await db.q(`SELECT a.*, t.id AS token_id, u.status AS user_status FROM bridge_tokens t
+    const scope = mk[1].startsWith('tfxl_') ? 'live_trade' : 'trade';
+    const { rows } = await db.q(`SELECT a.*, t.id AS token_id, t.scope AS key_scope, u.status AS user_status FROM bridge_tokens t
       JOIN trading_accounts a ON a.id = t.account_id JOIN users u ON u.id = a.user_id
-      WHERE t.token_hash = $1 AND t.scope = 'trade' AND t.revoked_at IS NULL`, [hash]);
+      WHERE t.token_hash = $1 AND t.scope = $2 AND t.revoked_at IS NULL`, [hash, scope]);
     const acc = rows[0];
     if (!acc || acc.user_status !== 'active') throw new HttpError(401, 'Trading key not recognised. Create a new trading key in TEMPOFX.');
     if (String(body.login || '') !== acc.login) throw new HttpError(403, `MT5 is logged into #${String(body.login || '?').slice(0, 20)}, but this trading key belongs to #${acc.login}.`);
@@ -104,6 +110,7 @@ module.exports = function register(ctx) {
     const acc = await traderAuth(req, b);
     const eng = await engineRow(acc);
     const settings = await notifier.settingsFor(acc.user_id), risk = riskFrom(settings), tz = jobs.tzOf(settings);
+    if (acc.account_type === 'Real') risk.riskPct = Math.min(risk.riskPct, Number(eng.live_risk_pct) || 0.25); // live risk: the member's live choice, never above 0.5%
     const symbol = String(b.symbol || '').slice(0, 40), off = Math.round(num(b.gmt_offset || 0, -50400, 50400));
     const spec = parseSpec(b.spec), bid = num(b.bid, 0, 1e7), ask = num(b.ask, 0, 1e7), equity = num(b.equity, -1e12, 1e12);
     const h1 = parseBars((b.bars || {}).h1, 'H1').slice(-MAX_BARS), m15 = parseBars((b.bars || {}).m15, 'M15').slice(-MAX_BARS), m5 = parseBars((b.bars || {}).m5, 'M5').slice(-MAX_BARS);
@@ -148,10 +155,15 @@ module.exports = function register(ctx) {
       return q.rowCount ? String(q.rows[0].id) : null;
     };
 
-    // Live trading is locked: never trade a real account.
-    if (b.trade_mode !== 'demo' || acc.account_type !== 'Demo') {
-      if (eng.state === 'running' || eng.state === 'paused') await record('blocked', 'Live trading is locked: TEMPOFX only trades demo accounts');
-      return reply({ action: 'none', reason: 'Live trading is locked: TEMPOFX only trades demo accounts' });
+    // Demo: the demo key on a demo account. Live: the live key on a REAL account that the member authorised, and MT5 must agree.
+    const demoOk = acc.key_scope === 'trade' && b.trade_mode === 'demo' && acc.account_type === 'Demo';
+    const liveOk = acc.key_scope === 'live_trade' && b.trade_mode === 'real' && liveAuthorised(acc, eng);
+    if (!demoOk && !liveOk) {
+      const why = acc.key_scope === 'live_trade'
+        ? (b.trade_mode !== 'real' || acc.account_type !== 'Real' ? 'This live key only works on the real account it was made for' : 'Live trading is not authorised for this account in TEMPOFX')
+        : 'This demo key only trades demo accounts. For a real account use a live key and TEMPOFX Trader Live';
+      if (eng.state === 'running' || eng.state === 'paused') await record('blocked', why);
+      return reply({ action: 'none', reason: why });
     }
     if (eng.state === 'off' || eng.state === 'stopped') return reply({ action: 'none', reason: eng.state === 'stopped' ? 'Bot stopped (emergency stop). Start it again in TEMPOFX.' : 'Bot is off. Start it in TEMPOFX → Bot settings.' });
     if (!symbol.toUpperCase().startsWith(eng.symbol)) { await record('blocked', `This Trader is on ${symbol}; the bot only trades ${eng.symbol}`); return reply({ action: 'none', reason: `Attach the Trader to a ${eng.symbol} chart` }); }
@@ -368,9 +380,13 @@ module.exports = function register(ctx) {
   });
 
   /* ---------- the member's own controls ---------- */
-  async function primaryAccount(u, id) {
-    if (id) return ownAccount(u, id);
-    const r = await db.q('SELECT * FROM trading_accounts WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1', [u.id]);
+  const ACC_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+  // Which account a request is about: the app's account switcher sends X-Tfx-Account; ownership is always checked.
+  // Without it: the member's first demo account, so adding a live account never changes what the demo screens show.
+  async function primaryAccount(u, x) {
+    const id = x && x.headers ? String(x.headers['x-tfx-account'] || '') : x;
+    if (id && ACC_ID.test(id)) return ownAccount(u, id);
+    const r = await db.q(`SELECT * FROM trading_accounts WHERE user_id = $1 ORDER BY (account_type = 'Demo') DESC, created_at ASC LIMIT 1`, [u.id]);
     if (!r.rowCount) throw new HttpError(404, 'Save your Exness MT5 account first (Connected accounts).');
     return r.rows[0];
   }
@@ -383,6 +399,8 @@ module.exports = function register(ctx) {
     const add = (group, id, label, status, detail, critical = true) => C.push({ group, id, label, status, detail, critical: critical && status !== 'info' });
     const now = Date.now(), ago = (t) => (t ? Math.round((now - new Date(t).getTime()) / 1000) : null);
     const settings = await notifier.settingsFor(acc.user_id), risk = riskFrom(settings);
+    const live = acc.account_type === 'Real';
+    if (live) risk.riskPct = Math.min(risk.riskPct, Number(eng.live_risk_pct) || 0.25);
     const [snap, spRow, bt, hist, pos, orders, streakRows] = await Promise.all([
       db.q('SELECT * FROM account_snapshots WHERE account_id = $1', [acc.id]).then((r) => r.rows[0] || null),
       db.q('SELECT symbol, spec, gmt_offset, updated_at FROM symbol_specs WHERE account_id = $1 AND symbol LIKE $2 ORDER BY updated_at DESC LIMIT 1', [acc.id, eng.symbol + '%']).then((r) => r.rows[0] || null),
@@ -397,11 +415,19 @@ module.exports = function register(ctx) {
     const ver = parseFloat(String(eng.trader_version || '0')) || 0;
 
     // A. Account and connections
-    add('Account and connection', 'demo_saved', 'Account saved in TEMPOFX is DEMO', acc.account_type === 'Demo' ? 'pass' : 'fail', `Exness MT5 ${acc.account_type} #${acc.login} · ${acc.server}`);
-    add('Account and connection', 'demo_mt5', 'MT5 itself reports a DEMO account', eng.trade_mode === 'demo' ? 'pass' : 'fail',
-      eng.trade_mode === 'demo' ? 'Reported by the Trader from MT5 (ACCOUNT_TRADE_MODE_DEMO)' : eng.trade_mode ? 'MT5 reports a REAL account: live trading is locked' : 'Waiting for the Trader 1.2 report (sent at every M5 candle close)');
+    if (!live) {
+      add('Account and connection', 'demo_saved', 'Account saved in TEMPOFX is DEMO', acc.account_type === 'Demo' ? 'pass' : 'fail', `Exness MT5 ${acc.account_type} #${acc.login} · ${acc.server}`);
+      add('Account and connection', 'demo_mt5', 'MT5 itself reports a DEMO account', eng.trade_mode === 'demo' ? 'pass' : 'fail',
+        eng.trade_mode === 'demo' ? 'Reported by the Trader from MT5 (ACCOUNT_TRADE_MODE_DEMO)' : eng.trade_mode ? 'MT5 reports a REAL account: use a live account in TEMPOFX for real money' : 'Waiting for the Trader 1.2 report (sent at every M5 candle close)');
+    } else {
+      add('Account and connection', 'live_saved', 'Account saved in TEMPOFX is REAL (live, real money)', 'pass', `Exness MT5 Real #${acc.login} · ${acc.server}`);
+      add('Account and connection', 'live_mt5', 'MT5 itself reports a REAL account', eng.trade_mode === 'real' ? 'pass' : 'fail',
+        eng.trade_mode === 'real' ? 'Reported by TEMPOFX Trader Live from MT5 (ACCOUNT_TRADE_MODE_REAL)' : eng.trade_mode ? 'MT5 reports a DEMO account on this live key' : 'Waiting for the TEMPOFX Trader Live report (sent at every M5 candle close)');
+    }
     add('Account and connection', 'account_match', 'MT5 is logged into the same account and server', traderOn ? 'pass' : 'fail',
       traderOn ? `Every Trader request is refused unless MT5 is logged into #${acc.login} on ${acc.server}` : 'Start Trader 1.2 in MT5 so this can be confirmed');
+    if (live) add('Account and connection', 'trader_live', 'TEMPOFX Trader Live installed on this account', /-live$/.test(eng.trader_build || '') ? 'pass' : 'fail',
+      eng.trader_build ? `MT5 runs Trader build ${eng.trader_build}` : 'Install TEMPOFX Trader Live with this account\'s live key');
     add('Account and connection', 'trader_version', 'TEMPOFX Trader 1.2 installed (MTF v2 needs it)', ver >= V2_MIN_TRADER ? 'pass' : 'fail',
       eng.trader_version ? `MT5 runs Trader ${eng.trader_version}${eng.trader_build ? ' · build ' + eng.trader_build : ''}` : 'No Trader version reported yet');
     add('Account and connection', 'trader_online', 'Trader online', traderOn ? 'pass' : 'fail', traderAge == null ? 'Never connected' : traderOn ? `Last contact ${traderAge} s ago` : `Last contact ${Math.round(traderAge / 60)} min ago`);
@@ -420,7 +446,7 @@ module.exports = function register(ctx) {
       const changed = Object.keys(V2.V2_DEFAULTS).filter((k) => JSON.stringify(V2.V2_DEFAULTS[k]) !== JSON.stringify(p[k]));
       add('Strategy', 'params_default', 'MTF v2 settings are the researched defaults', changed.length ? 'warn' : 'pass', changed.length ? 'Different from the research: ' + changed.join(', ') : 'Same settings as the longer-history research', false);
       const btRisk = (bt && bt.risk) || {};
-      const riskDiff = RISK_KEYS.filter((k) => JSON.stringify(btRisk[k]) !== JSON.stringify(risk[k]));
+      const riskDiff = RISK_KEYS.filter((k) => !(k === 'riskPct' && acc.account_type === 'Real' && risk.riskPct <= btRisk.riskPct) && JSON.stringify(btRisk[k]) !== JSON.stringify(risk[k]));
       add('Strategy', 'risk_same', 'Risk settings identical to the approved backtest', bt && !riskDiff.length ? 'pass' : 'fail', riskDiff.length ? 'Changed since approval: ' + riskDiff.map((k) => `${k} ${btRisk[k]} → ${risk[k]}`).join(', ') : `${risk.riskPct}% per trade · daily ${risk.maxDaily}% · drawdown ${risk.maxDD}% · spread ${risk.maxSpread} pips`);
     }
     add('Strategy', 'news', 'News filter', 'info', p.newsBeforeMin > 0 || p.newsAfterMin > 0 ? `ON: ${p.newsBeforeMin} min before / ${p.newsAfterMin} min after high-impact news` : 'OFF, as agreed, until it is backtested on real calendar history', false);
@@ -483,7 +509,14 @@ module.exports = function register(ctx) {
     add('Safety', 'estop', 'Emergency stop tested with your MT5', et && et.ok && etAge < 7 * 86400 ? 'pass' : 'fail',
       et && et.at ? `${et.ok ? 'Passed' : 'Failed'} ${new Date(et.at).toISOString().slice(0, 16).replace('T', ' ')} UTC · Trader answered in ${et.seconds} s · closed ${et.closed}${et.failed ? ', failed ' + et.failed : ''}` : 'Not tested yet: use "Test emergency stop" (closes nothing while no bot trades are open)');
     const botOpen = pos.filter((x) => Number(x.magic) === ENGINE_MAGIC);
-    add('Safety', 'live_lock', 'Real-money trading locked', 'pass', 'There is no live mode in TEMPOFX; the Trader refuses real accounts');
+    if (!live) add('Safety', 'live_lock', 'Demo account: no real money', 'pass', 'Trader 1.2 refuses real accounts; a demo key can never trade real money');
+    else {
+      const R = academy ? await academy.readinessOf(acc.user_id) : {};
+      add('Live trading (real money)', 'live_disclosure', 'Live risk disclosure accepted', R.liveDisclosure ? 'pass' : 'fail', R.liveDisclosure ? `Accepted ${new Date(R.liveDisclosureAt).toISOString().slice(0, 10)}` : 'Read the live risk disclosure and type I ACCEPT THE RISK');
+      add('Live trading (real money)', 'live_authorised', 'You authorised live trading for this account', liveAuthorised(acc, eng) ? 'pass' : 'fail',
+        liveAuthorised(acc, eng) ? `Authorised ${new Date(eng.live_authorised_at).toISOString().slice(0, 16).replace('T', ' ')} UTC by typing "${eng.live_auth_text}" · withdraw any time` : eng.live_withdrawn_at ? 'You withdrew live authorisation' : `Type START LIVE ${acc.login} to authorise`);
+      add('Live trading (real money)', 'live_risk', 'Live risk per trade', Number(eng.live_risk_pct) <= 0.5 ? 'pass' : 'fail', `${Number(eng.live_risk_pct)}% per trade (your live choice; never above 0.5%, never raised automatically)`);
+    }
     add('Safety', 'positions', 'Bot positions open now', 'info', botOpen.length ? `${botOpen.length} open` : 'None', false);
     // G. Trading Academy: the risk disclosure is required before a bot's FIRST start on an account (lessons and quiz are optional). An account whose demo forward test has
     // already started is not blocked when it resumes after a safety pause. Education never replaces these checks
@@ -504,7 +537,7 @@ module.exports = function register(ctx) {
   route('GET', /^\/api\/engine\/preflight$/, async (req, res) => {
     const u = await requireUser(req);
     limit('pf:' + u.id, 60, 60 * 1000);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     json(res, 200, await preflight(acc, await engineRow(acc)));
   });
 
@@ -512,9 +545,9 @@ module.exports = function register(ctx) {
   route('POST', /^\/api\/engine\/estop-test$/, async (req, res) => {
     const u = await requireUser(req);
     limit('estest:' + u.id, 6, 60 * 60 * 1000);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc);
-    if (acc.account_type !== 'Demo') throw new HttpError(403, 'Live trading is locked: tests run on demo accounts only.');
+    if (acc.account_type === 'Real' && !(await db.q(`SELECT 1 FROM bridge_tokens WHERE account_id = $1 AND scope = 'live_trade' AND revoked_at IS NULL`, [acc.id])).rowCount) throw bad('Create a live key and start TEMPOFX Trader Live first.');
     if (eng.state === 'running') throw bad('Pause the bot first. The test is only run while the bot is not trading.');
     if (!(eng.last_poll_at && Date.now() - new Date(eng.last_poll_at).getTime() < 60000)) throw bad('Start the TEMPOFX Trader in MT5 first.');
     if (!(acc.last_sync_at && Date.now() - new Date(acc.last_sync_at).getTime() < 5 * 60000)) throw bad('The read-only Bridge must have synced in the last 5 minutes, so TEMPOFX can confirm no bot trade is open.');
@@ -554,10 +587,10 @@ module.exports = function register(ctx) {
 
   route('GET', /^\/api\/engine$/, async (req, res) => {
     const u = await requireUser(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc);
     const [key, decisions, today, events, hist, bts, perf] = await Promise.all([
-      db.q(`SELECT hint, created_at, last_used_at FROM bridge_tokens WHERE account_id = $1 AND scope = 'trade' AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, [acc.id]),
+      db.q(`SELECT hint, created_at, last_used_at FROM bridge_tokens WHERE account_id = $1 AND scope = $2 AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, [acc.id, acc.account_type === 'Real' ? 'live_trade' : 'trade']),
       db.q(`SELECT id, bar_time, outcome, side, stage, reason, entry, sl, tp, volume, risk_money, spread_pips, ticket, fill_price, exec_message, params_version, created_at
             FROM engine_decisions WHERE account_id = $1 AND outcome <> 'no_setup' ORDER BY id DESC LIMIT 60`, [acc.id]),
       db.q(`SELECT outcome, count(*)::int AS n FROM engine_decisions WHERE account_id = $1 AND created_at > now() - interval '24 hours' GROUP BY outcome`, [acc.id]),
@@ -576,7 +609,8 @@ module.exports = function register(ctx) {
       account: { id: acc.id, login: acc.login, server: acc.server, account_type: acc.account_type },
       engine: { state: eng.state, mode: eng.mode, symbol: eng.symbol, params: eng.params, params_version: eng.params_version, approved_at: eng.approved_at, approved_backtest_id: eng.approved_backtest_id,
         command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request,
-        trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at },
+        trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at,
+        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct) },
       magic: ENGINE_MAGIC, key: key.rows[0] || null, decisions: decisions.rows.map((d) => ({ ...d, id: String(d.id), ticket: d.ticket ? String(d.ticket) : null })),
       today: Object.fromEntries(today.rows.map((x) => [x.outcome, x.n])), events: events.rows,
       history: { candles: hist.rows[0].n, from: hist.rows[0].first ? new Date((+hist.rows[0].first - off) * 1000) : null, to: hist.rows[0].last ? new Date((+hist.rows[0].last + 300 - off) * 1000) : null },
@@ -586,7 +620,7 @@ module.exports = function register(ctx) {
 
   route('GET', /^\/api\/engine\/decisions$/, async (req, res) => {
     const u = await requireUser(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const url = new URL(req.url, 'http://x'), all = url.searchParams.get('all') === '1', before = /^\d+$/.test(url.searchParams.get('before') || '') ? url.searchParams.get('before') : null;
     const r = await db.q(`SELECT id, bar_time, outcome, side, stage, reason, entry, sl, tp, volume, risk_money, spread_pips, ticket, fill_price, exec_message, created_at
       FROM engine_decisions WHERE account_id = $1 ${all ? '' : "AND outcome <> 'no_setup'"} ${before ? 'AND id < $2' : ''} ORDER BY id DESC LIMIT 100`, before ? [acc.id, before] : [acc.id]);
@@ -597,23 +631,25 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     limit('estate:' + u.id, 30, 60 * 60 * 1000);
     const b = await readJson(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc);
     const action = String(b.action || '');
-    if (action === 'live') throw new HttpError(403, 'Live trading is locked. It stays off until testing is complete and you confirm it in writing.');
     if (action === 'start' || action === 'resume') {
-      if (acc.account_type !== 'Demo') throw new HttpError(403, 'Live trading is locked: the bot can only run on a Demo account.');
-      const key = await db.q(`SELECT 1 FROM bridge_tokens WHERE account_id = $1 AND scope = 'trade' AND revoked_at IS NULL`, [acc.id]);
-      if (!key.rowCount) throw bad('Create a trading key and start the TEMPOFX Trader in MT5 first.');
-      if (eng.state === 'stopped' && b.confirm !== true && b.confirm !== 'START DEMO') throw bad('The bot was emergency-stopped. Confirm to start it again.');
-      if ((eng.params || {}).engine !== 'v2') throw bad('Strategy v1 is kept for comparison only. Approve Strategy MTF v2 from a backtest before starting the bot.');
-      if (action === 'start' && b.confirm !== 'START DEMO') throw bad('Type START DEMO to confirm.');
+      const live = acc.account_type === 'Real', word = live ? `START LIVE ${acc.login}` : 'START DEMO';
+      if (live && !liveAuthorised(acc, eng)) throw new HttpError(403, `Authorise live trading for account #${acc.login} first (type START LIVE ${acc.login}).`);
+      const key = await db.q(`SELECT 1 FROM bridge_tokens WHERE account_id = $1 AND scope = $2 AND revoked_at IS NULL`, [acc.id, live ? 'live_trade' : 'trade']);
+      if (!key.rowCount) throw bad(live ? 'Create a live key and start TEMPOFX Trader Live in MT5 first.' : 'Create a trading key and start the TEMPOFX Trader in MT5 first.');
+      if (eng.state === 'stopped' && b.confirm !== true && b.confirm !== word) throw bad('The bot was emergency-stopped. Confirm to start it again.');
+      if ((eng.params || {}).engine !== 'v2') throw bad('Strategy v1 is kept for comparison only. Use the certified Strategy MTF v2 before starting the bot.');
+      if (action === 'start' && b.confirm !== word) throw bad(`Type ${word} to confirm.`);
       const pf = await preflight(acc, eng);
       if (!pf.ok) throw bad('Preflight checks not passed: ' + pf.checks.filter((c) => pf.failed.includes(c.id)).map((c) => c.label).join('; ') + '. The bot stays off.');
       await db.q(`UPDATE engine_settings SET state = 'running', command = NULL, command_test = false, paused_reason = NULL, forward_started_at = coalesce(forward_started_at, now()), updated_at = now() WHERE account_id = $1`, [acc.id]);
-      await event(acc, u.id, action, `Demo mode · strategy version ${eng.params_version}`);
-      logActivity(u.id, action === 'start' ? 'Started the TEMPOFX bot (demo)' : 'Resumed the TEMPOFX bot (demo)', clientIp(req));
-      await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStart', key: `bstart:${acc.id}:${Date.now()}`, severity: 'good', title: 'Bot started (demo)', body: `The bot is watching ${eng.symbol} on demo account #${acc.login}. It only trades when all rules and limits agree.` });
+      const ml = modeLabel(acc);
+      await event(acc, u.id, action, `${ml === 'LIVE' ? 'LIVE (real money)' : 'Demo'} mode · strategy version ${eng.params_version}`);
+      logActivity(u.id, `${action === 'start' ? 'Started' : 'Resumed'} the TEMPOFX bot (${ml})`, clientIp(req));
+      await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStart', key: `bstart:${acc.id}:${Date.now()}`, severity: ml === 'LIVE' ? 'warn' : 'good', title: `Bot started (${ml})`,
+        body: `The bot is watching ${eng.symbol} on ${ml === 'LIVE' ? 'LIVE account (real money)' : 'demo account'} #${acc.login}. It only trades when all rules and limits agree.` });
     } else if (action === 'pause') {
       await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = NULL, updated_at = now() WHERE account_id = $1`, [acc.id]);
       await event(acc, u.id, 'pause', 'No new trades; open positions keep their stop loss and take profit');
@@ -634,8 +670,8 @@ module.exports = function register(ctx) {
   route('POST', /^\/api\/engine\/trade-key$/, async (req, res) => {
     const u = await requireUser(req);
     limit('tkey:' + u.id, 10, 60 * 60 * 1000);
-    const acc = await primaryAccount(u);
-    if (acc.account_type !== 'Demo') throw new HttpError(403, 'Live trading is locked: trading keys are only for Demo accounts.');
+    const acc = await primaryAccount(u, req);
+    if (acc.account_type !== 'Demo') throw bad('This is a real account: create a live key instead (TEMPOFX Trader Live).');
     const key = 'tfxt_' + crypto.randomBytes(24).toString('base64url');
     let replaced = 0;
     await db.tx(async (c) => {
@@ -648,10 +684,95 @@ module.exports = function register(ctx) {
     json(res, 201, { key, hint: key.slice(-4) });
   });
 
+  /* ---------- live trading: member's own real account, member's explicit authorisation ---------- */
+  // The certified strategy: the founder-approved MTF v2 (rules unchanged), which any member's account can adopt.
+  async function certified() {
+    const r = await db.q(`SELECT e.params, e.approved_backtest_id, e.approved_at, e.params_version FROM engine_settings e JOIN users u ON u.id = e.user_id
+      WHERE u.role = 'founder' AND e.params->>'engine' = 'v2' AND e.approved_backtest_id IS NOT NULL ORDER BY e.approved_at DESC LIMIT 1`);
+    return r.rows[0] || null;
+  }
+  route('GET', /^\/api\/engine\/certified$/, async (req, res) => {
+    await requireUser(req);
+    const c = await certified();
+    // The strategy's real record so far, shown to members before they authorise live: the founder's demo forward test.
+    const f = (await db.q(`SELECT e.forward_started_at, a.id AS account_id FROM engine_settings e JOIN users u ON u.id = e.user_id JOIN trading_accounts a ON a.id = e.account_id
+      WHERE u.role = 'founder' AND e.forward_started_at IS NOT NULL ORDER BY e.forward_started_at LIMIT 1`)).rows[0];
+    let forward = null;
+    if (f) {
+      const d = (await db.q(`SELECT count(*)::int AS n, coalesce(sum(profit + commission + swap + fee), 0) AS net, count(*) FILTER (WHERE profit + commission + swap + fee > 0)::int AS wins
+        FROM account_deals WHERE account_id = $1 AND magic = $2 AND entry IN (1,3) AND deal_time >= $3`, [f.account_id, ENGINE_MAGIC, f.forward_started_at])).rows[0];
+      forward = { startedAt: f.forward_started_at, trades: d.n, wins: d.wins, net: Number(d.net) };
+    }
+    json(res, 200, { certified: c ? { version: c.params.version, approved_at: c.approved_at, backtest_id: c.approved_backtest_id } : null, forward });
+  });
+  route('POST', /^\/api\/engine\/adopt-certified$/, async (req, res) => {
+    const u = await requireUser(req);
+    const acc = await primaryAccount(u, req);
+    const eng = await engineRow(acc);
+    if (eng.state === 'running') throw bad('Pause the bot before changing its strategy.');
+    const c = await certified();
+    if (!c) throw bad('No certified strategy is available yet.');
+    await db.q(`UPDATE engine_settings SET params = $2, params_version = params_version + 1, approved_backtest_id = $3, approved_at = now(), forward_started_at = NULL, updated_at = now() WHERE account_id = $1`,
+      [acc.id, JSON.stringify(c.params), c.approved_backtest_id]);
+    await event(acc, u.id, 'approve', `Adopted the certified ${c.params.version} (rules unchanged, backtest ${String(c.approved_backtest_id).slice(0, 8)})`);
+    logActivity(u.id, `Adopted the certified ${c.params.version} for account #${acc.login}`, clientIp(req));
+    json(res, 200, { ok: true });
+  });
+  route('POST', /^\/api\/engine\/live-key$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('lkey:' + u.id, 10, 60 * 60 * 1000);
+    const acc = await primaryAccount(u, req);
+    if (acc.account_type !== 'Real') throw bad('Live keys are only for real accounts. Select your live account first.');
+    const key = 'tfxl_' + crypto.randomBytes(24).toString('base64url');
+    let replaced = 0;
+    await db.tx(async (c) => {
+      replaced = (await c.query(`UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND scope = 'live_trade' AND revoked_at IS NULL`, [acc.id])).rowCount;
+      await c.query(`INSERT INTO bridge_tokens (account_id, token_hash, hint, scope) VALUES ($1, $2, $3, 'live_trade')`, [acc.id, sha256(key), key.slice(-4)]);
+    });
+    await engineRow(acc);
+    await event(acc, u.id, 'live_key', replaced ? 'New live key; the previous one stopped working' : 'Live key created for TEMPOFX Trader Live');
+    logActivity(u.id, `Created a live key for account #${acc.login}`, clientIp(req));
+    json(res, 201, { key, hint: key.slice(-4) });
+  });
+  route('POST', /^\/api\/engine\/live-authorise$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('lauth:' + u.id, 10, 60 * 60 * 1000);
+    const b = await readJson(req);
+    const acc = await primaryAccount(u, req);
+    const eng = await engineRow(acc);
+    if (acc.account_type !== 'Real') throw bad('Live authorisation is only for real accounts.');
+    const R = academy ? await academy.readinessOf(u.id) : {};
+    if (!R.liveDisclosure) throw bad('Read the live risk disclosure and accept it first.');
+    const word = `START LIVE ${acc.login}`;
+    if (String(b.confirm || '').trim() !== word) throw bad(`Type ${word} exactly to authorise live trading on this account.`);
+    const pct = Number(b.riskPct);
+    if (!(pct >= 0.1 && pct <= 0.5)) throw bad('Choose a live risk per trade between 0.1% and 0.5%.');
+    if (eng.state === 'running') throw bad('Pause the bot first.');
+    await db.q(`UPDATE engine_settings SET mode = 'live', live_authorised_at = now(), live_auth_text = $2, live_withdrawn_at = NULL, live_risk_pct = $3, updated_at = now() WHERE account_id = $1`, [acc.id, word, pct]);
+    await event(acc, u.id, 'live_authorise', `Live trading authorised by the member (typed "${word}"), risk ${pct}% per trade`);
+    logActivity(u.id, `Authorised LIVE trading on account #${acc.login} at ${pct}% risk per trade`, clientIp(req));
+    await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStart', key: `lauth:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Live trading authorised',
+      body: `You authorised live trading on real account #${acc.login} at ${pct}% risk per trade. The bot still needs you to start it. You can withdraw at any time.` });
+    json(res, 200, { ok: true });
+  });
+  route('POST', /^\/api\/engine\/live-withdraw$/, async (req, res) => {
+    const u = await requireUser(req);
+    const acc = await primaryAccount(u, req);
+    await engineRow(acc);
+    if (acc.account_type !== 'Real') throw bad('This is not a live account.');
+    await db.q(`UPDATE engine_settings SET live_authorised_at = NULL, live_withdrawn_at = now(), state = CASE WHEN state = 'running' THEN 'paused' ELSE state END,
+                paused_reason = CASE WHEN state = 'running' THEN 'You withdrew live authorisation' ELSE paused_reason END, updated_at = now() WHERE account_id = $1`, [acc.id]);
+    await event(acc, u.id, 'live_withdraw', 'Live authorisation withdrawn: no new live trades; open trades keep their stop loss and take profit');
+    logActivity(u.id, `Withdrew LIVE trading on account #${acc.login}`, clientIp(req));
+    await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStop', key: `lwd:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Live trading withdrawn',
+      body: `No new live trades on #${acc.login}. Open trades keep their stop loss and take profit; use Emergency stop to close them.` });
+    json(res, 200, { ok: true });
+  });
+
   route('POST', /^\/api\/engine\/history-request$/, async (req, res) => {
     const u = await requireUser(req);
     const b = await readJson(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const months = Math.max(1, Math.min(24, Math.round(Number(b.months) || 6)));
     await engineRow(acc);
     await db.q(`UPDATE engine_settings SET history_request = $2 WHERE account_id = $1`, [acc.id, JSON.stringify({ months, requested_at: new Date().toISOString() })]);
@@ -663,7 +784,7 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     limit('bt:' + u.id, 20, 60 * 60 * 1000);
     const b = await readJson(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc), settings = await notifier.settingsFor(u.id);
     const approvedIsV2 = (eng.params || {}).engine === 'v2';
     const params = b.which === 'v2' ? { ...V2.V2_DEFAULTS } : b.which === 'approved' ? (approvedIsV2 ? { ...V2.V2_DEFAULTS, ...eng.params } : { ...S.DEFAULT_PARAMS, ...eng.params }) : paramsFromSettings(settings);
@@ -729,7 +850,7 @@ module.exports = function register(ctx) {
   // Candles for the chart: the member's own MT5 feed only (last closed bars from the Trader, stored history, and the forming bar).
   route('GET', /^\/api\/terminal\/candles$/, async (req, res) => {
     const u = await requireUser(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc);
     const url = new URL(req.url, 'http://x'), tf = [5, 15, 60].includes(+url.searchParams.get('tf')) ? +url.searchParams.get('tf') : 15;
     const from = +url.searchParams.get('from') || null, to = +url.searchParams.get('to') || null;
@@ -773,7 +894,7 @@ module.exports = function register(ctx) {
   // 24/5 market clock, plus this member's own price feed and execution status (their account only).
   route('GET', /^\/api\/market$/, async (req, res) => {
     const u = await requireUser(req);
-    const acc = await primaryAccount(u).catch(() => null);
+    const acc = await primaryAccount(u, req).catch(() => null);
     let opts = {};
     if (acc) {
       const e = (await db.q('SELECT last_quote, last_poll_at, trader_version FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || {};
@@ -785,7 +906,7 @@ module.exports = function register(ctx) {
   // Real bot events only: every evaluation the engine recorded, plus owner actions.
   route('GET', /^\/api\/engine\/feed$/, async (req, res) => {
     const u = await requireUser(req);
-    const acc = await primaryAccount(u);
+    const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc);
     const url = new URL(req.url, 'http://x'), after = /^\d+$/.test(url.searchParams.get('after') || '') ? url.searchParams.get('after') : '0';
     const [d, ev] = await Promise.all([

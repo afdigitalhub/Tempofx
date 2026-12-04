@@ -1,0 +1,17 @@
+{
+ "kind": "risk_live",
+ "version": "1",
+ "title": "Live trading risk disclosure (real money)",
+ "paragraphs": [
+  "Live trading uses your real money. Read every point before you authorise TEMPOFX to trade your real account.",
+  "You can lose real money, including all the money in your trading account. Only use money you can afford to lose completely. Never use money for rent, food, school fees, health or debts, and never borrow to trade.",
+  "No profit is promised. The bot's results so far are a backtest on past data and a demo forward test that started on 4 December 2026. Past results, backtests and demo results do not promise future results, and live results can be worse.",
+  "A stop loss does not guarantee your maximum loss. Prices can jump past your stop at the weekly open, at the daily rollover, during news or when spreads widen, and your loss can be bigger than planned.",
+  "Live execution can differ from demo: slippage, wider spreads, rejected or delayed orders and requotes can make results worse.",
+  "Automated trading can fail. Your computer, internet, MT5, your broker or TEMPOFX can stop working. Open trades keep their stop loss and take profit at your broker, but new decisions stop until everything is back and you resume.",
+  "Your money stays with your broker, under your broker's terms. TEMPOFX never holds your funds, never asks for your password, and cannot withdraw money.",
+  "You decide. You choose your account and your live risk per trade (0.1% to 0.5%), you must type START LIVE with your account number to authorise each account, and you can pause, stop, or withdraw live authorisation at any time with one tap.",
+  "Forex trading may be restricted or unregulated where you live. You are responsible for checking that you may trade. TEMPOFX is not a licensed financial adviser, and nothing in TEMPOFX is personal financial advice.",
+  "By accepting, you confirm you have read and understood these risks and that any trading decision and its outcome are your own responsibility."
+ ]
+}

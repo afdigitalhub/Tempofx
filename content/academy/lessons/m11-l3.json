@@ -4,36 +4,39 @@
  "n": 3,
  "title": "Live gates in TEMPOFX",
  "minutes": 6,
- "version": 1,
+ "version": 2,
  "blocks": [
   {
    "t": "lead",
-   "text": "Real-money trading is locked in TEMPOFX today. When live access opens, each member will move to live only after passing every gate for their own account, and only by their own explicit choice."
+   "text": "Any member can connect a real account and let the bot trade it, but only after completing the live steps for that exact account, and only by their own explicit choice."
   },
   {
    "t": "list",
-   "title": "Planned live gates",
+   "title": "The live steps, for each real account",
    "items": [
-    "Essential Academy modules and the live risk test (90% pass mark).",
-    "Live risk disclosure read and accepted.",
-    "A demo period with the same strategy and pair on your own account.",
-    "Broker checks: live account confirmed by MT5, Algo Trading on, symbol details received.",
-    "Live risk settings within the live limits, and an emergency stop test on that account.",
-    "Your typed authorisation for that specific account, which you can withdraw at any time."
+    "Use the certified MTF v2 strategy (the same rules that were backtested).",
+    "Create a live key and install TEMPOFX Trader Live in that account's MT5.",
+    "Read the live risk disclosure and type I ACCEPT THE RISK.",
+    "Choose your live risk per trade (0.1% to 0.5%; 0.25% suggested to start) and type START LIVE with your account number.",
+    "Test the emergency stop on that account, pass every safety check, then start the bot and type START LIVE again."
    ]
+  },
+  {
+   "t": "p",
+   "text": "The Academy is recommended before live trading but is not required. Your typed authorisation is always required, and you can withdraw it at any time with one tap."
   },
   {
    "t": "callout",
    "kind": "risk",
-   "text": "Finishing the Academy is one requirement among several. It is never a substitute for your own explicit authorisation, and it doesn't make trading safe."
+   "text": "Live means real money. Results so far come from a backtest and a demo forward test that started on 4 December 2026. No profit is promised."
   },
   {
    "t": "list",
    "title": "Remember",
    "items": [
-    "Live is locked today.",
-    "When it opens, every gate applies to every account.",
-    "You decide, explicitly, and can withdraw any time."
+    "Every real account needs its own live steps.",
+    "Only your own typed authorisation switches live on.",
+    "You can withdraw live authorisation at any time."
    ]
   }
  ],
@@ -42,17 +45,17 @@
    "q": "Does finishing the Academy switch on live trading?",
    "o": [
     "Yes",
-    "No, it is one requirement among several",
+    "No, only your own typed authorisation does",
     "Only on Fridays"
    ],
    "a": 1,
-   "why": "Live needs every gate and your explicit authorisation."
+   "why": "Live needs the live steps and your explicit authorisation for that account."
   },
   {
    "q": "Who authorises live trading on an account?",
    "o": [
     "TEMPOFX automatically",
-    "The member, by typing a confirmation for that account",
+    "The member, by typing START LIVE with the account number",
     "The broker"
    ],
    "a": 1,
@@ -66,7 +69,7 @@
     "Only after a year"
    ],
    "a": 0,
-   "why": "One tap withdraws it."
+   "why": "One tap withdraws it; open trades keep their stop loss and take profit."
   }
  ]
 }

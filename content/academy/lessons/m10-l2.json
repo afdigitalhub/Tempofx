@@ -4,7 +4,7 @@
  "n": 2,
  "title": "Demo vs live accounts",
  "minutes": 5,
- "version": 1,
+ "version": 2,
  "blocks": [
   {
    "t": "lead",
@@ -17,7 +17,7 @@
   {
    "t": "example",
    "title": "How TEMPOFX checks",
-   "text": "MT5 itself reports whether an account is demo or real, and TEMPOFX checks this before every bot start. Today the TEMPOFX Trader only runs on demo accounts; on a real account it does nothing."
+   "text": "MT5 itself reports whether an account is demo or real, and TEMPOFX checks this before every bot start. TEMPOFX Trader 1.2 only runs on demo accounts. A real account uses TEMPOFX Trader Live, with its own live key and your typed authorisation for that account."
   },
   {
    "t": "list",
@@ -51,14 +51,14 @@
    "why": "Live trading adds slippage and real fear and greed."
   },
   {
-   "q": "On which accounts does the TEMPOFX Trader run today?",
+   "q": "Which add-on trades a real account?",
    "o": [
-    "Demo only",
-    "Live only",
-    "Both"
+    "TEMPOFX Trader Live, with a live key and your authorisation",
+    "TEMPOFX Trader 1.2 with a demo key",
+    "The Chart Feed"
    ],
    "a": 0,
-   "why": "Real-money trading is locked."
+   "why": "Trader 1.2 refuses real accounts; live trading needs Trader Live, a live key and your typed authorisation."
   }
  ]
 }

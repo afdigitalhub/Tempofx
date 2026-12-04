@@ -43,15 +43,19 @@ function loadContent() {
     live: pq.filter((q) => q.module === 0 || essentialMods.has(q.module)),
   };
   const byId = new Map(pq.map((q) => [q.id, q]));
-  const discText = fs.readFileSync(path.join(DIR, 'disclosures', 'risk_demo.json'), 'utf8');
-  const disclosure = JSON.parse(discText);
-  disclosure.sha256 = crypto.createHash('sha256').update(discText).digest('hex');
-  return { catalog, lessons, banks, byId, disclosure };
+  const disclosures = {};
+  for (const k of ['demo', 'live']) {
+    const t = fs.readFileSync(path.join(DIR, 'disclosures', `risk_${k}.json`), 'utf8');
+    disclosures[k] = { ...JSON.parse(t), sha256: crypto.createHash('sha256').update(t).digest('hex') };
+  }
+  return { catalog, lessons, banks, byId, disclosures };
 }
 
 module.exports = function register(ctx) {
   const { route, db, json, readJson, bad, HttpError, limit, requireUser, clientIp } = ctx;
-  const { catalog, lessons, banks, byId, disclosure } = loadContent();
+  const { catalog, lessons, banks, byId, disclosures } = loadContent();
+  const CONFIRM = { demo: 'I UNDERSTAND', live: 'I ACCEPT THE RISK' };
+  const kindOf = (req, b) => ((b && b.kind) || new URL(req.url, 'http://x').searchParams.get('kind')) === 'live' ? 'live' : 'demo';
   const TOTAL = catalog.modules.reduce((s, m) => s + m.lessons.length, 0);
   const ESSENTIAL = catalog.modules.filter((m) => m.essential).length;
 
@@ -146,15 +150,17 @@ module.exports = function register(ctx) {
       open: open ? { id: open.id, kind: open.kind } : null,
     };
   }
-  async function disclosureOf(userId) {
+  async function disclosureOf(userId, k = 'demo') {
+    const disclosure = disclosures[k];
     const r = await db.q(`SELECT version, accepted_at FROM consents WHERE user_id = $1 AND kind = $2 AND withdrawn_at IS NULL ORDER BY accepted_at DESC LIMIT 1`, [userId, disclosure.kind]);
     const c = r.rows[0];
     return { accepted: !!(c && c.version === disclosure.version), acceptedAt: c && c.accepted_at, version: disclosure.version, outdated: !!(c && c.version !== disclosure.version) };
   }
   // What the Academy contributes to the bot's preflight checks. Education is one requirement among several.
   async function readinessOf(userId) {
-    const s = summary(await progressOf(userId)), t = await testsOf(userId), d = await disclosureOf(userId);
-    return { essentialDone: s.essentialDone, essentialTotal: s.essentialTotal, essential: s.essentialDone === s.essentialTotal, demoQuiz: t.demo.taken, demoScore: t.demo.lastScore, disclosure: d.accepted, disclosureAt: d.acceptedAt, livePassed: t.live.passed };
+    const s = summary(await progressOf(userId)), t = await testsOf(userId), d = await disclosureOf(userId), dl = await disclosureOf(userId, 'live');
+    return { essentialDone: s.essentialDone, essentialTotal: s.essentialTotal, essential: s.essentialDone === s.essentialTotal, demoQuiz: t.demo.taken, demoScore: t.demo.lastScore, disclosure: d.accepted, disclosureAt: d.acceptedAt,
+      liveDisclosure: dl.accepted, liveDisclosureAt: dl.acceptedAt, livePassed: t.live.passed };
   }
   const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const showQ = (q, order) => ({ q: q.q, o: order.map((k) => q.o[k]) });
@@ -202,31 +208,37 @@ module.exports = function register(ctx) {
     await db.q('UPDATE academy_attempts SET answers = $1, correct = $2, passed = $3, submitted_at = now() WHERE id = $4 AND user_id = $5 AND submitted_at IS NULL',
       [JSON.stringify(ans), correct, passed, a.id, u.id]);
     json(res, 200, { kind: a.kind, correct, total: results.length, percent: pct, passMark: PASS_MARKS[a.kind], passed, results,
-      note: a.kind === 'live' ? (passed ? 'Passed. This unlocks nothing today: real-money trading is locked in TEMPOFX.' : `Not passed: ${PASS_MARKS.live}% needed. You can retake it after ${TEST.live.waitHours} hours.`) : 'Practice quiz finished. There is no pass mark.' });
+      note: a.kind === 'live' ? (passed ? 'Passed. Well done: you are better prepared for live trading. Starting live still needs your own authorisation for each real account.' : `Not passed: ${PASS_MARKS.live}% needed. You can retake it after ${TEST.live.waitHours} hours.`) : 'Practice quiz finished. There is no pass mark.' });
   });
 
   /* ---------- risk disclosure: read, accept with a typed confirmation, withdraw ---------- */
   route('GET', /^\/api\/academy\/disclosure$/, async (req, res) => {
     const u = await requireUser(req);
-    json(res, 200, { disclosure: { title: disclosure.title, version: disclosure.version, paragraphs: disclosure.paragraphs }, mine: await disclosureOf(u.id) });
+    const k = kindOf(req), disclosure = disclosures[k];
+    json(res, 200, { kind: k, confirm: CONFIRM[k], disclosure: { title: disclosure.title, version: disclosure.version, paragraphs: disclosure.paragraphs }, mine: await disclosureOf(u.id, k) });
   });
   route('POST', /^\/api\/academy\/disclosure\/accept$/, async (req, res) => {
     const u = await requireUser(req);
     limit('acd:' + u.id, 20, 60_000);
     const b = await readJson(req);
-    if (b.confirm !== 'I UNDERSTAND') throw bad('Type I UNDERSTAND to accept.');
+    const k = kindOf(req, b), disclosure = disclosures[k];
+    if (b.confirm !== CONFIRM[k]) throw bad(`Type ${CONFIRM[k]} to accept.`);
     if (b.version !== disclosure.version) throw bad('The disclosure was updated. Please read the new version.');
     const ip = clientIp ? clientIp(req) : null;
     await db.q(`INSERT INTO consents (user_id, kind, version, text_sha256, ip, user_agent) VALUES ($1, $2, $3, $4, $5, $6)`,
       [u.id, disclosure.kind, disclosure.version, disclosure.sha256, ip, String(req.headers['user-agent'] || '').slice(0, 200)]);
-    json(res, 200, { mine: await disclosureOf(u.id) });
+    json(res, 200, { mine: await disclosureOf(u.id, k) });
   });
   route('POST', /^\/api\/academy\/disclosure\/withdraw$/, async (req, res) => {
     const u = await requireUser(req);
+    const b = await readJson(req).catch(() => ({}));
+    const k = kindOf(req, b), disclosure = disclosures[k];
     const r = await db.q(`UPDATE consents SET withdrawn_at = now() WHERE user_id = $1 AND kind = $2 AND withdrawn_at IS NULL`, [u.id, disclosure.kind]);
-    // withdrawing consent pauses this member's running bots (open trades keep their stop loss and take profit)
-    const p = await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = 'You withdrew your risk disclosure acceptance', updated_at = now() WHERE user_id = $1 AND state = 'running'`, [u.id]);
-    json(res, 200, { withdrawn: r.rowCount, botsPaused: p.rowCount, mine: await disclosureOf(u.id) });
+    // withdrawing pauses the member's running bots (live disclosure: live accounts only); open trades keep their stop loss and take profit
+    const p = k === 'live'
+      ? await db.q(`UPDATE engine_settings e SET state = 'paused', paused_reason = 'You withdrew your live risk disclosure acceptance', updated_at = now() FROM trading_accounts a WHERE a.id = e.account_id AND e.user_id = $1 AND a.account_type = 'Real' AND e.state = 'running'`, [u.id])
+      : await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = 'You withdrew your risk disclosure acceptance', updated_at = now() WHERE user_id = $1 AND state = 'running'`, [u.id]);
+    json(res, 200, { withdrawn: r.rowCount, botsPaused: p.rowCount, mine: await disclosureOf(u.id, k) });
   });
 
   // Founder/admin: totals only. No member's answers or individual progress.
