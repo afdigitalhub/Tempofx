@@ -14,6 +14,17 @@
 //   - MT5's own MA 50 (EMA), RSI 14 and ATR 14 values on the last closed
 //     candle, so TEMPOFX can check its chart calculations against MT5.
 //
+// Version 1.2 adds Market Watch:
+//   - the list of instruments your broker offers on this account (name,
+//     description, group, digits, contract size, tick size and value,
+//     volume limits, trading mode), every 6 hours;
+//   - Bid, Ask, today's high/low/open and the trading session for the
+//     instruments in MT5's own Market Watch, every 3 seconds;
+//   - when you open another instrument on the TEMPOFX Chart page, that
+//     instrument's candles M1-D1 and its Bid/Ask.
+// When you star an instrument in TEMPOFX, this add-on shows it in MT5's
+// Market Watch so MT5 sends its prices. That is the only change it makes.
+//
 // It identifies itself with a Chart Feed key (starts with tfxc_) that
 // you create on the Chart page in TEMPOFX. That key can only send
 // market data. It never sends your MT5 password.
@@ -28,21 +39,27 @@
 //
 #property copyright   "TEMPOFX"
 #property link        "https://tempofx.onrender.com"
-#property version     "1.10"
+#property version     "1.20"
 #property description "TEMPOFX Chart Feed (read-only market data)"
-#property description "Sends this chart's candles M1-D1 with tick volume, Bid/Ask and MT5 indicator values."
+#property description "Sends this chart's candles M1-D1, Bid/Ask, MT5 indicator values and your broker's Market Watch."
 #property description "Contains no trading code. Never sends your password or account data."
 
 input string InpChartKey  = "";                             // TEMPOFX Chart Feed key (tfxc_...)
 input string InpServerUrl = "https://tempofx.onrender.com"; // TEMPOFX address
 
-#define FEED_VERSION   "1.1"
+#define FEED_VERSION   "1.2"
 #define CATCHUP_MAX    500     // closed candles re-sent per timeframe after a disconnection
 #define NTF            7
 #define CHUNK          500     // history candles per request
 #define HEARTBEAT_SEC  15      // send at least this often, even when prices do not move
 #define TIMEOUT_FIRST  60000   // TEMPOFX may need up to a minute to wake up
 #define TIMEOUT_LIVE   15000
+#define WATCH_SEC      3       // Market Watch prices at most this often
+#define WATCH_FULL_SEC 60      // every price re-sent at least this often
+#define WATCH_MAX      200     // instruments with prices per request
+#define CATALOG_CHUNK  80      // instruments described per request
+#define CATALOG_HOURS  6
+#define XCHUNK         500
 
 ENUM_TIMEFRAMES g_tf[NTF]   = {PERIOD_M1, PERIOD_M5, PERIOD_M15, PERIOD_M30, PERIOD_H1, PERIOD_H4, PERIOD_D1};
 int             g_min[NTF]  = {1, 5, 15, 30, 60, 240, 1440};
@@ -69,6 +86,24 @@ string   g_status      = "Starting...";
 int      g_okCount     = 0;
 int      g_failCount   = 0;
 datetime g_retryAt     = 0;
+// Market Watch
+datetime g_lastWatch   = 0;
+datetime g_lastFull    = 0;
+datetime g_catalogAt   = 0;    // last complete catalog
+int      g_catPos      = -1;   // next instrument of the catalog being sent (-1: none in progress)
+int      g_catSent     = 0;
+string   g_qName[];
+long     g_qMsc[];
+double   g_qOpen[];
+// another instrument opened on the TEMPOFX Chart page
+string   g_x           = "";
+datetime g_xBarTime[NTF];
+int      g_xHistSent[NTF];
+int      g_xHistTries[NTF];
+int      g_xHistTf     = NTF;
+long     g_xMsc        = 0;
+int      g_xHist[NTF]  = {1440, 1500, 1000, 800, 1000, 600, 400};
+int      g_xDoneTf     = 0;      // timeframe whose history finished in the request being sent
 
 //+------------------------------------------------------------------+
 int OnInit()
@@ -173,7 +208,21 @@ void Step()
      }
    bool history = g_histTf < NTF;
    bool heartbeat = TimeLocal() - g_lastSend >= HEARTBEAT_SEC;
-   if(!moved && !anyNew && !history && !heartbeat)
+   bool watchDue = TimeLocal() - g_lastWatch >= WATCH_SEC;
+   if(g_catPos < 0 && (g_catalogAt == 0 || TimeLocal() - g_catalogAt >= CATALOG_HOURS * 3600))
+     {
+      g_catPos = 0;
+      g_catSent = 0;
+     }
+   bool catalog = g_catPos >= 0;
+   bool xDue = false;
+   if(g_x != "")
+     {
+      MqlTick xt;
+      if(g_xHistTf < NTF || (SymbolInfoTick(g_x, xt) && xt.time_msc != g_xMsc))
+         xDue = true;
+     }
+   if(!moved && !anyNew && !history && !heartbeat && !watchDue && !catalog && !xDue)
       return;
 
    string body = "{" + Q("login", IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN))) + ","
@@ -272,6 +321,24 @@ void Step()
          body += ",\"ind\":{" + ind + "}";
       g_lastInd = TimeLocal();
      }
+   // Market Watch: prices of the instruments in MT5's Market Watch (changed ones, all of them every minute)
+   bool fullWatch = false;
+   if(watchDue)
+     {
+      fullWatch = TimeLocal() - g_lastFull >= WATCH_FULL_SEC;
+      string q = WatchQuotes(fullWatch);
+      if(q != "")
+         body += ",\"quotes\":[" + q + "]";
+      g_lastWatch = TimeLocal();
+     }
+   // Market Watch: one part of the broker's instrument list
+   int catFrom = g_catPos, catCount = 0;
+   if(catalog)
+      body += "," + CatalogPart(catCount);
+   // another instrument opened on the TEMPOFX Chart page
+   int xAdded = 0;
+   if(g_x != "")
+      body += XPart(xAdded);
    body += "}";
 
    string resp = "";
@@ -293,6 +360,19 @@ void Step()
         }
       if(doneTf > 0)
          g_histTf++;
+      if(fullWatch)
+         g_lastFull = TimeLocal();
+      if(catalog && catCount >= 0)
+        {
+         g_catPos = catFrom + catCount;
+         if(g_catPos >= SymbolsTotal(false))
+           {
+            g_catPos = -1;
+            g_catalogAt = TimeLocal();
+           }
+        }
+      XAccepted();
+      HandleReply(resp);
       if(g_histTf < NTF)
          g_status = "Connected. Sending price history: " + TfName(g_histTf) + " (" + IntegerToString(g_histTf + 1) + " of 7)";
       else
@@ -306,6 +386,9 @@ void Step()
       // the history chunk was not accepted: send it again
       if(history && g_histTf < NTF)
          g_histSent[g_histTf] = MaxI(0, g_histSent[g_histTf] - histAdded);
+      if(g_x != "" && g_xHistTf < NTF)
+         g_xHistSent[g_xHistTf] = MaxI(0, g_xHistSent[g_xHistTf] - xAdded);
+      g_lastFull = 0;   // prices may be lost: send them all again next time
       g_connected = false;
       g_failCount++;
       int wait = MinI(60, 2 * g_failCount);   // back off: 2 s, 4 s, ... up to 60 s
@@ -313,6 +396,231 @@ void Step()
       HandleError(code, resp, wait);
      }
    ShowStatus();
+  }
+
+//+------------------------------------------------------------------+
+//| Market Watch: prices of the instruments in MT5's Market Watch     |
+//+------------------------------------------------------------------+
+int QIndex(const string name)
+  {
+   int n = ArraySize(g_qName);
+   for(int i = 0; i < n; i++)
+      if(g_qName[i] == name)
+         return(i);
+   ArrayResize(g_qName, n + 1);
+   ArrayResize(g_qMsc, n + 1);
+   ArrayResize(g_qOpen, n + 1);
+   g_qName[n] = name;
+   g_qMsc[n] = 0;
+   g_qOpen[n] = 0;
+   return(n);
+  }
+
+bool InSession(const string name)
+  {
+   MqlDateTime dt;
+   datetime now = TimeTradeServer();
+   TimeToStruct(now, dt);
+   int sec = dt.hour * 3600 + dt.min * 60 + dt.sec;
+   datetime from, to;
+   for(int k = 0; k < 10; k++)
+     {
+      if(!SymbolInfoSessionTrade(name, (ENUM_DAY_OF_WEEK)dt.day_of_week, k, from, to))
+         break;
+      int f = (int)(from % 86400), t = (int)(to % 86400);
+      if(to - from >= 86400)
+         return(true);
+      if(t == 0)
+         t = 86400;
+      if(sec >= f && sec < t)
+         return(true);
+     }
+   return(false);
+  }
+
+string WatchQuotes(const bool full)
+  {
+   string out = "";
+   int total = MinI(SymbolsTotal(true), WATCH_MAX);
+   for(int i = 0; i < total; i++)
+     {
+      string name = SymbolName(i, true);
+      if(name == "")
+         continue;
+      MqlTick t;
+      if(!SymbolInfoTick(name, t) || t.bid <= 0 || t.ask <= 0)
+         continue;
+      int k = QIndex(name);
+      if(!full && t.time_msc == g_qMsc[k])
+         continue;
+      if(full || g_qOpen[k] <= 0)
+         g_qOpen[k] = iOpen(name, PERIOD_D1, 0);
+      int dg = (int)SymbolInfoInteger(name, SYMBOL_DIGITS);
+      out += (out == "" ? "" : ",") + "[\"" + Esc(name) + "\"," + Num(t.bid, dg) + "," + Num(t.ask, dg) + "," + IntegerToString((long)(t.time_msc / 1000)) + ","
+             + Num(g_qOpen[k], dg) + "," + Num(SymbolInfoDouble(name, SYMBOL_BIDHIGH), dg) + "," + Num(SymbolInfoDouble(name, SYMBOL_BIDLOW), dg) + ","
+             + (InSession(name) ? "1" : "0") + "]";
+      g_qMsc[k] = t.time_msc;
+     }
+   return(out);
+  }
+
+//+------------------------------------------------------------------+
+//| Market Watch: one part of the broker's instrument list            |
+//+------------------------------------------------------------------+
+string CatalogPart(int &count)
+  {
+   int total = SymbolsTotal(false);
+   string items = "";
+   count = 0;
+   for(int i = g_catPos; i < total && count < CATALOG_CHUNK; i++)
+     {
+      string name = SymbolName(i, false);
+      count++;
+      if(name == "")
+         continue;
+      int dg = (int)SymbolInfoInteger(name, SYMBOL_DIGITS);
+      items += (items == "" ? "" : ",") + "[\"" + Esc(name) + "\",\"" + Esc(SymbolInfoString(name, SYMBOL_DESCRIPTION)) + "\",\"" + Esc(SymbolInfoString(name, SYMBOL_PATH)) + "\","
+               + IntegerToString(dg) + "," + Num(SymbolInfoDouble(name, SYMBOL_POINT), 10) + "," + Num(SymbolInfoDouble(name, SYMBOL_TRADE_CONTRACT_SIZE), 2) + ","
+               + Num(SymbolInfoDouble(name, SYMBOL_TRADE_TICK_SIZE), 10) + "," + Num(SymbolInfoDouble(name, SYMBOL_TRADE_TICK_VALUE), 6) + ","
+               + Num(SymbolInfoDouble(name, SYMBOL_VOLUME_MIN), 4) + "," + Num(SymbolInfoDouble(name, SYMBOL_VOLUME_MAX), 2) + "," + Num(SymbolInfoDouble(name, SYMBOL_VOLUME_STEP), 4) + ","
+               + IntegerToString(SymbolInfoInteger(name, SYMBOL_TRADE_MODE)) + ",\"" + Esc(SymbolInfoString(name, SYMBOL_CURRENCY_BASE)) + "\",\""
+               + Esc(SymbolInfoString(name, SYMBOL_CURRENCY_PROFIT)) + "\",\"" + Esc(SymbolInfoString(name, SYMBOL_CURRENCY_MARGIN)) + "\","
+               + (SymbolInfoInteger(name, SYMBOL_SELECT) != 0 ? "1" : "0") + "]";
+     }
+   bool first = g_catPos == 0;
+   bool done = g_catPos + count >= total;
+   return("\"catalog\":{\"first\":" + (first ? "true" : "false") + ",\"done\":" + (done ? "true" : "false") + "," + I("total", total) + ",\"items\":[" + items + "]}");
+  }
+
+//+------------------------------------------------------------------+
+//| Another instrument opened on the TEMPOFX Chart page               |
+//+------------------------------------------------------------------+
+void XStart(const string name)
+  {
+   g_x = name;
+   g_xMsc = 0;
+   g_xHistTf = 0;
+   for(int i = 0; i < NTF; i++)
+     {
+      g_xBarTime[i] = 0;
+      g_xHistSent[i] = 0;
+      g_xHistTries[i] = 0;
+     }
+   if(name != "")
+      SymbolSelect(name, true);
+  }
+
+string XPart(int &added)
+  {
+   added = 0;
+   if(g_x == "" || !SymbolInfoInteger(g_x, SYMBOL_SELECT))
+      return("");
+   int dg = (int)SymbolInfoInteger(g_x, SYMBOL_DIGITS);
+   string o = ",\"x\":{" + Q("symbol", g_x) + "," + I("digits", dg) + "," + N("point", SymbolInfoDouble(g_x, SYMBOL_POINT), 10);
+   MqlTick t;
+   if(SymbolInfoTick(g_x, t) && t.bid > 0 && t.ask > 0)
+     {
+      o += "," + N("bid", t.bid, dg) + "," + N("ask", t.ask, dg) + "," + I("tick_time", (long)(t.time_msc / 1000));
+      g_xMsc = t.time_msc;
+     }
+   string fm = "", bars = "";
+   int doneTf = 0;
+   for(int i = 0; i < NTF; i++)
+     {
+      MqlRates r[];
+      if(CopyRates(g_x, g_tf[i], 0, 1, r) == 1)
+         fm += (fm == "" ? "" : ",") + "\"" + IntegerToString(g_min[i]) + "\":" + Bar(r[0], dg);
+      string list = "";
+      datetime t0 = iTime(g_x, g_tf[i], 0);
+      if(t0 > 0 && g_xBarTime[i] != 0 && t0 != g_xBarTime[i])
+        {
+         MqlRates c[];
+         int n = CopyRates(g_x, g_tf[i], 1, 2, c);   // the candle that just closed (and the one before, in case of a gap)
+         for(int k = 0; k < n; k++)
+            list += (list == "" ? "" : ",") + Bar(c[k], dg);
+        }
+      if(t0 > 0)
+         g_xBarTime[i] = t0;
+      if(i == g_xHistTf)
+        {
+         int total = MinI(g_xHist[i], Bars(g_x, g_tf[i]) - 1);
+         int count = MinI(XCHUNK, total - g_xHistSent[i]);
+         if(count > 0)
+           {
+            MqlRates h[];
+            int n = CopyRates(g_x, g_tf[i], 1 + g_xHistSent[i], count, h);
+            if(n > 0)
+              {
+               for(int k = 0; k < n; k++)
+                  list += (list == "" ? "" : ",") + Bar(h[k], dg);
+               g_xHistSent[i] += n;
+               added = n;
+              }
+            else
+               g_xHistTries[i]++;   // MT5 may still be downloading this instrument's history
+           }
+         if(count <= 0 || g_xHistSent[i] >= total || g_xHistTries[i] > 30)
+            doneTf = g_min[i];
+        }
+      if(list != "")
+         bars += (bars == "" ? "" : ",") + "\"" + IntegerToString(g_min[i]) + "\":[" + list + "]";
+     }
+   o += ",\"forming\":{" + fm + "}";
+   if(bars != "")
+      o += ",\"bars\":{" + bars + "}";
+   if(doneTf > 0)
+     {
+      o += "," + I("history_done", doneTf);
+      g_xDoneTf = doneTf;
+     }
+   else
+      g_xDoneTf = 0;
+   return(o + "}");
+  }
+
+void XAccepted()
+  {
+   if(g_xDoneTf > 0 && g_xHistTf < NTF)
+      g_xHistTf++;
+   g_xDoneTf = 0;
+  }
+
+//+------------------------------------------------------------------+
+//| TEMPOFX's answer: instruments to show in MT5's Market Watch and   |
+//| the instrument a member opened on the Chart page                  |
+//+------------------------------------------------------------------+
+void HandleReply(const string resp)
+  {
+   int p = StringFind(resp, "\"want\":[");
+   if(p >= 0)
+     {
+      int e = StringFind(resp, "]", p);
+      string list = StringSubstr(resp, p + 8, e - p - 8);
+      string parts[];
+      int n = StringSplit(list, ',', parts);
+      for(int i = 0; i < n && i < 25; i++)
+        {
+         string name = parts[i];
+         StringReplace(name, "\"", "");
+         StringTrimLeft(name);
+         StringTrimRight(name);
+         if(name != "" && !SymbolInfoInteger(name, SYMBOL_SELECT))
+            SymbolSelect(name, true);   // shows it in MT5's Market Watch so MT5 sends its prices
+        }
+     }
+   if(StringFind(resp, "\"chart\":") >= 0)
+     {
+      string c = JsonString(resp, "chart");
+      if(c == _Symbol)
+         c = "";
+      if(c != g_x)
+         XStart(c);
+     }
+   if(StringFind(resp, "\"catalog\":\"send\"") >= 0 && g_catPos < 0)
+     {
+      g_catPos = 0;
+      g_catSent = 0;
+     }
   }
 
 //+------------------------------------------------------------------+

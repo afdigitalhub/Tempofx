@@ -88,6 +88,8 @@ module.exports = function register(ctx) {
     return r.rows[0];
   }
 
+  const W = require('./watch')({ ...ctx, primaryAccount });
+
   route('POST', /^\/api\/chart\/key$/, async (req, res) => {
     const u = await requireUser(req);
     limit('ckey:' + u.id, 10, 60 * 60 * 1000);
@@ -158,11 +160,34 @@ module.exports = function register(ctx) {
       st.ind[tf] = { t: t - off, ma: num(v.ma, 0, 1e7), rsi: num(v.rsi, 0, 100), atr: num(v.atr, 0, 1e6) };
     }
     if (b.history_done != null) { const tf = Math.round(num(b.history_done, 1, 1440) || 0); if (TFS.includes(tf)) { st.historyDone = { ...(st.historyDone || {}), [tf]: new Date().toISOString() }; } }
+    // Another instrument a member opened on the Chart page (Chart Feed 1.2+): its candles, forming bars and Bid/Ask
+    const x = b.x && typeof b.x === 'object' ? b.x : null;
+    if (x && W.SYM.test(String(x.symbol || '')) && String(x.symbol) !== symbol) {
+      const xs = String(x.symbol);
+      if (!st.x || st.x.symbol !== xs) st.x = { symbol: xs, forming: {}, lastClosed: {}, historyDone: {} };
+      const X = st.x; X.receivedAt = Date.now(); X.digits = Math.round(num(x.digits, 0, 10) ?? 5); X.point = num(x.point, 1e-10, 1e4) || 10 ** -X.digits;
+      const xb = num(x.bid, 0, 1e9), xa = num(x.ask, 0, 1e9);
+      if (xb > 0 && xa >= xb) { if (xb !== X.bid || xa !== X.ask) { X.movedAt = Date.now(); changed = true; } X.bid = xb; X.ask = xa; const tt = num(x.tick_time, 1e9, 4e9); if (tt != null) X.tickAt = Math.round((tt - off) * 1000); }
+      const xbars = x.bars && typeof x.bars === 'object' ? x.bars : {};
+      for (const tf of TFS) {
+        const arr = xbars[String(tf)];
+        if (!Array.isArray(arr) || !arr.length) continue;
+        if (arr.length > 1000) throw bad('Too many candles in one request (max 1000 per timeframe).');
+        const ok = [];
+        for (const a of arr) { const v = parseBar(a, off); if (v) ok.push(v); else dropped++; }
+        if (ok.length) { await saveBars(acc.id, xs, tf, ok); saved += ok.length; const last = ok.reduce((m, v) => (v[0] > m[0] ? v : m)); if (!X.lastClosed[tf] || last[0] >= X.lastClosed[tf][0]) X.lastClosed[tf] = last.slice(0, 6); changed = true; }
+      }
+      const xf = x.forming && typeof x.forming === 'object' ? x.forming : {};
+      for (const tf of TFS) { const v = parseBar(xf[String(tf)], off); if (v) { X.forming[tf] = v.slice(0, 6); changed = true; } }
+      if (x.history_done != null) { const tf = Math.round(num(x.history_done, 1, 1440) || 0); if (TFS.includes(tf)) X.historyDone[tf] = new Date().toISOString(); }
+    }
+    const w = await W.ingest(acc, b, off);
+    if (w.quotes) changed = true;
     if (changed) bump(st);
     await persist(acc.id, st, !st.row || b.history_done != null || saved > 0);
     // keep M1 to a rolling window
     if (saved && Math.random() < 0.02) db.q('DELETE FROM chart_bars WHERE account_id = $1 AND tf = 1 AND t < $2', [acc.id, Math.floor(Date.now() / 1000) - M1_KEEP_DAYS * 86400]).catch(() => {});
-    json(res, 200, { ok: true, saved, dropped, server_time: Math.floor(Date.now() / 1000) });
+    json(res, 200, { ok: true, saved, dropped, server_time: Math.floor(Date.now() / 1000), ...w.reply });
   });
 
   /* ---------- the member's chart ---------- */
@@ -202,9 +227,10 @@ module.exports = function register(ctx) {
     return out;
   }
 
-  async function chartData(u, tf, before, small, req) {
+  async function chartData(u, tf, before, small, req, want) {
     const acc = await primaryAccount(u, req);
     const st = await liveOf(acc.id);
+    if (want && want !== st.symbol) return otherData(acc, st, want, tf, before, small);
     const eng = (await db.q('SELECT symbol, last_quote, last_poll_at FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || null;
     const feedSymbol = st.symbol || null;
     const spRow = (await db.q('SELECT symbol, spec, gmt_offset FROM symbol_specs WHERE account_id = $1 ORDER BY (symbol = $2) DESC, updated_at DESC LIMIT 1', [acc.id, feedSymbol || (eng && eng.symbol) || ''])).rows[0] || null;
@@ -244,6 +270,29 @@ module.exports = function register(ctx) {
       ver: st.ver,
     };
   }
+  // Another instrument from Market Watch: MT5's own candles for it, sent by the Chart Feed once a member opens it.
+  async function otherData(acc, st, sym, tf, before, small) {
+    const sp = await W.symbolOf(acc.id, sym);
+    if (!sp) throw new HttpError(404, 'This instrument is not offered on your broker account.');
+    W.wantChart(acc.id, sym);
+    const n = small ? 3 : LIMITS[tf];
+    const r = await db.q(`SELECT t, o, h, l, c, tv, sp FROM (SELECT * FROM chart_bars WHERE account_id = $1 AND symbol = $2 AND tf = $3 ${before ? 'AND t < $5' : ''} ORDER BY t DESC LIMIT $4) x ORDER BY t`,
+      before ? [acc.id, sym, tf, n, before] : [acc.id, sym, tf, n]);
+    const bars = r.rows.map((x) => [Number(x.t), Number(x.o), Number(x.h), Number(x.l), Number(x.c), Number(x.tv), x.sp]);
+    const X = st.x && st.x.symbol === sym ? st.x : null;
+    let forming = null;
+    if (!before && X && X.forming[tf] && (!bars.length || X.forming[tf][0] > bars[bars.length - 1][0])) forming = X.forming[tf];
+    const q = await W.quoteOf(acc.id, sym), dg = sp.digits != null ? sp.digits : 5;
+    const quote = X && X.bid != null ? { source: 'feed', bid: X.bid, ask: X.ask, point: X.point, digits: dg, tickAt: X.tickAt ? new Date(X.tickAt).toISOString() : null, receivedAt: new Date(X.receivedAt).toISOString(), movedAt: X.movedAt ? new Date(X.movedAt).toISOString() : null }
+      : q && q.bid != null ? { source: 'feed', bid: Number(q.bid), ask: Number(q.ask), point: Number(sp.point) || 10 ** -dg, digits: dg, tickAt: q.tick_at, receivedAt: q.received_at, movedAt: null } : null;
+    const key = (await db.q(`SELECT hint, created_at, last_used_at FROM bridge_tokens WHERE account_id = $1 AND scope = 'chart' AND revoked_at IS NULL ORDER BY created_at DESC LIMIT 1`, [acc.id])).rows[0] || null;
+    const feedAlive = !!(st.receivedAt && Date.now() - st.receivedAt < 120000);
+    return { now: new Date().toISOString(), tf, symbol: sym, other: true, description: sp.description, cat: sp.category, source: bars.length ? 'feed' : null, digits: dg, bars, forming, hasMore: bars.length >= n, quote, ind: null,
+      message: bars.length ? null : (feedAlive ? `Loading ${sym} candles from your MT5 Chart Feed. This takes about a minute the first time.` : 'The TEMPOFX Chart Feed is not sending right now. Open MT5 on your computer to load this instrument.'),
+      feed: { connected: !!st.symbol, alive: feedAlive, receivedAt: st.receivedAt ? new Date(st.receivedAt).toISOString() : null, version: st.version || null, key: key ? { hint: key.hint, created_at: key.created_at, last_used_at: key.last_used_at } : null, historyDone: X ? X.historyDone : {} },
+      trader: {}, market: { open: Market.isOpen(Date.now()) }, ver: st.ver };
+  }
+  const symParam = (url) => { const v = url.searchParams.get('symbol'); if (!v) return null; if (!W.SYM.test(v)) throw bad('Invalid symbol.'); return v; };
   const tfOf = (url) => { const tf = parseInt(url.searchParams.get('tf') || '15', 10); if (!TFS.includes(tf)) throw bad('Unknown timeframe.'); return tf; };
 
   route('GET', /^\/api\/chart\/bars$/, async (req, res) => {
@@ -251,7 +300,7 @@ module.exports = function register(ctx) {
     limit('cbars:' + u.id, 240, 60 * 1000);
     const url = new URL(req.url, 'http://x');
     const tf = tfOf(url), before = parseInt(url.searchParams.get('before') || '0', 10) || 0;
-    json(res, 200, await chartData(u, tf, before > 1e9 ? before : 0, url.searchParams.get('tail') === '1', req));
+    json(res, 200, await chartData(u, tf, before > 1e9 ? before : 0, url.searchParams.get('tail') === '1', req, symParam(url)));
   });
 
   // Live updates: answers as soon as the Chart Feed sends something new (or after 20 s with no change).
@@ -263,6 +312,8 @@ module.exports = function register(ctx) {
     const acc = await primaryAccount(u, req);
     const st = await liveOf(acc.id);
     if (!st.symbol) return json(res, 200, { mode: 'poll', ver: st.ver });
+    const want = symParam(url), other = want && want !== st.symbol;
+    if (other) W.wantChart(acc.id, want);
     if (st.ver === ver) {
       await new Promise((resolve) => {
         const done = () => { clearTimeout(timer); st.waiters.delete(done); resolve(); };
@@ -271,6 +322,13 @@ module.exports = function register(ctx) {
         res.on('close', done);
       });
       if (res.writableEnded || res.destroyed) return;
+    }
+    if (other) {
+      const X = st.x && st.x.symbol === want ? st.x : null;
+      return json(res, 200, { mode: 'live', now: new Date().toISOString(), ver: st.ver, tf, symbol: want,
+        quote: X && X.bid != null ? { source: 'feed', bid: X.bid, ask: X.ask, point: X.point, digits: X.digits, tickAt: X.tickAt ? new Date(X.tickAt).toISOString() : null, receivedAt: new Date(X.receivedAt).toISOString(), movedAt: X.movedAt ? new Date(X.movedAt).toISOString() : null } : null,
+        forming: X ? X.forming[tf] || null : null, lastClosed: X ? X.lastClosed[tf] || null : null, ind: null,
+        feed: { alive: !!(st.receivedAt && Date.now() - st.receivedAt < 120000), receivedAt: st.receivedAt ? new Date(st.receivedAt).toISOString() : null } });
     }
     json(res, 200, { mode: 'live', now: new Date().toISOString(), ver: st.ver, tf, symbol: st.symbol,
       quote: quoteOf(st, null, null), forming: st.forming[tf] || null, lastClosed: st.lastClosed[tf] || null, ind: st.ind[tf] || null,

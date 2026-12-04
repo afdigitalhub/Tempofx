@@ -115,14 +115,14 @@ const nameTag=u=>`<span class="nm">${esc(u.display_name)}</span>${vbadge(u)}`;
 /* ---------- pages ---------- */
 const PAGES=[
  ['dashboard','Overview','home'],['academy','Academy','book'],['bot','Bot','bot'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
- ['live-trading','Chart','candles'],
+ ['live-trading','Chart','candles'],['market-watch','Market Watch','market'],
  ['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
  ['news','News','news'],['community','Community','people'],
  ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Build status','status']];
 // Six main destinations. Every earlier page is kept and grouped under one of them.
 const GROUPS=[
  ['trade','Trade','home',['dashboard','academy','bot','strategy','risk','backtesting']],
- ['chart','Chart','candles',['live-trading']],
+ ['chart','Chart','candles',['live-trading','market-watch']],
  ['results','Results','perf',['history','performance','insights','reports']],
  ['news','News','news',['news']],
  ['community','Community','people',['community']],
@@ -602,6 +602,7 @@ function pgLive(){
   return h+`<div class="tstatus" id="tstatus"><span class="chip mut">Loading…</span></div>
   <div class="grid">
   <section class="card s12 tchart" id="tcard">
+  <div class="tsymbar" id="tsymbar"></div>
   <div class="tbar1"><div class="filters tfs" role="group" aria-label="Timeframe">${TFS.map(([v,l])=>`<button class="${TERM.tf===v?'on':''}" data-act="ttf" data-v="${v}" aria-pressed="${TERM.tf===v}">${l}</button>`).join('')}</div><div class="tquote" id="tquote" aria-live="off"></div></div>
   <div class="tbar2"><div class="tdtools" id="tdtools" role="toolbar" aria-label="Drawing tools">${DTOOLS.map(([k,t,ic])=>`<button class="tb${D_.tool===k?' on':''}" data-act="dtool" data-k="${k}" title="${t}" aria-label="${t}" aria-pressed="${D_.tool===k}">${icon(ic)}</button>`).join('')}<span class="tsep"></span>${DCOL.map(c=>`<button class="tb csw${D_.color===c?' on':''}" data-act="dcolor" data-c="${c}" title="Colour" aria-label="Colour ${c}" aria-pressed="${D_.color===c}"><i style="background:${c}"></i></button>`).join('')}<span class="tsep"></span><button class="tb" data-act="ddel" title="Delete selected drawing" aria-label="Delete selected drawing" disabled>${icon('trash')}</button><button class="tb txt" data-act="dclear" title="Delete all my drawings on this symbol">Clear</button><span class="small muted" id="tdcount"></span></div>
   <div class="tview"><button class="tb" data-act="zout" title="Zoom out" aria-label="Zoom out">${icon('zout')}</button><button class="tb" data-act="zin" title="Zoom in" aria-label="Zoom in">${icon('zin')}</button><button class="tb" data-act="zfit" title="Back to the latest candles" aria-label="Back to the latest candles">${icon('zfit')}</button><span class="tsep"></span>
@@ -617,6 +618,61 @@ function pgLive(){
   <section class="card s12"><div class="ch"><h2>Trade replay</h2><span class="sp"></span><span class="small muted">see the chart around each entry and exit</span></div><div id="treplaylist">${tradeReplayList()}</div></section></div>`;
 }
 function tradeReplayList(){const T=(D.real?D.trades:[]).slice(-(TERM.more?60:(innerWidth<600?6:12))).reverse();return T.length?`<div class="scroll"><table class="stack"><thead><tr><th>Closed</th><th>Pair</th><th>Type</th><th>By</th><th class="r">Lots</th><th>Result</th><th class="r">Net</th><th></th></tr></thead><tbody>${T.map(t=>`<tr><td>${fdt(t.close)}</td><td>${esc(t.sym)}</td><td><span class="side-b ${t.side}">${t.side}</span></td><td>${isBotTrade(t)?'<span class="chip">TEMPOFX bot</span>':esc(t.strat)}</td><td class="r">${t.lot.toFixed(2)}</td><td><span class="res ${t.res}">${t.res}</span></td><td class="r ${t.net>=0?'pos':'neg'}"><b>${money(t.net,1)}</b></td><td><button class="btn sm" data-act="treplay" data-id="${esc(t.id)}">Replay</button></td></tr>`).join('')}</tbody></table></div>${!TERM.more&&D.trades.length>T.length?'<button class="btn sm" data-act="tmore" style="margin-top:10px">Show more trades</button>':''}`:'<p class="muted small" style="margin:0">No closed trades from your MT5 account yet. Real trades appear here once the bridge syncs them.</p>'}
+
+/* ---------- Market Watch: every instrument the broker offers on this account, MT5's own prices ---------- */
+const MW={data:null,cat:'fav',q:'',since:null,sess:0,timer:null,full:0};
+const MW_CATS=[['fav','★ Favourites'],['all','All'],['forex_major','Forex majors'],['forex_minor','Forex minors'],['forex_exotic','Exotics'],['metal','Metals'],['index','Indices'],['energy','Energies'],['crypto','Crypto'],['stock','Stocks'],['other','Other']];
+const MW_ST={open:['Open',''],closed:['Closed','mut'],disabled:['Trading disabled','neg'],close_only:['Close only','amb'],no_price:['No price yet','mut']};
+try{TERM.sym=localStorage.getItem('tfx-csym')||null}catch(e){}
+function symQ(){return TERM.sym?'&symbol='+encodeURIComponent(TERM.sym):''}
+function termSym(s){TERM.sym=s||null;try{s?localStorage.setItem('tfx-csym',s):localStorage.removeItem('tfx-csym')}catch(e){}}
+function termSymBar(cd){const el=$('#tsymbar');if(!el)return;const bot=S.eng&&S.eng.engine&&S.eng.engine.symbol;
+  el.innerHTML=`<a class="btn sm" href="#market-watch">${icon('market')}<b>${esc(cd.symbol||'—')}</b>${cd.description?` <span class="muted small">${esc(cd.description)}</span>`:''} ▾</a>${cd.other?`<button class="btn sm" data-act="tsymbot">${icon('bot')}Back to the bot's chart${bot?' ('+esc(bot)+')':''}</button><span class="small muted">The bot trades ${esc(bot||'EURUSD')} only; this chart shows MT5 prices for ${esc(cd.symbol)}.</span>`:''}`}
+function mwFmt(v,dg){return v==null?'—':(+v).toFixed(dg==null?5:dg)}
+function mwSpread(r){if(r.sp==null)return '—';const fx=/^forex/.test(r.cat)&&(r.dg===3||r.dg===5);return fx?(r.sp/10).toFixed(1)+'<small class="mwu"> pips</small>':r.sp+'<small class="mwu"> pts</small>'}
+function mwRows(){const d=MW.data;if(!d)return [];const q=MW.q.trim().toUpperCase();
+  let rows=d.symbols.filter(r=>MW.cat==='all'?true:MW.cat==='fav'?r.fav:r.cat===MW.cat);
+  if(q)rows=d.symbols.filter(r=>r.s.toUpperCase().includes(q)||String(r.d||'').toUpperCase().includes(q));
+  return rows.sort((a,b)=>(b.fav-a.fav)||((a.st==='no_price')-(b.st==='no_price'))||a.s.localeCompare(b.s))}
+function mwRow(r){const st=MW_ST[r.st]||[r.st,'mut'];return `<tr data-act="mwopen" data-s="${esc(r.s)}" id="mw-${esc(r.s)}"><td class="mwstar"><button class="ib sm${r.fav?' on':''}" data-act="mwfav" data-s="${esc(r.s)}" aria-label="${r.fav?'Remove from':'Add to'} favourites" aria-pressed="${r.fav}">${r.fav?'★':'☆'}</button></td>
+  <td><b>${esc(r.s)}</b><small class="muted mwdesc">${r.st!=='open'?`<span class="mwsx ${st[1]}">${st[0]} · </span>`:''}${esc(r.d||'')}</small></td><td class="r num mwb">${mwFmt(r.bid,r.dg)}</td><td class="r num mwa">${mwFmt(r.ask,r.dg)}</td><td class="r num mws">${mwSpread(r)}</td>
+  <td class="r num mwc ${r.chg>0?'pos':r.chg<0?'neg':''}">${r.chg==null?'—':(r.chg>0?'+':'')+r.chg.toFixed(2)+'%'}</td><td class="mwst"><span class="chip ${st[1]}">${st[0]}</span></td></tr>`}
+function pgWatch(){
+  const h=topbar('Market Watch','Every instrument your broker offers on this account, with MT5\'s own prices.');
+  if(!ACC())return h+emptyConnect('Market Watch shows your broker\'s instruments once your account is connected.');
+  const d=MW.data;
+  if(!d)return h+'<div class="grid"><section class="card s12"><p class="muted">Loading your broker\'s instruments…</p></section></div>';
+  if(!d.symbols.length)return h+`<div class="grid"><section class="card s12"><div class="ch"><h2>${icon('market')}Connect Market Watch</h2><span class="sp"></span><span class="chip mut">${d.feed?'Chart Feed '+esc(d.feed.version||'')+' connected':'Not set up'}</span></div>
+   <p style="margin-top:0">Market Watch lists every instrument your broker offers on account #${esc(d.account.login)} — Forex, metals, indices, energies and more — with MT5's own Bid, Ask and spread. Nothing is shown until your MT5 sends it.</p>
+   <ol class="small cfsteps"><li>On your laptop, download <a href="/downloads/TEMPOFX_ChartFeed.mq5" download>TEMPOFX_ChartFeed.mq5</a> (version 1.2) and replace the old file in MT5's <b>MQL5 → Experts</b> folder.</li><li>In MetaEditor open it and press <b>Compile</b> (0 errors).</li><li>In MT5, right-click your Chart Feed chart → <b>Expert list</b> → remove the old one, then drag <b>TEMPOFX_ChartFeed</b> on again and paste your Chart Feed key into <b>Inputs</b>${d.feed?'':' (create the key on the Chart page)'}.</li><li>Your instruments appear here within a minute.</li></ol></section></div>`;
+  const rows=mwRows(),cnt=k=>k==='all'?d.symbols.length:k==='fav'?d.symbols.filter(r=>r.fav).length:d.symbols.filter(r=>r.cat===k).length;
+  return h+`<div class="grid"><section class="card s12 mwcard">
+   ${d.feed&&!d.feed.alive?`<div class="demo err" style="margin:0 0 12px"><span class="tag">DELAYED</span><span>Your MT5 Chart Feed is not sending (last ${d.feed.receivedAt?since(d.feed.receivedAt):'never'}). Prices below are the last ones MT5 sent. Open MT5 on your computer.</span></div>`:''}
+   <div class="mwtop"><input class="inp" id="mwq" type="search" placeholder="Search symbol or name (e.g. GBP, Gold, US30)" value="${esc(MW.q)}" aria-label="Search instruments" autocomplete="off"><span class="small muted">${d.symbols.length} instruments · account #${esc(d.account.login)} · ${esc(d.account.server)}</span></div>
+   <div class="filters mwcats" role="group" aria-label="Category">${MW_CATS.filter(([k])=>cnt(k)||k==='fav'||k==='all').map(([k,l])=>`<button class="${MW.cat===k?'on':''}" data-act="mwcat" data-k="${k}" aria-pressed="${MW.cat===k}">${l} <small>${cnt(k)}</small></button>`).join('')}</div>
+   <div class="scroll"><table class="mwtable"><thead><tr><th></th><th>Instrument</th><th class="r">Bid</th><th class="r">Ask</th><th class="r"><span class="mwu2">Spread</span><span class="mws2">Spr</span></th><th class="r">Today</th><th>Market</th></tr></thead><tbody id="mwbody">${rows.slice(0,200).map(mwRow).join('')||`<tr><td colspan="7" class="muted small">${MW.cat==='fav'&&!MW.q?'No favourites yet. Tap ☆ next to an instrument in <b>All</b> to add it here.':'No instrument matches.'}</td></tr>`}</tbody></table></div>
+   <p class="small muted" style="margin:8px 0 0">${rows.length>200?`Showing 200 of ${rows.length} — search to narrow. `:''}Prices come from your own MT5 every few seconds. "No price yet": tap ☆ and TEMPOFX asks your MT5 to add it to its Market Watch. Tap an instrument for its details and chart.</p></section></div>`;
+}
+async function mwLoad(){const r=await api('GET','/api/watch');MW.data=r;MW.since=r.now;MW.full=Date.now();return r}
+function mwStop(){MW.sess++;clearTimeout(MW.timer);MW.timer=null}
+async function mwInit(){mwStop();const sess=MW.sess;MW.loading=1;
+  try{const first=!MW.data;await mwLoad().finally(()=>{MW.loading=0});if(sess!==MW.sess)return;if(first&&!MW.data.symbols.some(r=>r.fav))MW.cat='all';if(!typing())render()}catch(e){if(e.status===401)return showAuth('login');toast(e.message);return}
+  const loop=async()=>{if(sess!==MW.sess)return;
+    try{if(document.visibilityState==='visible'&&route()==='market-watch'){
+      if(Date.now()-MW.full>60000||!MW.data.symbols.length){const n=MW.data.symbols.length;await mwLoad();if(sess!==MW.sess)return;if((!n&&MW.data.symbols.length)||!typing())render()}
+      else{const r=await api('GET','/api/watch/quotes?since='+encodeURIComponent(MW.since));if(sess!==MW.sess)return;MW.since=r.now;if(MW.data.feed)MW.data.feed.alive=r.alive;
+        for(const [s,bid,ask,sp,chg,hi,lo,st,tick] of r.quotes){const x=MW.data.symbols.find(v=>v.s===s);if(!x)continue;const up=bid>x.bid,dn=bid<x.bid;Object.assign(x,{bid,ask,sp,chg,hi,lo,st,tick});
+          const el=document.getElementById('mw-'+s);if(el){const t=document.createElement('tbody');t.innerHTML=mwRow(x);const n=t.firstElementChild;if(up||dn)n.classList.add(up?'mwup':'mwdn');el.replaceWith(n)}}}}}
+    catch(e){if(e.status===401)return showAuth('login')}
+    MW.timer=setTimeout(loop,3000)};
+  MW.timer=setTimeout(loop,3000)}
+function mwSheet(r){const sp=r.spec||{},st=MW_ST[r.st]||[r.st,'mut'];
+  openSheet(`<h2>${esc(r.s)} <span class="chip ${st[1]}">${st[0]}</span></h2><p class="muted" style="margin-top:0">${esc(r.d||'')}${r.path?' · '+esc(r.path):''}</p>
+   <div class="kvlist"><div><span>Bid / Ask</span><b class="num">${mwFmt(r.bid,r.dg)} / ${mwFmt(r.ask,r.dg)}</b></div><div><span>Spread</span><b>${mwSpread(r)}</b></div><div><span>Today high / low</span><b class="num">${mwFmt(r.hi,r.dg)} / ${mwFmt(r.lo,r.dg)}</b></div>
+   <div><span>Contract size</span><b>${sp.contract??'—'}</b></div><div><span>Tick size / value</span><b>${sp.tickSize??'—'} / ${sp.tickValue??'—'}${sp.profit?' '+esc(sp.profit):''}</b></div><div><span>Lots min / max / step</span><b>${sp.volMin??'—'} / ${sp.volMax??'—'} / ${sp.volStep??'—'}</b></div>
+   <div><span>Currencies</span><b>${esc([sp.base,sp.profit].filter(Boolean).join(' / ')||'—')}${sp.margin?' · margin '+esc(sp.margin):''}</b></div><div><span>Last MT5 price</span><b>${r.tick?fdt(new Date(r.tick)):'—'}</b></div></div>
+   <p class="small muted">All values come from your broker through MT5. The TEMPOFX bot currently trades only its approved instrument; other instruments are for charts and analysis until each one passes its own backtest and demo test.</p>
+   <div class="tools"><button class="btn pri" data-act="mwchart" data-s="${esc(r.s)}">${icon('candles')}Open chart</button><button class="btn" data-act="mwfav" data-s="${esc(r.s)}">${r.fav?'★ Remove favourite':'☆ Add to favourites'}</button><button class="btn" data-act="close">Close</button></div>`)}
 
 /* ---------- Chart: MT5 candles M1–D1, live Bid/Ask, tick volume, indicators, member drawings ---------- */
 const CH_MA=50,CH_RSI=14,CH_ATR=14;
@@ -660,11 +716,11 @@ function termBuild(){
 async function termLoad(first){
   if(!TERM.charts)return;const sess=TERM.sess,tf=TERM.tf;
   try{
-    const [cd,fd2]=await Promise.all([api('GET','/api/chart/bars?tf='+tf),TERM.feed&&!first?Promise.resolve(TERM.feed):api('GET','/api/engine/feed').catch(()=>null)]);
+    const [cd,fd2]=await Promise.all([api('GET','/api/chart/bars?tf='+tf+symQ()),TERM.feed&&!first?Promise.resolve(TERM.feed):api('GET','/api/engine/feed').catch(()=>null)]);
     if(sess!==TERM.sess||tf!==TERM.tf||TERM.replay)return;
     TERM.skew=Date.parse(cd.now)-Date.now();TERM.ver=cd.ver||0;TERM.netErr=false;
     if(fd2)TERM.feed=fd2;
-    termDraw(cd,first);termFeed();termAnalysis();termStatus();termSetup(cd);
+    termDraw(cd,first);termFeed();termAnalysis();termStatus();termSetup(cd);termSymBar(cd);
     if(cd.symbol&&TERM.draw.symbol!==cd.symbol)drawLoad(cd.symbol);
   }catch(e){if(e.status===401)showAuth('login');else{TERM.netErr=true;TERM.needSync=true;termStatus();const s=$('#tsrc');if(s)s.textContent='Could not reach TEMPOFX: '+e.message+'. Retrying…'}}
 }
@@ -678,7 +734,7 @@ async function termLiveLoop(sess){
     try{
       if(TERM.needSync){TERM.needSync=false;await termLoad(false);continue}
       if(TERM.data.feed&&TERM.data.feed.connected){
-        const r=await api('GET','/api/chart/live?tf='+tf+'&ver='+TERM.ver);
+        const r=await api('GET','/api/chart/live?tf='+tf+'&ver='+TERM.ver+symQ());
         if(sess!==TERM.sess)return;
         if(r.mode!=='live'){await sleep(5000);continue}
         TERM.ver=r.ver;TERM.skew=Date.parse(r.now)-Date.now();
@@ -686,7 +742,7 @@ async function termLiveLoop(sess){
       }else{
         await sleep(5000);if(sess!==TERM.sess)return;
         if(tf!==TERM.tf||TERM.replay||!TERM.data)continue;
-        const r=await api('GET','/api/chart/bars?tf='+tf+'&tail=1');
+        const r=await api('GET','/api/chart/bars?tf='+tf+'&tail=1'+symQ());
         if(sess!==TERM.sess||tf!==TERM.tf||TERM.replay)continue;
         TERM.skew=Date.parse(r.now)-Date.now();
         if(r.feed&&r.feed.connected){await termLoad(false);continue} // the Chart Feed has just started: switch to it
@@ -733,7 +789,7 @@ function termTick(){
 async function termOlder(){
   const D0=TERM.data;if(!D0||!D0.hasMore||TERM.older||TERM.replay||!D0.bars.length)return;
   TERM.older=true;const sess=TERM.sess,tf=TERM.tf;
-  try{const cd=await api('GET','/api/chart/bars?tf='+tf+'&before='+D0.bars[0].t);
+  try{const cd=await api('GET','/api/chart/bars?tf='+tf+'&before='+D0.bars[0].t+symQ());
     if(sess!==TERM.sess||tf!==TERM.tf||TERM.data!==D0)return;
     const add=(cd.bars||[]).map(barOf).filter(b=>b.t<D0.bars[0].t);D0.hasMore=!!cd.hasMore&&add.length>0;
     if(add.length){const ts=TERM.charts.main.timeScale(),r=ts.getVisibleLogicalRange();D0.bars=add.concat(D0.bars);termSeries(D0.bars,D0.digits,false);if(r)ts.setVisibleLogicalRange({from:r.from+add.length,to:r.to+add.length})}
@@ -745,7 +801,7 @@ function termDraw(cd,fit){
   const bars=(cd.bars||[]).map(barOf);
   if(cd.forming)bars.push({...barOf(cd.forming),forming:true});
   TERM.quote=cd.quote||null;
-  TERM.data={bars,digits:cd.digits||5,byTime:new Map(),source:cd.source||null,feed:cd.feed||null,ind:cd.ind||null,symbol:cd.symbol||null,hasMore:!!cd.hasMore,hasVol:bars.some(b=>b.v!=null),srcText:typeof cd.source==='string'&&cd.source.length>12?cd.source:SRC_TXT[cd.source]||''};
+  TERM.data={bars,digits:cd.digits||5,byTime:new Map(),source:cd.source||null,feed:cd.feed||null,ind:cd.ind||null,symbol:cd.symbol||null,other:!!cd.other,description:cd.description||null,cat:cd.cat||null,hasMore:!!cd.hasMore,hasVol:bars.some(b=>b.v!=null),srcText:typeof cd.source==='string'&&cd.source.length>12?cd.source:SRC_TXT[cd.source]||''};
   if(!bars.length){
     const needFeed=TERM.tf===1&&!(cd.feed&&cd.feed.connected);
     m.hidden=false;m.innerHTML=needFeed?`<b>M1 candles come from the TEMPOFX Chart Feed.</b><br>Your stored history is M5, and M1 cannot be built from it. Set up the read-only Chart Feed below to see MT5's own M1 candles.`:`<b>No market data yet.</b><br>${esc(cd.message||'Start the TEMPOFX Trader or the Chart Feed in MT5.')}<br><a href="#bot">Set up the Trader</a>`;
@@ -781,18 +837,18 @@ function termOverlays(){
   const markers=[],sw=swings(bars.filter(b=>!b.forming)),last=bars[bars.length-1],atrNow=(D0.I&&D0.I.atr[D0.I.atr.length-1])||0;
   if(TERM.show.struct)for(const s of sw.slice(-24))markers.push({time:LT(s.t),position:s.type==='H'?'aboveBar':'belowBar',color:s.label==='HH'||s.label==='HL'?'#1DBF73':s.label==='LH'||s.label==='LL'?'#E5484D':'#8A8F8C',shape:'circle',size:0.6,text:s.label});
   if(TERM.show.zones&&atrNow)for(const z of zones(sw,atrNow,last.c).slice(0,innerWidth<600?2:4))line(z.mid,z.kind==='R'?'#E5484D':'#1DBF73',`${z.kind==='R'?'Resistance':'Support'} ×${z.n}`,1);
-  const A=TERM.feed&&TERM.feed.analysis;
+  const oth=!!D0.other,A=oth?null:TERM.feed&&TERM.feed.analysis;
   if(TERM.show.levels&&A&&!TERM.replay){
     if(TERM.tf===15&&A.m15&&A.m15.ma&&A.m15.atr){line(A.m15.ma+(p.touchAtr||0.25)*A.m15.atr,'#3B82F6','M15 pullback zone',3);line(A.m15.ma-(p.touchAtr||0.25)*A.m15.atr,'#3B82F6','',3)}
     if(TERM.tf===5&&A.m5&&A.m5.level)line(A.m5.level,'#8B5CF6','M5 entry trigger',3);
   }
-  const dec=((TERM.feed&&TERM.feed.decisions)||[]).filter(d=>d.side&&d.outcome!=='no_setup');
+  const dec=oth?[]:((TERM.feed&&TERM.feed.decisions)||[]).filter(d=>d.side&&d.outcome!=='no_setup');
   for(const d of dec){const tb=nearestBar(bars,Math.floor(new Date(d.bar_time)/1000));if(tb==null)continue;const buy=d.side==='BUY',ok=d.outcome==='filled'||d.outcome==='order';
     markers.push({time:LT(tb),position:buy?'belowBar':'aboveBar',color:ok?(buy?'#1DBF73':'#E5484D'):'#8A8F8C',shape:buy?'arrowUp':'arrowDown',text:ok?`${d.side} ${d.volume!=null?(+d.volume).toFixed(2):''}`:'Rejected'})}
-  if(TERM.show.levels&&!TERM.replay)for(const ps of (D.real?D.positions:[])){const e=+ps.price_open,sl=+ps.sl,tp=+ps.tp,fl=(+ps.profit||0)+(+ps.swap||0),bot=String(ps.magic)===BOT_MAGIC;
+  if(TERM.show.levels&&!TERM.replay)for(const ps of (D.real?D.positions:[]).filter(x=>!oth||(x.symbol||x.sym)===D0.symbol)){const e=+ps.price_open,sl=+ps.sl,tp=+ps.tp,fl=(+ps.profit||0)+(+ps.swap||0),bot=String(ps.magic)===BOT_MAGIC;
     line(e,'#3B82F6',`${bot?'Bot ':''}${ps.side} ${(+ps.volume).toFixed(2)} · Entry · ${money(fl,1)}`,0);if(sl)line(sl,'#E5484D','Stop loss',0);if(tp)line(tp,'#1DBF73',`Take profit${sl?' · 1:'+(Math.abs(tp-e)/Math.abs(e-sl)).toFixed(2):''}`,0);
     const tb=nearestBar(bars,Math.floor(new Date(ps.opened_at||ps.open)/1000));if(tb!=null)markers.push({time:LT(tb),position:ps.side==='BUY'?'belowBar':'aboveBar',color:'#3B82F6',shape:ps.side==='BUY'?'arrowUp':'arrowDown',text:'Entry'})}
-  const T=TERM.replay?[TERM.replay]:(D.real?D.trades:[]).filter(t=>t.close/1000>=bars[0].t);
+  const T=TERM.replay?[TERM.replay]:(D.real?D.trades:[]).filter(t=>t.close/1000>=bars[0].t&&(!oth||t.sym===D0.symbol));
   for(const t of T){const a=nearestBar(bars,Math.floor(t.open/1000)),b2=nearestBar(bars,Math.floor(t.close/1000));
     if(a!=null)markers.push({time:LT(a),position:t.side==='BUY'?'belowBar':'aboveBar',color:'#3B82F6',shape:t.side==='BUY'?'arrowUp':'arrowDown',text:`${t.side} ${t.lot.toFixed(2)}`});
     if(b2!=null)markers.push({time:LT(b2),position:'aboveBar',color:t.net>=0?'#1DBF73':'#E5484D',shape:'circle',text:`${t.res} ${money(t.net,1)}`})}
@@ -812,7 +868,7 @@ function termQuote(){
   if(!q||!D0){el.innerHTML='<span class="muted">No live price yet</span>';return}
   const dg=D0.digits,pt=+q.point||10**-dg,pts=Math.round((q.ask-q.bid)/pt),fs=feedState(q),now=Date.now()+TERM.skew;
   const tick=q.tickAt||q.receivedAt||q.at,tickD=tick?new Date(tick):null;
-  el.innerHTML=`<span class="tq"><small>Bid</small><b class="num">${(+q.bid).toFixed(dg)}</b></span><span class="tq"><small>Ask</small><b class="num">${(+q.ask).toFixed(dg)}</b></span><span class="tq"><small>Spread</small><b class="num">${pipsOf(pts,dg).toFixed(1)} pips</b><i>${pts} points</i></span><span class="tq"><small>${q.tickAt?'Last tick':'Last price'}</small><b class="num">${tickD?pad(tickD.getHours())+':'+pad(tickD.getMinutes())+':'+pad(tickD.getSeconds()):'—'}</b><i class="${fs.k==='live'?'':'neg'}">${tick?ago(Math.max(0,(now-Date.parse(tick))/1000)):''}</i></span>`;
+  el.innerHTML=`<span class="tq"><small>Bid</small><b class="num">${(+q.bid).toFixed(dg)}</b></span><span class="tq"><small>Ask</small><b class="num">${(+q.ask).toFixed(dg)}</b></span><span class="tq"><small>Spread</small>${D0.cat&&!/^forex/.test(D0.cat)?`<b class="num">${pts} points</b>`:`<b class="num">${pipsOf(pts,dg).toFixed(1)} pips</b><i>${pts} points</i>`}</span><span class="tq"><small>${q.tickAt?'Last tick':'Last price'}</small><b class="num">${tickD?pad(tickD.getHours())+':'+pad(tickD.getMinutes())+':'+pad(tickD.getSeconds()):'—'}</b><i class="${fs.k==='live'?'':'neg'}">${tick?ago(Math.max(0,(now-Date.parse(tick))/1000)):''}</i></span>`;
 }
 function termLegend(time){
   const el=$('#tleg'),D0=TERM.data;if(!el||!D0||!D0.bars.length)return;
@@ -1184,7 +1240,7 @@ const fm=(x,d=2)=>Number.isFinite(x)?x.toLocaleString('en-US',{minimumFractionDi
 function calcRows(k,vals){return CALC[k].o(vals).map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('')}
 function acCalc(k){const C=CALC[k];if(!C)return '';const vals=Object.fromEntries(C.f.map(f=>[f[0],f[2]]));
   return `<div class="accalc" data-calc="${k}"><h3>${icon('target')}${C.t}</h3><div class="acin">${C.f.map(([n,l,v,st])=>`<label>${l}<input type="number" name="${n}" value="${v}" step="${st}" min="0" inputmode="decimal"></label>`).join('')}</div><div class="acout">${calcRows(k,vals)}</div><p class="small muted" style="margin:8px 0 0">${C.n} Try your own numbers; nothing is saved.</p></div>`}
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='accsw'){S.accSel=e.target.value;try{localStorage.setItem('tfx-acc',S.accSel)}catch(x){}S.eng=null;S.pf=null;S.cert=null;S.btSel=null;D=DEMO;loadReal(true);loadEngine();if(route()==='bot')loadPreflight();render();toast((isLiveAcc(ACC())?'LIVE account ':'Demo account ')+'#'+ACC().login)}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='accsw'){S.accSel=e.target.value;try{localStorage.setItem('tfx-acc',S.accSel)}catch(x){}S.eng=null;MW.data=null;MW.on=false;termSym(null);S.pf=null;S.cert=null;S.btSel=null;D=DEMO;loadReal(true);loadEngine();if(route()==='bot')loadPreflight();render();toast((isLiveAcc(ACC())?'LIVE account ':'Demo account ')+'#'+ACC().login)}});
 document.addEventListener('input',e=>{const c=e.target.closest&&e.target.closest('[data-calc]');if(!c)return;const k=c.dataset.calc,vals={};c.querySelectorAll('input').forEach(i=>{const x=parseFloat(i.value);vals[i.name]=Number.isFinite(x)&&x>=0?x:0});c.querySelector('.acout').innerHTML=calcRows(k,vals)});
 function pgAcademy(){
   if(S.acT)return pgTest();
@@ -1272,7 +1328,7 @@ function liveCard(E){
    </ol></section>`;
 }
 
-const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
+const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -1298,7 +1354,7 @@ function render(){
   const cg=groupOf(cur);
   $('#tabbar').innerHTML=GROUPS.map(g=>`<a href="#${pagesOf(g)[0]}" class="${g===cg?'on':''}${g[0]==='chart'?' tchartbtn':''}"${g===cg?' aria-current="page"':''}><span class="ti">${icon(g[2])}${g[0]==='account'&&S.unread?'<span class="tpip"></span>':''}</span>${g[1]}</a>`).join('');
   $('#main').innerHTML=RENDER[cur]();
-  const bc=$('.botcard .chip');if(bc){const es=S.eng&&S.eng.engine;const md=S.eng.account&&S.eng.account.account_type==='Real'?'LIVE':'demo';bc.textContent=es?({running:'Running · '+md,paused:'Paused · '+md,stopped:'Stopped',off:'Off'}[es.state]||es.state):'Demo';bc.className='chip '+(es&&es.state==='running'?'':'mut')}
+  const bc=$('.botcard .chip');if(bc){const es=S.eng&&S.eng.engine;const md=S.eng&&S.eng.account&&S.eng.account.account_type==='Real'?'LIVE':'demo';bc.textContent=es?({running:'Running · '+md,paused:'Paused · '+md,stopped:'Stopped',off:'Off'}[es.state]||es.state):'Demo';bc.className='chip '+(es&&es.state==='running'?'':'mut')}
   const sn=subnavHTML(cur),top=$('#main .top');if(sn){if(top)top.insertAdjacentHTML('afterend',sn);else $('#main').insertAdjacentHTML('afterbegin',sn)}
   document.title=(cur==='dashboard'?'TEMPOFX':pageTitle(cur)+' · TEMPOFX');
   ro.disconnect();const s=$('#gchart');if(s){ro.observe(s);drawChart()}
@@ -1315,6 +1371,7 @@ async function copyText(t,label){try{await navigator.clipboard.writeText(t);toas
 async function loadDeliveries(){try{S.deliveries=(await api('GET','/api/notifications/deliveries')).items;if(route()==='profile'&&!typing())render()}catch(e){}}
 function afterRender(cur){
   paintBadge();
+  if(cur==='market-watch'){if(!MW.on){MW.on=true;mwInit()}}else if(MW.on){MW.on=false;mwStop()}
   if(cur==='live-trading')termInit().then(()=>{if(TERM.pending){const id=TERM.pending;TERM.pending=null;termReplay(id)}});else{termStop();if(TERM.full){TERM.full=false;document.body.classList.remove('tfull')}}
   if(['bot','backtesting','live-trading','strategy'].includes(cur)&&ACC()&&!S.eng&&!S.loading.eng){S.loading.eng=1;loadEngine().finally(()=>{S.loading.eng=0})}
   if(cur==='notifications'&&S.notifs==null&&!S.loading.n){S.loading.n=1;loadNotifs().then(()=>{if(route()==='notifications')render()}).finally(()=>{S.loading.n=0})}
@@ -1324,6 +1381,12 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
+  mwcat(b){MW.cat=b.dataset.k;MW.q='';render()},
+  mwopen(b,e){if(e&&e.target&&e.target.closest('[data-act=mwfav]'))return;const r=MW.data&&MW.data.symbols.find(x=>x.s===b.dataset.s);if(r)mwSheet(r)},
+  async mwfav(b,e){if(e)e.stopPropagation();const r=MW.data&&MW.data.symbols.find(x=>x.s===b.dataset.s);if(!r)return;
+    try{await api('POST','/api/watch/fav',{symbol:r.s,on:!r.fav});r.fav=!r.fav;toast(r.fav?r.s+' added to favourites'+(r.st==='no_price'?'. MT5 will start sending its prices.':''):r.s+' removed from favourites');closeSheet();render()}catch(x){toast(x.message)}},
+  mwchart(b){termSym(b.dataset.s);closeSheet();location.hash='#live-trading'},
+  tsymbot(){termSym(null);termLoad(true)},
   async adoptcert(){try{await api('POST','/api/engine/adopt-certified',{});toast('Certified MTF v2 in use on this account');await loadEngine();S.pf=null;loadPreflight();render()}catch(e){toast(e.message)}},
   async acdiscl(){try{S.acDisc=await api('GET','/api/academy/disclosure?kind=live');S.acLesson=null;S.acT=null;location.hash='#academy';render();window.scrollTo(0,0)}catch(e){toast(e.message)}},
   async liveauth(){const E=S.eng,w='START LIVE '+E.account.login,v=(($('#lauth')||{}).value||'').trim().toUpperCase().replace(/\s+/g,' '),r=+(($('#lrisk')||{}).value||0.25);
@@ -1442,6 +1505,7 @@ document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.r){S.repI=+t.value||0;render();return}
   if(route()==='risk'&&t.closest('#calc'))calc();
 });
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='mwq'){MW.q=e.target.value;const tb=$('#mwbody');if(tb){const rows=mwRows();tb.innerHTML=rows.slice(0,200).map(mwRow).join('')||'<tr><td colspan="7" class="muted small">No instrument matches.</td></tr>'}return}});
 document.addEventListener('input',e=>{const t=e.target;if(t.closest&&t.closest('#calc'))calc();if(t.dataset.h==='q'){clearTimeout(ACT.qt);ACT.qt=setTimeout(()=>{S.hist.q=t.value;S.hist.n=25;render();const q=$('#hq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350)}});
 function busy(f,on){const b=f.querySelector('button[type=submit]');if(b){b.disabled=on;if(on){b.dataset.t=b.innerHTML;b.textContent='Please wait…'}else if(b.dataset.t)b.innerHTML=b.dataset.t}}
 document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target;
