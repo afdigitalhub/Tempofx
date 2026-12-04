@@ -16,7 +16,7 @@ const fdt=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+', '+pad(
 const fd=d=>d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})+' '+d.getFullYear();
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const DAY=864e5, NOW=new Date(), BASE=new Date(NOW.getFullYear(),NOW.getMonth(),NOW.getDate());
-const P={bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
+const P={candles:'M7 3v4M7 17v4M17 3v5M17 16v5M5 7h4v10H5zM15 8h4v8h-4z',news:'M4 5h13v14H6a2 2 0 01-2-2V5zM17 9h3v8a2 2 0 01-2 2M8 9h5M8 13h5M8 16h3',people:'M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 20a6.5 6.5 0 0113 0M16 4.5a3.5 3.5 0 010 6.5M18 14a6 6 0 013.5 6',bulb:'M9 18h6M10 21h4M12 3a6 6 0 00-4 10.5c.6.6 1 1.3 1 2.1V16h6v-.4c0-.8.4-1.5 1-2.1A6 6 0 0012 3z',home:'M3 11l9-7 9 7M5 10v10h14V10',live:'M12 12h.01M8.5 8.5a5 5 0 000 7M15.5 8.5a5 5 0 010 7M5.6 5.6a9 9 0 000 12.8M18.4 5.6a9 9 0 010 12.8',history:'M3 12a9 9 0 103-6.7L3 8M3 3v5h5M12 7v5l3 2',perf:'M5 20v-6M11 20V8M17 20V4M3 20h18',strategy:'M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5',risk:'M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6l8-3zM9 12l2 2 4-4',bot:'M5 9h14v10H5zM12 5v4M9 13h.01M15 13h.01M9.5 16h5M2.5 13v3M21.5 13v3',reports:'M6 3h9l4 4v14H6zM14 3v5h5M9 17v-3M12 17v-5M15 17v-2',wallet:'M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2zM3 7l12-4 2 4M16 13.5h2',ref:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 000-6M22 21a6 6 0 00-4-5.6',acct:'M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1',profile:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',admin:'M3 8l4 4 5-7 5 7 4-4-2 11H5z',status:'M10 6h10M10 12h10M10 18h10M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',bell:'M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4',sun:'M12 16a4 4 0 100-8 4 4 0 000 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4',moon:'M21 13A9 9 0 1111 3a7 7 0 0010 10z',more:'M5 12h.01M12 12h.01M19 12h.01',up:'M3 17l6-6 4 4 8-8M15 7h6v6',down:'M3 7l6 6 4-4 8 8M15 17h6v-6',target:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 16a4 4 0 110-8 4 4 0 010 8zM12 12h.01',copy:'M8 8h12v12H8zM4 16V4h12',check:'M5 12l5 5 9-10',x:'M6 6l12 12M18 6L6 18',clock:'M12 21a9 9 0 110-18 9 9 0 010 18zM12 7v5l3 2',lock:'M6 11h12v10H6zM8 11V7a4 4 0 018 0v4',ext:'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',plug:'M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',share:'M18 8a3 3 0 100-6 3 3 0 000 6zM6 15a3 3 0 100-6 3 3 0 000 6zM18 22a3 3 0 100-6 3 3 0 000 6zM8.6 13.5l6.8 4M15.4 6.5l-6.8 4',alert:'M12 3l10 18H2zM12 10v4M12 17.5h.01'};
 const icon=(n,c)=>`<svg class="ic${c?' '+c:''}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]||''}"/></svg>`;
 const mark=s=>`<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true"><rect x="3" y="18" width="7" height="11" rx="1.5" fill="#1DBF73"/><rect x="12.5" y="11" width="7" height="18" rx="1.5" fill="#1DBF73"/><rect x="22" y="3" width="7" height="26" rx="1.5" fill="#1DBF73"/></svg>`;
 const logoHTML=s=>`${mark(s||34)}<span><b>TEMPO<i>FX</i></b><small>MTF Intelligent Trading System</small></span>`;
@@ -109,11 +109,28 @@ const vbadge=u=>u&&u.verified===true?`<span class="vb" role="img" aria-label="Ve
 const nameTag=u=>`<span class="nm">${esc(u.display_name)}</span>${vbadge(u)}`;
 /* ---------- pages ---------- */
 const PAGES=[
- ['dashboard','Dashboard','home','Trading'],['live-trading','Live trading','live'],['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['strategy','Strategy','strategy'],['risk','Risk management','risk'],['bot','Bot settings','bot'],['backtesting','Backtesting','target'],['reports','Reports','reports'],
- ['notifications','Notifications','bell','Account'],['wallet','Wallet','wallet'],['accounts','Connected accounts','acct'],['referrals','Referrals','ref'],['profile','Profile & preferences','profile'],
- ['admin','Admin command centre','admin','Founder'],['build-status','Build status','status']];
+ ['dashboard','Overview','home'],['bot','Bot','bot'],['strategy','Strategy','strategy'],['risk','Risk','risk'],['backtesting','Backtesting','target'],
+ ['live-trading','Chart','candles'],
+ ['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
+ ['news','News','news'],['community','Community','people'],
+ ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Build status','status']];
+// Six main destinations. Every earlier page is kept and grouped under one of them.
+const GROUPS=[
+ ['trade','Trade','home',['dashboard','bot','strategy','risk','backtesting']],
+ ['chart','Chart','candles',['live-trading']],
+ ['results','Results','perf',['history','performance','insights','reports']],
+ ['news','News','news',['news']],
+ ['community','Community','people',['community']],
+ ['account','Account','profile',['profile','accounts','notifications','wallet','referrals','admin','build-status']]];
+const pageTitle=id=>(PAGES.find(p=>p[0]===id)||[])[1]||'';
+const groupOf=id=>GROUPS.find(g=>g[3].includes(id))||GROUPS[0];
+const pagesOf=g=>g[3].filter(id=>S.owner||!['admin','build-status'].includes(id));
 const route=()=>{const h=location.hash.slice(1);return PAGES.some(p=>p[0]===h)?h:'dashboard'};
-function navHTML(cur){return PAGES.map(([id,t,ic,sec])=>(sec?`<div class="sec">${sec}</div>`:'')+`<a href="#${id}" class="${id===cur?'on':''}"${id===cur?' aria-current="page"':''}>${icon(ic)}${t}${id==='accounts'?'<span class="dot '+health().dot+'" style="margin-left:auto" title="'+esc(health().short)+'"></span>':''}${id==='notifications'&&S.unread?'<span class="pip navpip">'+(S.unread>99?'99+':S.unread)+'</span>':''}</a>`).join('')}
+function navBadge(id){return (id==='accounts'?'<span class="dot '+health().dot+'" style="margin-left:auto" title="'+esc(health().short)+'"></span>':'')+(id==='notifications'&&S.unread?'<span class="pip navpip">'+(S.unread>99?'99+':S.unread)+'</span>':'')}
+function navHTML(cur){const cg=groupOf(cur);return GROUPS.map(g=>{const on=g===cg,ps=pagesOf(g);
+  return `<a href="#${ps[0]}" class="${on?'on':''}${g[0]==='chart'?' navchart':''}"${on&&ps.length===1?' aria-current="page"':''}>${icon(g[2])}${g[1]}${g[0]==='account'&&!on?navBadge('notifications'):''}${g[0]==='chart'&&!on?'<span class="navnew">One tap</span>':''}</a>`+
+  (on&&ps.length>1?`<div class="subn">${ps.map(id=>`<a href="#${id}" class="${id===cur?'on':''}"${id===cur?' aria-current="page"':''}>${pageTitle(id)}${navBadge(id)}</a>`).join('')}</div>`:'')}).join('')}
+function subnavHTML(cur){const g=groupOf(cur),ps=pagesOf(g);if(ps.length<2)return'';return `<nav class="subnav" aria-label="${g[1]} pages">${ps.map(id=>`<a href="#${id}" class="${id===cur?'on':''}"${id===cur?' aria-current="page"':''}>${pageTitle(id)}${id==='notifications'&&S.unread?' <span class="pip navpip">'+(S.unread>99?'99+':S.unread)+'</span>':''}</a>`).join('')}</nav>`}
 function topbar(title,sub){
   const m=applyTheme(),h=NOW.getHours(),g=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
   const head=title?`<div class="hello"><h1>${title}</h1><p>${sub||''}</p></div>`:`<div class="hello"><h1>${g}, <em>${esc(displayName())}</em>${vbadge(S.user)}</h1><p>Your MTF Intelligent Trading System${S.user&&S.user.badge?' · '+esc(S.user.badge):''}</p></div>`;
@@ -151,10 +168,10 @@ function series(p){if(!D.events.length){const A=account();return[{t:periodStart(
   pts.push({t:NOW,v:D.real?D.snap.equity:v+D.fl,k:'now'});return pts}
 
 function pgDashboard(){
-  if(!hasData())return topbar()+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
+  if(!hasData())return topbar()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
   const p=S.d.period,A=account(),st=stats(inPeriod(p),periodStart(p)),dd=drawdown(),all=stats(D.trades),R=S.d.risk;chartPts=series(p);
   const lbl=PERIODS.find(x=>x[0]===p)[1],recent=st.T.slice(-5).reverse();
-  return topbar()+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
+  return topbar()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
   <div class="kpis">${kpi('wallet','Account balance',money(A.bal),chipPct(st.growth))}${kpi('up','Net profit · '+lbl.toLowerCase(),money(st.net,1),'',st.net<0)}${kpi('down','Total losses · '+lbl.toLowerCase(),money(st.loss),'<span class="chip mut">'+st.l.length+' losing</span>',true)}${kpi('target','Win rate',st.T.length?pct(st.wr):'—','<span class="chip mut">'+st.w.length+' won · '+st.l.length+' lost</span>')}${kpi('strategy','Total trades',String(st.T.length),'<span class="chip mut">'+lbl+'</span>')}</div>
   <div class="card strip">${[['Equity',money(A.eq)],['Used margin',money(A.margin)],['Free margin',money(A.free)],['Floating P/L',`<span class="${A.fl>=0?'pos':'neg'}">${money(A.fl,1)}</span>`],['Realised profit',`<span class="pos">${money(st.profit,1)}</span>`],['Winning trades',st.w.length],['Losing trades',st.l.length],['Current drawdown',pct(dd.cur,2)]].map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <div class="grid">
@@ -214,7 +231,8 @@ function pgRisk(){
   <div id="cout" style="margin-top:14px"></div><p class="small muted">EURUSD: 1 pip = 0.0001, worth $10 per 1.00 lot. Minimum lot 0.01, step 0.01. Lots are always rounded down.</p></section>
   <section class="card s6"><div class="ch"><h2>Risk limits</h2><span class="sp"></span><span class="chip">Saved to your account</span></div><div class="form">
   ${num('risk.riskPct','Max risk per trade',R.riskPct,0.1,'%',0.1,0.5)}${num('risk.maxDaily','Max daily loss',R.maxDaily,0.5,'%',0.5,10)}${num('risk.maxDD','Max drawdown',R.maxDD,0.5,'%',1,30)}${num('risk.maxSpread','Max spread',R.maxSpread,0.1,'pips',0.1,5)}
-  <div class="field"><label for="f-risk.sessStart">Trading session starts</label><input id="f-risk.sessStart" type="time" value="${esc(R.sessStart)}" data-bind="risk.sessStart"></div><div class="field"><label for="f-risk.sessEnd">Session ends</label><input id="f-risk.sessEnd" type="time" value="${esc(R.sessEnd)}" data-bind="risk.sessEnd"></div></div>
+  <div class="field"><label for="f-risk.sessStart">Strategy v1 only · session starts</label><input id="f-risk.sessStart" type="time" value="${esc(R.sessStart)}" data-bind="risk.sessStart"></div><div class="field"><label for="f-risk.sessEnd">Strategy v1 only · session ends</label><input id="f-risk.sessEnd" type="time" value="${esc(R.sessEnd)}" data-bind="risk.sessEnd"></div></div>
+  <p class="small muted" style="margin-top:-4px">These hours belong to Strategy v1 and were part of its tested rules, so they stay with v1. Strategy MTF v2 trades the full 24/5 Forex week and uses the Asian, London and New York sessions instead (see <a href="#news">News → Market hours</a>).</p>
   <div class="tog"><span><b>One position per symbol</b><br><span class="small muted">Per strategy instance</span></span><input type="checkbox" class="sw" data-bind="risk.onePerSymbol"${R.onePerSymbol?' checked':''} aria-label="One position per symbol"></div>
   <p class="small muted">Risk per trade is capped at 0.5% as you set. When the daily loss or drawdown limit is hit, the bot stops opening trades until you resume it.</p></section></div>`;
 }
@@ -467,7 +485,7 @@ function pgBot(){
   <section class="card s6"><div class="ch"><h2>Engine</h2><span class="sp"></span><span class="chip amb">DEMO</span><span class="chip ${st==='running'?'':st==='stopped'?'neg':'mut'}">${STATE_LABEL[st]}</span></div>
   <div class="kvlist"><div><span>Account</span><b>Exness MT5 ${esc(E.account.account_type)} #${esc(E.account.login)}</b></div><div><span>Market</span><b>${esc(e.symbol)}</b></div><div><span>Strategy</span><b>${esc((e.params&&e.params.version)||'MTF v1')} · version ${e.params_version}${e.approved_at?' · approved '+fd(new Date(e.approved_at)):' · baseline'}</b></div>
   <div><span>TEMPOFX Trader in MT5</span><b class="${online?'pos':''}">${online?'Connected':'Not connected'}${e.last_poll_at?' · '+since(e.last_poll_at):''}</b></div><div><span>Last analysis</span><b>${e.last_tick_at?fdt(new Date(e.last_tick_at)):'—'}</b></div>${e.trader_status?`<div><span>Trader says</span><b class="small" style="font-weight:600">${esc(e.trader_status)}</b></div>`:''}${e.command==='close_all'?'<div><span>Emergency stop</span><b class="neg">Waiting for the Trader to close bot positions</b></div>':''}</div>
-  <div class="tools" style="margin-top:14px">${ctrl}<a class="btn" href="#live-trading">${icon('live')}Open terminal</a></div>
+  <div class="tools" style="margin-top:14px">${ctrl}<a class="btn" href="#live-trading">${icon('candles')}Open chart</a></div>
   ${!demo?'<p class="small neg" style="font-weight:600">This account is Real. Live trading is locked, so the bot cannot run on it.</p>':''}${demo&&!key?'<p class="small muted">Create a trading key and start the TEMPOFX Trader (steps on the right) before starting the bot.</p>':''}
   <p class="small muted">Pause: no new trades; open trades keep their stop loss and take profit. Emergency stop: no new trades and the Trader closes the bot's positions.</p></section>
   <section class="card s6"><div class="ch"><h2>Live trading</h2><span class="sp"></span>${icon('lock')}<span class="chip neg">Locked</span></div><p style="margin-top:0">Live trading stays locked until all of these are true and you confirm in writing:</p><ul class="list"><li><span class="wait">${icon('clock')}</span>Backtest on your broker's history reviewed and approved</li><li><span class="wait">${icon('clock')}</span>At least 4 weeks of demo forward testing with real demo orders</li><li><span class="wait">${icon('clock')}</span>Risk limits confirmed by you</li><li><span class="wait">${icon('clock')}</span>A separate written go-ahead</li></ul><button class="btn" data-act="botlive" style="margin-top:12px">${icon('lock')}Switch to live</button><p class="small muted">No result is ever guaranteed. Trading carries the risk of loss.</p></section>
@@ -540,7 +558,7 @@ function zones(sw,atrNow,price){const pts=sw.map(s=>s.p).sort((a,b)=>a-b),z=[];f
 function nearestBar(bars,t){let lo=0,hi=bars.length-1,ans=null;while(lo<=hi){const m=(lo+hi)>>1;if(bars[m].t<=t){ans=bars[m].t;lo=m+1}else hi=m-1}return ans}
 
 function pgLive(){
-  const h=topbar('Live trading terminal','Your broker\'s real prices and every decision the TEMPOFX bot makes.');
+  const h=topbar('Chart','Your broker\'s real MT5 prices and every decision the TEMPOFX bot makes.');
   if(!ACC())return h+emptyConnect('The terminal shows your broker\'s live EURUSD prices from the TEMPOFX Trader in MT5.');
   return h+`<div class="tstatus" id="tstatus"><span class="chip amb">DEMO environment · live trading locked</span><span class="chip mut">Loading…</span></div>
   <div class="grid">
@@ -593,6 +611,7 @@ function termDraw(cd,fit){
   m.hidden=true;
   termSeries(bars,cd.digits||5,fit);
   const s=$('#tsrc');if(s)s.textContent=`Data: ${cd.source} · last closed candle ${cd.lastClosedAt?fdt(new Date(cd.lastClosedAt)):'—'}${cd.forming?' · the last candle is still forming':''}`;
+  TERM.quote=cd.quote||null;termStatus();
   const q=$('#tquote');if(q)q.innerHTML=cd.quote?`<span class="${cd.quote.fresh?'pos':'muted'}">Bid ${(+cd.quote.bid).toFixed(cd.digits)} · Ask ${(+cd.quote.ask).toFixed(cd.digits)}</span> <span class="muted">${since(cd.quote.at)}</span>`:'';
 }
 function termSeries(bars,digits,fit){
@@ -638,7 +657,8 @@ function termStatus(cd){
   const online=s.last_poll_at&&Date.now()-new Date(s.last_poll_at)<60000,analysing=s.state==='running'&&s.last_tick_at&&Date.now()-new Date(s.last_tick_at)<7*60000;
   const bridge=s.last_sync_at&&Date.now()-new Date(s.last_sync_at)<3*60000;
   const c=(ok,t)=>`<span class="chip ${ok===true?'':ok===false?'neg':'mut'}"><span class="dot ${ok===true?'on':ok===false?'err':'off'}" style="width:8px;height:8px"></span>${t}</span>`;
-  el.innerHTML=`<span class="chip amb">${s.account_type==='Demo'?'DEMO':'REAL'} · live trading locked</span>${c(s.state==='running'?true:s.state==='stopped'?false:null,'Bot '+(STATE_LABEL[s.state]||s.state).toLowerCase())}${c(analysing?true:s.state==='running'?false:null,analysing?'Analysing every M5 close':s.state==='running'?'Waiting for the Trader':'Not analysing')}${c(online?true:false,online?'MT5 Trader online':'MT5 Trader offline')}${c(bridge?true:s.last_sync_at?false:null,bridge?'Bridge synced '+since(s.last_sync_at):s.last_sync_at?'Bridge last sync '+since(s.last_sync_at):'Bridge not connected')}${c(null,esc(s.symbol)+' · '+(TFS.find(x=>x[0]===TERM.tf)||[])[1])}${c(null,'Last analysis '+since(s.last_tick_at))}`;
+  const fs=feedState(TERM.quote);
+  el.innerHTML=`<span class="fstate ${fs.k}" title="${esc(fs.t)}">${fs.label}</span><span class="chip amb">${s.account_type==='Demo'?'DEMO':'REAL'} · live trading locked</span>${c(s.state==='running'?true:s.state==='stopped'?false:null,'Bot '+(STATE_LABEL[s.state]||s.state).toLowerCase())}${c(analysing?true:s.state==='running'?false:null,analysing?'Analysing every M5 close':s.state==='running'?'Waiting for the Trader':'Not analysing')}${c(online?true:false,online?'MT5 Trader online':'MT5 Trader offline')}${c(bridge?true:s.last_sync_at?false:null,bridge?'Bridge synced '+since(s.last_sync_at):s.last_sync_at?'Bridge last sync '+since(s.last_sync_at):'Bridge not connected')}${c(null,esc(s.symbol)+' · '+(TFS.find(x=>x[0]===TERM.tf)||[])[1])}${c(null,'Last analysis '+since(s.last_tick_at))}`;
 }
 function decSteps(d){
   const a=d.analysis||{},L=[],n5=v=>v==null?'—':(+v).toFixed(5);
@@ -712,7 +732,107 @@ function photoUpload(){const P=S.photo;if(!P)return;
   x.send(P.blob)}
 // If a photo cannot load (deleted or offline), show the member's initials instead of a broken image.
 document.addEventListener('error',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('avimg')){const s=document.createElement('span');s.textContent=t.dataset.ini||'T';t.replaceWith(s)}},true);
-const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus};
+
+/* ---------- 24/5 market clock (computed on the server from the Forex week and each centre's own clock) ---------- */
+const TZN=(()=>{try{return new Intl.DateTimeFormat('en-GB',{timeZoneName:'short'}).formatToParts(new Date()).find(x=>x.type==='timeZoneName').value}catch(e){return 'local'}})();
+async function loadMarket(){if(S.loading.mkt)return;S.loading.mkt=1;try{S.mkt=await api('GET','/api/market');S.mkt._got=Date.now();paintMarket()}catch(e){}finally{S.loading.mkt=0}}
+const hmT=d=>pad(d.getHours())+':'+pad(d.getMinutes());
+const dayT=d=>{const t=new Date(),y=new Date(+t-DAY),m=new Date(+t+DAY);const same=(a,b)=>a.toDateString()===b.toDateString();return same(d,t)?'Today':same(d,m)?'Tomorrow':same(d,y)?'Yesterday':d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
+function untilT(iso){let m=Math.max(0,Math.round((new Date(iso)-Date.now())/60000));const d=Math.floor(m/1440),h=Math.floor(m%1440/60),mm=m%60;return d?`${d} d ${h} h`:h?`${h} h ${mm} min`:`${mm} min`}
+// LIVE / DELAYED / OFFLINE / MARKET CLOSED for the price feed shown on the chart.
+function feedState(q){const M=S.mkt;
+  if(M&&!M.open)return{k:'closed',label:'MARKET CLOSED',t:'The Forex market is closed for the weekend'+(M.opensAt?'. Reopens '+dayT(new Date(M.opensAt))+' '+hmT(new Date(M.opensAt))+' '+TZN:'')+'.'};
+  if(!q)return{k:'offline',label:'OFFLINE',t:'No prices from MT5 yet. Start the TEMPOFX Trader in MT5.'};
+  const age=(Date.now()-new Date(q.at))/1000;
+  if(age<90)return{k:'live',label:'LIVE',t:'Prices from your broker\'s MT5, received '+ago(age)+'.'};
+  if(age<900)return{k:'delayed',label:'DELAYED',t:'Last price from MT5 '+ago(age)+'. The Trader may be reconnecting.'};
+  return{k:'offline',label:'OFFLINE',t:'No price from MT5 for '+ago(age).replace(' ago','')+'. MT5 or the computer running it is off.'}}
+function mTimeline(M){
+  const d0=new Date();d0.setHours(0,0,0,0);const a=+d0,b=a+DAY,x=t=>Math.max(0,Math.min(100,(t-a)/DAY*100));
+  const rows=[['asian','Asian'],['london','London'],['ny','New York']].map(([k,l])=>{const bands=(M.windows||[]).filter(w=>w.session===k&&+new Date(w.to)>a&&+new Date(w.from)<b).map(w=>{const f=x(+new Date(w.from)),t=x(+new Date(w.to));return `<span class="mb ${k}" style="left:${f}%;width:${Math.max(.6,t-f)}%" title="${l}: ${hmT(new Date(w.from))}–${hmT(new Date(w.to))} ${TZN}"></span>`}).join('');
+    return `<div class="mtr"><span class="ml">${l}</span><span class="mtrack">${bands||'<span class="mnone">closed</span>'}</span></div>`}).join('');
+  const now=x(Date.now());
+  return `<div class="mtl" role="img" aria-label="Today's Forex sessions in your time (${TZN})">${rows}<div class="mtr"><span class="ml"></span><span class="mtrack mticks">${[0,6,12,18,24].map(h=>`<span style="left:${h/24*100}%">${pad(h%24)}:00</span>`).join('')}<i class="mnow" style="left:${now}%"></i></span></div></div>`}
+function marketCard(compact){
+  const M=S.mkt;
+  if(!M){if(!S.loading.mkt)setTimeout(loadMarket,0);return `<section class="card mkt" id="mktcard"><div class="ch"><h2>Forex market</h2><span class="sp"></span><span class="chip mut">Loading…</span></div></section>`}
+  const ex=M.execution,pr=M.price,acc=ACC(),dig=pr&&pr.bid>20?3:5;
+  const when=M.open?M.closesAt:M.opensAt,wd=when&&new Date(when);
+  const feed=!acc?'Connect MT5 to see your broker\'s prices':!pr?'No prices yet — start the TEMPOFX Trader in MT5':
+    pr.state==='fresh'?`${esc(pr.symbol||'')} ${(+pr.bid).toFixed(dig)} / ${(+pr.ask).toFixed(dig)}`:
+    pr.state==='stale'?`Price not moving for ${since(pr.movedAt).replace(' ago','')} — possible broker holiday or feed problem`:
+    `Last price ${since(pr.receivedAt)}`;
+  const feedK=!pr?'mut':pr.state==='fresh'?(M.open?'pos':'mut'):pr.state==='stale'?'neg':'mut';
+  const exT=!acc?'No MT5 account connected':ex&&ex.traderOnline?`Ready · MT5 Trader ${esc(ex.traderVersion||'')} online`:M.open?'Unavailable · MT5 Trader is not running':'MT5 Trader offline (normal while the market is closed)';
+  const exK=ex&&ex.traderOnline?'pos':M.open&&acc?'neg':'mut';
+  const notes=[];
+  if(!M.open)notes.push('Weekend: no trading. News, results, reports and the platform stay available. The bot prepares again for the next opening.');
+  if(M.justOpened)notes.push('The week has just opened. Spreads are often wide in the first hour, so MTF v2 waits.');
+  if(M.closingSoon)notes.push('The week closes soon. MTF v2 opens no new trades in the last two hours and closes its trades before the weekend.');
+  if(acc&&M.open&&!(ex&&ex.traderOnline))notes.push('Bot execution needs MT5 running with the TEMPOFX Trader. When your laptop is off, nothing can be executed. A Windows VPS (a computer in a data centre that stays on) will keep it running 24/5 — I\'ll explain it when we reach that step.');
+  return `<section class="card mkt${compact?' compact':''}" id="mktcard" aria-live="polite">
+  <div class="ch"><h2>Forex market</h2><span class="sp"></span><span class="mstate ${M.open?'open':'closed'}">${M.open?'Market open':'Market closed'}</span></div>
+  <div class="mgrid">
+   <div><span>Session now</span><b>${esc(M.session.name)}</b><small>${M.open?'24/5 · Monday to Friday':'Reopens for the new week'}</small></div>
+   <div><span>${M.open?'Week closes':'Reopens'}</span><b>${wd?dayT(wd)+' '+hmT(wd):'—'} <small class="muted">${TZN}</small></b><small data-until="${esc(when||'')}">${when?'in '+untilT(when):''}</small></div>
+   <div><span>Price feed</span><b class="${feedK}">${feed}</b><small>${pr&&pr.state==='fresh'&&M.open?'Live from MT5':pr?'From your broker\'s MT5':''}</small></div>
+   <div><span>Bot execution</span><b class="${exK}">${exT}</b><small>${ex&&ex.lastPollAt&&!ex.traderOnline?'Last seen '+since(ex.lastPollAt):''}</small></div>
+  </div>
+  ${mTimeline(M)}
+  ${notes.length?`<ul class="mnotes small">${notes.map(n=>`<li>${n}</li>`).join('')}</ul>`:''}
+  ${compact?`<p class="small muted mfoot">${esc(M.rule)} <a href="#news">Market hours &amp; calendar</a></p>`:`<p class="small muted mfoot">${esc(M.rule)} Daylight saving is automatic: ${M.centres.map(c=>`${esc(c.name)} ${esc(c.offset)}${c.summer?' (summer time)':''}`).join(' · ')}.</p>`}
+  </section>`}
+function paintMarket(){const el=$('#mktcard');if(el&&!typing())el.outerHTML=marketCard(el.classList.contains('compact'));if(route()==='live-trading')termStatus()}
+setInterval(()=>{if(!S.user||document.visibilityState!=='visible')return;
+  const M=S.mkt,edge=M&&(M.open?M.closesAt:M.opensAt);if(!M||Date.now()-M._got>60000||(edge&&Date.now()>=+new Date(edge)))loadMarket();
+  else for(const e of document.querySelectorAll('[data-until]'))if(e.dataset.until)e.textContent='in '+untilT(e.dataset.until)},20000);
+
+/* ---------- News ---------- */
+const CURS=['USD','EUR','GBP','JPY','CHF','AUD','CAD','NZD'];
+async function loadCal(){if(S.loading.cal)return;S.loading.cal=1;const f=S.calf;
+  try{S.cal=await api('GET','/api/news/calendar?days=7&back=1&importance='+f.imp+(f.cur.length?'&currencies='+f.cur.join(','):''))}catch(e){S.cal={error:e.message||'Could not load the calendar'}}
+  finally{S.loading.cal=0;if(route()==='news'&&!typing())render()}}
+const IMP=['None','Low','Medium','High'];
+function calNum(v){return v==null?'—':Math.abs(v)>=1000?(+v).toLocaleString('en-US',{maximumFractionDigits:1}):String(+(+v).toFixed(3))}
+function calTable(){
+  const C=S.cal;if(!C)return '<p class="muted small">Loading the calendar…</p>';
+  if(C.error)return `<div class="empty"><p>${esc(C.error)}</p><button class="btn sm" data-act="calreload">Try again</button></div>`;
+  if(!C.stored)return `<div class="empty"><span class="ei">${icon('news')}</span><h3>The economic calendar arrives from MT5</h3><p>TEMPOFX uses MetaTrader 5's own economic calendar — real scheduled releases with actual, forecast and previous figures. It is uploaded by the founder's TEMPOFX Trader 1.2. Nothing has been uploaded yet, so nothing is shown. No events are made up.</p>${S.owner?'<a class="btn pri" href="#bot">Install Trader 1.2</a>':''}</div>`;
+  if(!C.items.length)return `<div class="empty"><p>No events match these filters in the next 7 days.</p></div>`;
+  let last='',rows='';
+  for(const e of C.items){const d=new Date(e.t),day=dayT(d);if(day!==last){rows+=`<tr class="cday"><td colspan="6" data-l="">${day} · ${d.toLocaleDateString('en-GB',{day:'numeric',month:'long'})}</td></tr>`;last=day}
+    const past=d<new Date();
+    rows+=`<tr class="${past?'past':''}"><td class="num">${hmT(d)}</td><td><b>${esc(e.currency)}</b></td><td><span class="imp i${e.importance}" title="${IMP[e.importance]} impact">${IMP[e.importance]}</span></td><td>${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.name)}</a>`:esc(e.name)}</td><td class="r num"><b>${calNum(e.actual)}</b></td><td class="r num muted">${calNum(e.forecast)} / ${calNum(e.previous)}</td></tr>`}
+  return `<div class="scroll tall"><table class="stack cal"><thead><tr><th>Time (${TZN})</th><th>Cur.</th><th>Impact</th><th>Event</th><th class="r">Actual</th><th class="r">Forecast / previous</th></tr></thead><tbody>${rows}</tbody></table></div>`}
+function pgNews(){
+  if(!S.calf)S.calf={imp:2,cur:[]};
+  if(!S.cal&&!S.loading.cal)setTimeout(loadCal,0);
+  const f=S.calf,C=S.cal;
+  return topbar('News','Market hours, the economic calendar and official sources. Real data only.')+marketCard(false)+`<div class="grid">
+  <section class="card s12"><div class="ch"><h2>Economic calendar</h2><span class="sp"></span>${C&&C.syncedAt?`<span class="chip mut">MT5 · updated ${since(C.syncedAt)}</span>`:''}</div>
+   <div class="filters" role="group" aria-label="Currencies"><button class="${f.cur.length?'':'on'}" data-act="calcur" data-c="">All</button>${CURS.map(c=>`<button class="${f.cur.includes(c)?'on':''}" data-act="calcur" data-c="${c}" aria-pressed="${f.cur.includes(c)}">${c}</button>`).join('')}</div>
+   <div class="filters" role="group" aria-label="Impact"><button class="${f.imp===3?'on':''}" data-act="calimp" data-i="3">High impact</button><button class="${f.imp===2?'on':''}" data-act="calimp" data-i="2">Medium and high</button><button class="${f.imp===1?'on':''}" data-act="calimp" data-i="1">All events</button></div>
+   ${calTable()}
+   <p class="small muted" style="margin:8px 0 0">Source: ${C&&C.source?esc(C.source):'MetaTrader 5 economic calendar'}. Times in your time zone (${TZN}). The bot's news filter stays <b>off</b> until it has been backtested on this calendar and you approve it.</p></section>
+  <section class="card s6"><div class="ch"><h2>Central banks</h2><span class="chip mut">Official sources</span></div><p class="small muted" style="margin-top:0">Rate decisions and statements, straight from each central bank. TEMPOFX links to the original; it never rewrites or invents announcements.</p>
+   <div class="kvlist small">${[['USD','Federal Reserve','https://www.federalreserve.gov/newsevents/pressreleases.htm'],['EUR','European Central Bank','https://www.ecb.europa.eu/press/pr/html/index.en.html'],['GBP','Bank of England','https://www.bankofengland.co.uk/news'],['JPY','Bank of Japan','https://www.boj.or.jp/en/'],['CHF','Swiss National Bank','https://www.snb.ch/en/'],['AUD','Reserve Bank of Australia','https://www.rba.gov.au/media-releases/'],['CAD','Bank of Canada','https://www.bankofcanada.ca/press/'],['NZD','Reserve Bank of New Zealand','https://www.rbnz.govt.nz/news-and-events']].map(([c,n,u])=>`<div><span>${c}</span><b><a href="${u}" target="_blank" rel="noopener">${n}</a></b></div>`).join('')}</div></section>
+  <section class="card s6"><div class="ch"><h2>Headlines</h2><span class="chip amb">Next stage</span></div><p class="small" style="margin-top:0">Forex headlines from reputable publishers will appear here as a title, the publisher and a link to the original article — never copied text.</p><p class="small muted">Until a licensed headline source is connected, this section stays empty rather than showing anything unverified.</p></section>
+  </div>`}
+
+/* ---------- Community ---------- */
+function pgCommunity(){
+  return topbar('Community','Learn, discuss and share verified results with other TEMPOFX members.')+`<div class="grid">
+  <section class="card s12"><div class="ch"><h2>Being built</h2><span class="sp"></span><span class="chip amb">Stage 7</span></div>
+   <p style="margin-top:0">The community opens once moderation and anti-scam protection are ready. There are no posts yet, and none are made up.</p>
+   <div class="col3">${[['people','Discussions & groups','Market discussion, learning groups and questions & answers.'],['perf','Verified MT5 results','Results can only be shared from data synced by the read-only MT5 Bridge — never typed in or uploaded as screenshots.'],['lock','Private by default','Your profile, balance and trades stay private unless you choose to share them.']].map(([i,t,d])=>`<div class="card flat"><span class="kic">${icon(i)}</span><h3 style="margin:10px 0 4px">${t}</h3><p class="small muted" style="margin:0">${d}</p></div>`).join('')}</div></section>
+  <section class="card s12"><div class="ch"><h2>Community rules</h2><span class="chip mut">Anti-scam</span></div><ul class="small rules">
+   <li>No requests for passwords, investor passwords, PINs, card or bank details — ever. TEMPOFX staff will never ask for them.</li>
+   <li>No account management offers, "send money and I'll trade it", recovery services or guaranteed-profit claims.</li>
+   <li>No unverified performance claims. Results shown as verified come only from MT5 Bridge data.</li>
+   <li>No links to unlicensed brokers, signal sellers or investment schemes.</li>
+   <li>Respect other members. Report anything suspicious — moderators can warn, mute or ban.</li></ul></section></div>`}
+
+const RENDER={'dashboard':pgDashboard,'live-trading':pgLive,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -735,10 +855,11 @@ const ro=new ResizeObserver(()=>{drawChart();for(const k in CHARTS)CHARTS[k]()})
 function render(){
   const cur=route();applyTheme();
   $('#nav').innerHTML=navHTML(cur);
-  const tabs=[['dashboard','Home','home'],['live-trading','Trading','live'],['history','History','history'],['bot','Bot','bot']];
-  $('#tabbar').innerHTML=tabs.map(([id,t,ic])=>`<a href="#${id}" class="${cur===id?'on':''}">${icon(ic)}${t}</a>`).join('')+`<button data-act="menu" class="${tabs.some(t=>t[0]===cur)?'':'on'}">${icon('more')}More</button>`;
+  const cg=groupOf(cur);
+  $('#tabbar').innerHTML=GROUPS.map(g=>`<a href="#${pagesOf(g)[0]}" class="${g===cg?'on':''}${g[0]==='chart'?' tchartbtn':''}"${g===cg?' aria-current="page"':''}><span class="ti">${icon(g[2])}${g[0]==='account'&&S.unread?'<span class="tpip"></span>':''}</span>${g[1]}</a>`).join('');
   $('#main').innerHTML=RENDER[cur]();
-  document.title=(cur==='dashboard'?'TEMPOFX':PAGES.find(p=>p[0]===cur)[1]+' · TEMPOFX');
+  const sn=subnavHTML(cur),top=$('#main .top');if(sn){if(top)top.insertAdjacentHTML('afterend',sn);else $('#main').insertAdjacentHTML('afterbegin',sn)}
+  document.title=(cur==='dashboard'?'TEMPOFX':pageTitle(cur)+' · TEMPOFX');
   ro.disconnect();const s=$('#gchart');if(s){ro.observe(s);drawChart()}
   for(const k in CHARTS){const el=document.getElementById(k);if(el){ro.observe(el);CHARTS[k]()}else delete CHARTS[k]}
   if(cur==='risk')calc();
@@ -762,6 +883,9 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
+  calcur(b){const c=b.dataset.c,f=S.calf;f.cur=!c?[]:f.cur.includes(c)?f.cur.filter(x=>x!==c):[...f.cur,c];S.cal=null;render();loadCal()},
+  calimp(b){S.calf.imp=+b.dataset.i;S.cal=null;render();loadCal()},
+  calreload(){S.cal=null;render();loadCal()},
   theme(){S.d.theme=applyTheme()==='dark'?'light':'dark';save('Switched to '+S.d.theme+' mode');render()},
   themesw(b){S.d.theme=b.checked?'dark':'light';save('Switched to '+S.d.theme+' mode');render()},
   demo(){S.d.demo=!S.d.demo;save(S.d.demo?'Turned demo data on':'Turned demo data off');render()},
@@ -904,12 +1028,12 @@ async function loadReal(force){
 setInterval(()=>{if(S.user&&document.visibilityState==='visible'){if(ACC())loadReal();pollUnread();if(ACC()&&['bot','backtesting'].includes(route()))loadEngine()}},30000);
 document.addEventListener('visibilitychange',()=>{if(S.user&&ACC()&&document.visibilityState==='visible')loadReal()});
 function enter(me){
-  S.user=me.user;S.owner=['founder','admin'].includes(me.user.role);S.d=merge(DEF,me.settings||{});S.accounts=me.accounts||[];S.caps=me.caps||{};S.notifs=null;S.deliveries=null;S.serverReports=null;S.eng=null;S.btSel=null;S.btf={};S.unread=0;S.lastNotif=undefined;
+  S.user=me.user;S.owner=['founder','admin'].includes(me.user.role);S.d=merge(DEF,me.settings||{});S.accounts=me.accounts||[];S.caps=me.caps||{};S.notifs=null;S.deliveries=null;S.serverReports=null;S.eng=null;S.btSel=null;S.btf={};S.unread=0;S.lastNotif=undefined;S.mkt=null;S.cal=null;S.calf=null;
   if(S.d.tz!==TZ){S.d.tz=TZ;save()}
   pollUnread();
   try{localStorage.setItem('tempofx-theme',S.d.theme||'')}catch(e){}
   $('#auth').hidden=true;$('#auth').innerHTML='';$('.app').hidden=false;$('#tabbar').hidden=false;
-  setSync('Synced to your account',1);D=DEMO;CUR='$';render();loadActivity();if(ACC())loadReal(true);
+  setSync('Synced to your account',1);D=DEMO;CUR='$';render();loadActivity();loadMarket();if(ACC())loadReal(true);
 }
 function showOffline(msg){$('.app').hidden=true;$('#tabbar').hidden=true;const a=$('#auth');a.hidden=false;a.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center;padding:24px"><div class="card empty" style="max-width:440px">${mark(44)}<h3>Can't reach TEMPOFX right now</h3><p>${esc(msg||'Check your internet connection. If the server was asleep, it can take up to a minute to wake up.')}</p><button class="btn pri" data-act="retry">Try again</button></div></div>`}
 

@@ -8,6 +8,7 @@
 const crypto = require('crypto');
 const S = require('./strategy');
 const V2 = require('./strategy_v2');
+const Market = require('./market');
 const BT = require('./backtest');
 const A = require('../public/analytics.js');
 
@@ -233,7 +234,11 @@ module.exports = function register(ctx) {
       const bar = (x) => (Array.isArray(x) && x.length >= 5 ? [num(x[0], 0, 4e9) - off, num(x[1], 0, 1e7), num(x[2], 0, 1e7), num(x[3], 0, 1e7), num(x[4], 0, 1e7)] : null);
       quote = { symbol: String(b.symbol || '').slice(0, 40), bid: num(b.bid, 0, 1e7), ask: num(b.ask, 0, 1e7), at: new Date().toISOString(), forming: { m5: bar(f.m5), m15: bar(f.m15), h1: bar(f.h1) } };
     }
-    await db.q('UPDATE engine_settings SET last_poll_at = now(), trader_status = coalesce($2, trader_status), last_quote = coalesce($3, last_quote) WHERE account_id = $1',
+    // moved_at: when bid/ask last changed. A price frozen while the market should be open can mean a broker holiday or a feed problem.
+    await db.q(`UPDATE engine_settings SET last_poll_at = now(), trader_status = coalesce($2, trader_status),
+      last_quote = CASE WHEN $3::jsonb IS NULL THEN last_quote ELSE $3::jsonb || jsonb_build_object('moved_at',
+        CASE WHEN last_quote->'bid' = $3::jsonb->'bid' AND last_quote->'ask' = $3::jsonb->'ask' THEN coalesce(last_quote->'moved_at', $3::jsonb->'at') ELSE $3::jsonb->'at' END) END
+      WHERE account_id = $1`,
       [acc.id, b.status ? String(b.status).slice(0, 200) : null, quote ? JSON.stringify(quote) : null]);
     const hr = eng.history_request || null;
     const out = { state: eng.state, command: eng.command || '', history_months: hr ? hr.months : 0, symbol: eng.symbol, magic: ENGINE_MAGIC };
@@ -537,6 +542,37 @@ module.exports = function register(ctx) {
     const online = !!(eng.last_poll_at && Date.now() - new Date(eng.last_poll_at).getTime() < 60 * 1000);
     json(res, 200, { symbol: sp.symbol, digits: sp.spec.digits, tf, bars: bars.slice(from ? 0 : -600), forming, quote: q ? { bid: q.bid, ask: q.ask, at: q.at, fresh } : null,
       source: `${sp.symbol} from your broker's MT5 feed (TEMPOFX Trader)`, lastClosedAt: lb ? lb.at : null, traderOnline: online });
+  });
+
+  // Economic calendar for members: MT5's own calendar values as uploaded by the founder's Trader 1.2. Read-only.
+  route('GET', /^\/api\/news\/calendar$/, async (req, res) => {
+    await requireUser(req);
+    const url = new URL(req.url, 'http://x'), now = Date.now();
+    const days = Math.min(14, Math.max(1, parseInt(url.searchParams.get('days') || '7', 10) || 7));
+    const back = Math.min(7, Math.max(0, parseInt(url.searchParams.get('back') || '1', 10) || 0));
+    const imp = Math.min(3, Math.max(0, parseInt(url.searchParams.get('importance') || '1', 10) || 0));
+    const cur = (url.searchParams.get('currencies') || '').toUpperCase().split(',').filter((c) => /^[A-Z]{3}$/.test(c)).slice(0, 12);
+    const r = await db.q(`SELECT id, t, currency, country, importance, name, actual, forecast, previous, revised, source_url FROM econ_events
+      WHERE t >= $1 AND t < $2 AND importance >= $3 AND ($4::text[] IS NULL OR currency = ANY($4)) ORDER BY t, importance DESC LIMIT 600`,
+      [new Date(now - back * 86400000), new Date(now + days * 86400000), imp, cur.length ? cur : null]);
+    const sync = (await db.q(`SELECT max(e.calendar_synced_at) AS at FROM engine_settings e JOIN trading_accounts a ON a.id = e.account_id JOIN users u ON u.id = a.user_id WHERE u.role IN ('founder','admin')`)).rows[0];
+    const total = (await db.q('SELECT count(*)::int AS n FROM econ_events')).rows[0].n;
+    const n = (v) => (v == null ? null : Number(v));
+    json(res, 200, { source: 'MetaTrader 5 economic calendar (via the TEMPOFX Trader)', syncedAt: sync ? sync.at : null, stored: total,
+      items: r.rows.map((x) => ({ id: String(x.id), t: x.t, currency: x.currency, country: x.country, importance: x.importance, name: x.name,
+        actual: n(x.actual), forecast: n(x.forecast), previous: n(x.previous), revised: n(x.revised), url: x.source_url })) });
+  });
+
+  // 24/5 market clock, plus this member's own price feed and execution status (their account only).
+  route('GET', /^\/api\/market$/, async (req, res) => {
+    const u = await requireUser(req);
+    const acc = await primaryAccount(u).catch(() => null);
+    let opts = {};
+    if (acc) {
+      const e = (await db.q('SELECT last_quote, last_poll_at, trader_version FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || {};
+      opts = { quote: e.last_quote || null, lastPollAt: e.last_poll_at || null, traderVersion: e.trader_version || null, lastSyncAt: acc.last_sync_at || null };
+    }
+    json(res, 200, Market.clock(Date.now(), opts));
   });
 
   // Real bot events only: every evaluation the engine recorded, plus owner actions.
