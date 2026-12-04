@@ -521,3 +521,29 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
 .gli{width:30px;height:30px;border-radius:9px;background:var(--soft);display:grid;place-items:center;flex:none}
 @media (max-width:900px){.glance{grid-template-columns:repeat(2,1fr)}}
 @media (max-width:420px){.glance{grid-template-columns:1fr 1fr}.glc{padding:8px}.gli{display:none}}
+
+/* Bot control panel (Overview) — TEMPOFX deep green */
+.botpanel{background:linear-gradient(145deg,#003912 0%,#0b2a17 55%,#222325 100%);color:#fff;border:0;margin-bottom:14px}
+.botpanel .bph{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.botpanel h2{margin:0;font-size:18px;color:#fff}
+.botpanel .bph p{margin:2px 0 0;font-size:12px;color:rgba(255,255,255,.72)}
+.bpi{width:40px;height:40px;border-radius:12px;background:rgba(29,191,115,.18);display:grid;place-items:center;color:#1DBF73}
+.bpi .ic{stroke:#1DBF73}
+.bpst{font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff}
+.bpst.running{background:#1DBF73;color:#00240c}.bpst.paused{background:#F5B301;color:#2a1d00}.bpst.stopped{background:#E5484D}.bpst.live{background:#E5484D}.bpst.demo{background:rgba(255,255,255,.16)}
+.bpgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0}
+.bpt{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:10px 12px;min-width:0}
+.bpt.wide{grid-column:span 2}
+.bpt small{display:block;font-size:11px;color:rgba(255,255,255,.65)}
+.bpt b{display:block;font-size:20px;font-weight:800;margin-top:2px;font-variant-numeric:tabular-nums;color:#fff}
+.bpt b.pos{color:#33d68a}.bpt b.neg{color:#ff7a7e}
+.bpt i{display:block;font-style:normal;font-size:11px;color:rgba(255,255,255,.6);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bpctl{display:flex;flex-wrap:wrap;gap:8px}
+.bpbtn{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.18)}
+.bpbtn.pri{background:#1DBF73;color:#00240c;border-color:#1DBF73}
+.bpbtn.dan{background:#E5484D;color:#fff;border-color:#E5484D}
+.bpbtn.ghost{background:transparent}
+.bpbtn .ic{stroke:currentColor}
+.bpnote{margin:10px 0 0;font-size:11px;color:rgba(255,255,255,.55)}
+@media (max-width:900px){.bpgrid{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.bpt b{font-size:17px}.bpgrid{gap:8px}.bpctl .btn{flex:1 1 45%;justify-content:center}}

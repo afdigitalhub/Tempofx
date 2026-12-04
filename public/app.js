@@ -174,6 +174,22 @@ function series(p){if(!D.events.length){const A=account();return[{t:periodStart(
 
 // Overview at a glance: bot, trading mode, signals, Academy, plan and prop challenges (the member's own, from the server).
 function glanceLoad(){if(S.loading.gl||(S.glance&&Date.now()-S.glanceAt<30000))return;S.loading.gl=1;api('GET','/api/glance').then(r=>{const first=!S.glance;S.glance=r;S.glanceAt=Date.now();if(route()==='dashboard'&&!typing()&&first)render();else{const el=$('#glance');if(el)el.outerHTML=glanceCard()}}).catch(()=>{}).finally(()=>{S.loading.gl=0})}
+// Bot control panel: the account's real MT5 figures and the bot's own closed trades (magic number), with Pause and Emergency stop.
+function botPanel(){
+  if(!D.real||!ACC())return '';
+  const E=S.eng,e=E&&E.engine,A=account(),st=e?e.state:(S.glance&&S.glance.bot?S.glance.bot.state:'off'),live=ACC().account_type==='Real';
+  const T=(D.trades||[]).filter(isBotTrade).sort((a,b)=>a.close-b.close),n=T.length,wins=T.filter(t=>t.net>0).length,net=T.reduce((x,t)=>x+t.net,0),last=T[n-1];
+  const open=(D.positions||[]).filter(p=>String(p.magic)===BOT_MAGIC),fl=open.reduce((x,p)=>x+(+p.profit||0)+(+p.swap||0),0);
+  const label={running:'Running',paused:'Paused',stopped:'Stopped',off:'Off'}[st]||st;
+  const tile2=(k,v,cls,sub)=>tile(k,v,cls,sub).replace('class="bpt"','class="bpt wide"');
+  const tile=(k,v,cls,sub)=>`<div class="bpt"><small>${k}</small><b class="${cls||''}">${v}</b>${sub?`<i>${sub}</i>`:''}</div>`;
+  const ctrl=!e?'<span class="small" style="opacity:.8">Loading controls…</span>':st==='running'?`<button class="btn bpbtn" data-act="bot" data-a="pause">${icon('clock')}Pause bot</button>`:st==='paused'?`<button class="btn bpbtn pri" data-act="bot" data-a="resume">${icon('bot')}Resume</button>`:`<a class="btn bpbtn" href="#bot">${icon('bot')}Start in Bot settings</a>`;
+  return `<section class="card botpanel"><div class="bph"><span class="bpi">${icon('bot')}</span><div><h2>TEMPOFX Bot</h2><p>${esc((e&&e.params&&e.params.version)||'MTF v2')} · ${esc((e&&e.symbol)||'EURUSD')} · ${e?esc(({signals:'Signals only',manual:'Manual approval',auto:'Automated'})[e.exec_mode||'auto']):'—'} · Exness MT5 ${esc(ACC().account_type)} #${esc(ACC().login)}</p></div><span class="sp"></span><span class="bpst ${st}">${label}</span>${live?'<span class="bpst live">LIVE</span>':'<span class="bpst demo">DEMO</span>'}</div>
+   <div class="bpgrid">${tile('Balance',money(A.bal))}${tile('Equity',money(A.eq))}${tile('Floating P/L',money(A.fl,1),A.fl>0.004?'pos':A.fl<-0.004?'neg':'')}
+    ${tile('Bot trades closed',String(n),'',n?`${open.length} open now`:'none yet')}${tile('Bot win rate',n?(wins/n*100).toFixed(1)+'%':'—','',n?`${wins} won of ${n}`:'no closed trades yet')}${tile('Bot net P/L',n?money(net,1):'—',net>0.004?'pos':net<-0.004?'neg':'',open.length?'open: '+money(fl,1):'')}
+    ${tile2('Last closed bot trade',last?money(last.net,1):'—',last?(last.net>0?'pos':last.net<0?'neg':''):'',last?`${esc(last.side)} ${esc(last.sym)} · ${fdt(last.close)}`:'waiting for the first setup')}</div>
+   <div class="bpctl">${ctrl}${e&&st!=='stopped'&&st!=='off'?`<button class="btn bpbtn dan" data-act="bot" data-a="stop">${icon('alert')}Emergency stop</button>`:''}<a class="btn bpbtn ghost" href="#live-trading">${icon('candles')}Chart</a><a class="btn bpbtn ghost" href="#signals">${icon('live')}Signals</a></div>
+   <p class="bpnote">All figures come from your broker through MT5. Bot results count only trades placed by the TEMPOFX bot. Past results never promise future results.</p></section>`}
 function glanceCard(){glanceLoad();const G=S.glance;if(!G||!ACC())return '<div id="glance"></div>';const b=G.bot,c=G.signals||{},a=G.academy,st=b?b.state:'off';
   const cell=(href,ic,label,val,sub,cls)=>`<a class="glc" href="#${href}"><span class="gli">${icon(ic)}</span><span><small>${label}</small><b class="${cls||''}">${val}</b>${sub?`<i>${sub}</i>`:''}</span></a>`;
   return `<section class="card glance" id="glance">${[
@@ -188,7 +204,7 @@ function pgDashboard(){
   if(!hasData())return topbar()+glanceCard()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
   const p=S.d.period,A=account(),st=stats(inPeriod(p),periodStart(p)),dd=drawdown(),all=stats(D.trades),R=S.d.risk;chartPts=series(p);
   const lbl=PERIODS.find(x=>x[0]===p)[1],recent=st.T.slice(-5).reverse();
-  return topbar()+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
+  return topbar()+botPanel()+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
   <div class="kpis">${kpi('wallet','Account balance',money(A.bal),chipPct(st.growth))}${kpi('up','Net profit · '+lbl.toLowerCase(),money(st.net,1),'',st.net<0)}${kpi('down','Total losses · '+lbl.toLowerCase(),money(st.loss),'<span class="chip mut">'+st.l.length+' losing</span>',true)}${kpi('target','Win rate',st.T.length?pct(st.wr):'—','<span class="chip mut">'+st.w.length+' won · '+st.l.length+' lost</span>')}${kpi('strategy','Total trades',String(st.T.length),'<span class="chip mut">'+lbl+'</span>')}</div>
   <div class="card strip">${[['Equity',money(A.eq)],['Used margin',money(A.margin)],['Free margin',money(A.free)],['Floating P/L',`<span class="${A.fl>=0?'pos':'neg'}">${money(A.fl,1)}</span>`],['Realised profit',`<span class="pos">${money(st.profit,1)}</span>`],['Winning trades',st.w.length],['Losing trades',st.l.length],['Current drawdown',pct(dd.cur,2)]].map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <div class="grid">
@@ -1494,7 +1510,7 @@ function afterRender(cur){
   if(cur==='signals'){if(!SG.on){SG.on=true;sgInit()}}else if(SG.on){SG.on=false;clearTimeout(SG.timer)}
   if(cur==='market-watch'){if(!MW.on){MW.on=true;mwInit()}}else if(MW.on){MW.on=false;mwStop()}
   if(cur==='live-trading')termInit().then(()=>{if(TERM.pending){const id=TERM.pending;TERM.pending=null;termReplay(id)}});else{termStop();if(TERM.full){TERM.full=false;document.body.classList.remove('tfull')}}
-  if(['bot','backtesting','live-trading','strategy'].includes(cur)&&ACC()&&!S.eng&&!S.loading.eng){S.loading.eng=1;loadEngine().finally(()=>{S.loading.eng=0})}
+  if(['dashboard','bot','backtesting','live-trading','strategy'].includes(cur)&&ACC()&&!S.eng&&!S.loading.eng){S.loading.eng=1;loadEngine().finally(()=>{S.loading.eng=0;if(cur==='dashboard'&&route()==='dashboard'&&S.eng&&!typing())render()})}
   if(cur==='notifications'&&S.notifs==null&&!S.loading.n){S.loading.n=1;loadNotifs().then(()=>{if(route()==='notifications')render()}).finally(()=>{S.loading.n=0})}
   if(cur==='profile'&&S.deliveries==null&&!S.loading.dl){S.loading.dl=1;S.deliveries=[];loadDeliveries().finally(()=>{S.loading.dl=0})}
   if(cur==='reports'&&D.real&&S.serverReports==null&&!S.loading.sr){S.loading.sr=1;S.serverReports=[];api('GET','/api/reports').then(r=>{S.serverReports=r.items;if(route()==='reports'&&!typing())render()}).catch(()=>{}).finally(()=>{S.loading.sr=0})}
