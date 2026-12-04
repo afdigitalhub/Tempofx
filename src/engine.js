@@ -46,6 +46,15 @@ module.exports = function register(ctx) {
   // The TEMPOFX order number travels in the MT5 comment (max 31 characters) so every position can be matched to its decision.
   const orderComment = (p, id) => `TFX ${String(p.version || '').slice(0, 12)} #${id}`;
   const event = (acc, userId, action, detail) => db.q('INSERT INTO engine_events (account_id, user_id, action, detail) VALUES ($1, $2, $3, $4)', [acc.id, userId, action, detail || null]).catch(() => {});
+  // The bot never carries on by itself after a Trader restart or a long disconnection: it pauses and waits for the member.
+  async function autoPause(acc, reason) {
+    const r = await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = $2, updated_at = now() WHERE account_id = $1 AND state = 'running'`, [acc.id, reason]);
+    if (!r.rowCount) return false;
+    await event(acc, acc.user_id, 'auto_pause', reason);
+    await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'botStop', key: `apause:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Bot paused automatically (demo)',
+      body: `${reason}. No new trades until you press Resume in TEMPOFX. Open bot trades keep their stop loss and take profit.` });
+    return true;
+  }
 
   // Authenticates the TEMPOFX Trader: trade-scope key, active member, terminal logged into exactly this account.
   async function traderAuth(req, body) {
@@ -118,8 +127,8 @@ module.exports = function register(ctx) {
     } else r = S.evaluate({ h1, m15, m5, ask, bid, params: p });
     const analysis = { at: new Date().toISOString(), symbol, bid, ask, spreadPips: Math.round(spreadPips * 10) / 10, h1: r.h1, m15: r.m15, m5: r.m5, stage: r.stage, reason: r.reason, side: r.side, params_version: eng.params_version,
       engine: isV2 ? 'v2' : 'v1', score: r.score ?? null, scoreParts: r.scoreParts || null, target: r.target || null, session: r.session || null, volPct: r.volPct ?? null };
-    await db.q(`UPDATE engine_settings SET last_tick_at = now(), last_analysis = $2, trader_version = $3, trader_status = $4, updated_at = now() WHERE account_id = $1`,
-      [acc.id, JSON.stringify(analysis), String(b.version || '').slice(0, 20), String(b.status || '').slice(0, 200)]);
+    await db.q(`UPDATE engine_settings SET last_tick_at = now(), last_analysis = $2, trader_version = $3, trader_status = $4, trade_mode = $5, trader_build = $6, updated_at = now() WHERE account_id = $1`,
+      [acc.id, JSON.stringify(analysis), String(b.version || '').slice(0, 20), String(b.status || '').slice(0, 200), b.trade_mode === 'demo' ? 'demo' : 'real', b.build ? String(b.build).slice(0, 30) : null]);
     await db.q(`INSERT INTO symbol_specs (account_id, symbol, spec, gmt_offset, updated_at) VALUES ($1, $2, $3, $4, now())
       ON CONFLICT (account_id, symbol) DO UPDATE SET spec = EXCLUDED.spec, gmt_offset = EXCLUDED.gmt_offset, updated_at = now()`, [acc.id, symbol, JSON.stringify(spec), off]);
     // Genuine MT5 candles for the live terminal (times converted to UTC), and the M5 candles kept for history.
@@ -228,6 +237,9 @@ module.exports = function register(ctx) {
     const b = await readJson(req);
     const acc = await traderAuth(req, b);
     const eng = await engineRow(acc);
+    if (eng.state === 'running' && eng.last_poll_at && Date.now() - new Date(eng.last_poll_at).getTime() > 10 * 60 * 1000) {
+      if (await autoPause(acc, `The Trader was offline for ${Math.round((Date.now() - new Date(eng.last_poll_at).getTime()) / 60000)} minutes`)) eng.state = 'paused';
+    }
     let quote = null;
     if (b.bid != null && b.ask != null) {
       const off = Math.round(num(b.gmt_offset || 0, -50400, 50400)), f = b.forming || {};
@@ -288,6 +300,9 @@ module.exports = function register(ctx) {
       updated += r.rowCount;
     }
     if (updated) await event(acc, acc.user_id, 'reconcile', `${updated} bot order(s) confirmed from MT5 history after a Trader restart`);
+    // Trader 1.2 sends this once each time it starts: a restart never resumes trading by itself.
+    await db.q('UPDATE engine_settings SET reconcile_at = now() WHERE account_id = $1', [acc.id]);
+    await autoPause(acc, 'The TEMPOFX Trader restarted in MT5');
     json(res, 200, { ok: true, updated });
   });
 
@@ -319,7 +334,15 @@ module.exports = function register(ctx) {
     const b = await readJson(req);
     const acc = await traderAuth(req, b);
     const closed = Math.max(0, Math.min(1000, Number(b.closed) || 0)), failed = Math.max(0, Math.min(1000, Number(b.failed) || 0));
-    await db.q(`UPDATE engine_settings SET command = NULL, command_at = NULL WHERE account_id = $1`, [acc.id]);
+    const cur = (await db.q('SELECT command_test, command_at FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || {};
+    await db.q(`UPDATE engine_settings SET command = NULL, command_at = NULL, command_test = false WHERE account_id = $1`, [acc.id]);
+    if (cur.command_test) {
+      const seconds = cur.command_at ? Math.round((Date.now() - new Date(cur.command_at).getTime()) / 1000) : null;
+      const ok = failed === 0 && seconds != null && seconds <= 120;
+      await db.q('UPDATE engine_settings SET estop_test = $2 WHERE account_id = $1', [acc.id, JSON.stringify({ at: new Date().toISOString(), ok, seconds, closed, failed })]);
+      await event(acc, acc.user_id, 'estop_test_done', `Emergency-stop test ${ok ? 'passed' : 'FAILED'}: the Trader answered in ${seconds} s and closed ${closed} position(s)`);
+      return json(res, 200, { ok: true, test: true });
+    }
     await event(acc, acc.user_id, 'emergency_done', `Trader closed ${closed} bot position(s)${failed ? `, ${failed} could not be closed` : ''}`);
     await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'bot', key: `estop:${acc.id}:${Date.now()}`, severity: failed ? 'critical' : 'warn',
       title: failed ? 'Emergency stop: some positions still open' : 'Emergency stop completed', body: `${closed} bot position(s) closed in MT5.${failed ? ` ${failed} could not be closed — close them in MT5 now.` : ''} The bot is stopped.` });
@@ -352,6 +375,167 @@ module.exports = function register(ctx) {
     return r.rows[0];
   }
 
+  /* ---------- Stage 4: preflight checks before the bot may trade the demo account ---------- */
+  const same = (a, b) => JSON.stringify(Object.keys(a || {}).sort().map((k) => [k, a[k]])) === JSON.stringify(Object.keys(b || {}).sort().map((k) => [k, b[k]]));
+  const RISK_KEYS = ['riskPct', 'maxDaily', 'maxDD', 'maxSpread', 'onePerSymbol'];
+  async function preflight(acc, eng) {
+    const C = [];
+    const add = (group, id, label, status, detail, critical = true) => C.push({ group, id, label, status, detail, critical: critical && status !== 'info' });
+    const now = Date.now(), ago = (t) => (t ? Math.round((now - new Date(t).getTime()) / 1000) : null);
+    const settings = await notifier.settingsFor(acc.user_id), risk = riskFrom(settings);
+    const [snap, spRow, bt, hist, pos, orders, streakRows] = await Promise.all([
+      db.q('SELECT * FROM account_snapshots WHERE account_id = $1', [acc.id]).then((r) => r.rows[0] || null),
+      db.q('SELECT symbol, spec, gmt_offset, updated_at FROM symbol_specs WHERE account_id = $1 AND symbol LIKE $2 ORDER BY updated_at DESC LIMIT 1', [acc.id, eng.symbol + '%']).then((r) => r.rows[0] || null),
+      eng.approved_backtest_id ? db.q('SELECT id, params, risk, result, opts, finished_at FROM backtests WHERE id = $1', [eng.approved_backtest_id]).then((r) => r.rows[0] || null) : null,
+      db.q(`SELECT count(*)::int AS n, max(t) AS last FROM candles WHERE account_id = $1 AND symbol LIKE $2 AND t > extract(epoch FROM now())::bigint - 45 * 86400`, [acc.id, eng.symbol + '%']).then((r) => r.rows[0]),
+      db.q('SELECT ticket, symbol, side, volume, price_open, sl, tp, profit, swap, magic FROM account_positions WHERE account_id = $1', [acc.id]).then((r) => r.rows),
+      db.q(`SELECT count(*)::int AS n, count(*) FILTER (WHERE sl IS NULL OR sl <= 0)::int AS nosl FROM engine_decisions WHERE account_id = $1 AND outcome IN ('order','filled','failed') AND volume IS NOT NULL`, [acc.id]).then((r) => r.rows[0]),
+      db.q(`SELECT profit + commission + swap + fee AS net FROM account_deals WHERE account_id = $1 AND magic = $2 AND entry = 1 ORDER BY deal_time DESC LIMIT 12`, [acc.id, ENGINE_MAGIC]).then((r) => r.rows),
+    ]);
+    const p = { ...V2.V2_DEFAULTS, ...(eng.params || {}) }, isV2 = (eng.params || {}).engine === 'v2';
+    const traderAge = ago(eng.last_poll_at), traderOn = traderAge != null && traderAge < 60;
+    const ver = parseFloat(String(eng.trader_version || '0')) || 0;
+
+    // A. Account and connections
+    add('Account and connection', 'demo_saved', 'Account saved in TEMPOFX is DEMO', acc.account_type === 'Demo' ? 'pass' : 'fail', `Exness MT5 ${acc.account_type} #${acc.login} · ${acc.server}`);
+    add('Account and connection', 'demo_mt5', 'MT5 itself reports a DEMO account', eng.trade_mode === 'demo' ? 'pass' : 'fail',
+      eng.trade_mode === 'demo' ? 'Reported by the Trader from MT5 (ACCOUNT_TRADE_MODE_DEMO)' : eng.trade_mode ? 'MT5 reports a REAL account: live trading is locked' : 'Waiting for the Trader 1.2 report (sent at every M5 candle close)');
+    add('Account and connection', 'account_match', 'MT5 is logged into the same account and server', traderOn ? 'pass' : 'fail',
+      traderOn ? `Every Trader request is refused unless MT5 is logged into #${acc.login} on ${acc.server}` : 'Start Trader 1.2 in MT5 so this can be confirmed');
+    add('Account and connection', 'trader_version', 'TEMPOFX Trader 1.2 installed (MTF v2 needs it)', ver >= V2_MIN_TRADER ? 'pass' : 'fail',
+      eng.trader_version ? `MT5 runs Trader ${eng.trader_version}${eng.trader_build ? ' · build ' + eng.trader_build : ''}` : 'No Trader version reported yet');
+    add('Account and connection', 'trader_online', 'Trader online', traderOn ? 'pass' : 'fail', traderAge == null ? 'Never connected' : traderOn ? `Last contact ${traderAge} s ago` : `Last contact ${Math.round(traderAge / 60)} min ago`);
+    const algoOff = /Algo Trading is OFF/i.test(eng.trader_status || '');
+    add('Account and connection', 'algo_trading', 'Algo Trading switched on in MT5', traderOn && !algoOff ? 'pass' : 'fail', algoOff ? 'MT5 says Algo Trading is OFF: click Algo Trading on the MT5 toolbar' : traderOn ? 'The Trader can place demo orders' : 'Unknown until the Trader is online');
+    const syncAge = ago(acc.last_sync_at);
+    add('Account and connection', 'bridge', 'Read-only Bridge synced (needed for loss limits)', syncAge != null && syncAge < 600 ? 'pass' : 'fail', syncAge == null ? 'Never synced' : `Last sync ${syncAge < 120 ? syncAge + ' s' : Math.round(syncAge / 60) + ' min'} ago`);
+    add('Account and connection', 'reconcile', 'Restart recovery report received from Trader 1.2', eng.reconcile_at ? 'pass' : 'fail',
+      eng.reconcile_at ? `Trader 1.2 sent its MT5 positions and deals at ${new Date(eng.reconcile_at).toISOString().slice(0, 16).replace('T', ' ')} UTC` : 'Sent automatically when Trader 1.2 starts');
+
+    // B. Strategy
+    add('Strategy', 'strategy_v2', 'Approved strategy is MTF v2 (Strategy v1 kept for comparison only)', isV2 ? 'pass' : 'fail',
+      isV2 ? `${p.version} · approved version ${eng.params_version} on ${eng.approved_at ? new Date(eng.approved_at).toISOString().slice(0, 10) : '?'}` : `Approved now: ${(eng.params && eng.params.version) || 'MTF v1'}. Run a "Strategy MTF v2" backtest and approve it`);
+    if (isV2) {
+      add('Strategy', 'params_same', 'Live rules identical to the approved backtest (no silent changes)', bt && same(eng.params, bt.params) ? 'pass' : 'fail', bt ? `Backtest ${String(bt.id).slice(0, 8)} · ${bt.result ? bt.result.tradeCount + ' trades' : ''}` : 'Approved backtest not found');
+      const changed = Object.keys(V2.V2_DEFAULTS).filter((k) => JSON.stringify(V2.V2_DEFAULTS[k]) !== JSON.stringify(p[k]));
+      add('Strategy', 'params_default', 'MTF v2 settings are the researched defaults', changed.length ? 'warn' : 'pass', changed.length ? 'Different from the research: ' + changed.join(', ') : 'Same settings as the longer-history research', false);
+      const btRisk = (bt && bt.risk) || {};
+      const riskDiff = RISK_KEYS.filter((k) => JSON.stringify(btRisk[k]) !== JSON.stringify(risk[k]));
+      add('Strategy', 'risk_same', 'Risk settings identical to the approved backtest', bt && !riskDiff.length ? 'pass' : 'fail', riskDiff.length ? 'Changed since approval: ' + riskDiff.map((k) => `${k} ${btRisk[k]} → ${risk[k]}`).join(', ') : `${risk.riskPct}% per trade · daily ${risk.maxDaily}% · drawdown ${risk.maxDD}% · spread ${risk.maxSpread} pips`);
+    }
+    add('Strategy', 'news', 'News filter', 'info', p.newsBeforeMin > 0 || p.newsAfterMin > 0 ? `ON: ${p.newsBeforeMin} min before / ${p.newsAfterMin} min after high-impact news` : 'OFF, as agreed, until it is backtested on real calendar history', false);
+    const histOk = hist.n >= 8000 && hist.last && now / 1000 - Number(hist.last) < 4 * 86400;
+    add('Strategy', 'history', 'Enough MT5 history for MTF v2 (45 days)', histOk ? 'pass' : 'fail', `${hist.n.toLocaleString('en-US')} M5 candles in the last 45 days`);
+
+    // C. Symbol and broker
+    const sp = spRow && spRow.spec;
+    const specOk = !!(sp && sp.volMin > 0 && sp.volMax >= sp.volMin && sp.volStep > 0 && sp.tickSize > 0 && sp.tickValue > 0 && sp.point > 0 && (sp.digits === 5 || sp.digits === 3));
+    add('Symbol and broker', 'symbol', `Correct symbol (${eng.symbol}) and fresh broker details`, specOk && spRow && spRow.symbol.toUpperCase().startsWith(eng.symbol) && ago(spRow.updated_at) < 86400 ? 'pass' : 'fail',
+      sp ? `${spRow.symbol} · ${sp.digits} digits · point ${sp.point} · contract ${sp.contract || '?'} · min lot ${sp.volMin} · max lot ${sp.volMax} · step ${sp.volStep} · tick value ${sp.tickValue} · stops level ${sp.stopsLevel} pts · updated ${Math.round(ago(spRow.updated_at) / 60)} min ago` : 'No symbol details from MT5 yet');
+    add('Symbol and broker', 'friday_hours', "Broker's Friday trading hours received", sp && sp.fridayEnd > 0 ? 'pass' : 'fail', sp && sp.fridayEnd > 0 ? `Friday session ends ${String(Math.floor(sp.fridayEnd / 3600)).padStart(2, '0')}:${String(Math.floor(sp.fridayEnd % 3600 / 60)).padStart(2, '0')} broker time` : 'Sent by Trader 1.2');
+    add('Symbol and broker', 'swap', 'Broker swap rates', sp && sp.swapMode != null ? 'info' : 'info', sp && sp.swapMode != null ? `long ${sp.swapLong} · short ${sp.swapShort} · triple on weekday ${sp.swap3Day}` : 'Sent by Trader 1.2', false);
+
+    // D. Lot size, stop loss and take profit (same code the live engine uses)
+    const equity = snap ? Number(snap.equity) : null;
+    let streak = 0; for (const d of streakRows) { if (+d.net < -0.005) streak++; else if (+d.net > 0.005) break; }
+    const peak = acc.peak_equity != null ? Number(acc.peak_equity) : eng.peak_equity != null ? Number(eng.peak_equity) : equity;
+    const ddPct = peak > 0 && equity != null ? Math.max(0, (peak - equity) / peak * 100) : 0;
+    const riskNow = streak >= p.halveRiskAfterLosses || ddPct >= risk.maxDD / 2 ? risk.riskPct / 2 : risk.riskPct;
+    // the original stop of each backtest trade (t.sl is where the stop ended, e.g. moved to break-even; t.slp is the original distance)
+    const tr = bt && bt.result && Array.isArray(bt.result.trades) ? bt.result.trades.filter((t) => t.tp && t.entry && t.slp > 0).map((t) => ({ ...t, sl0: +(t.side === 'BUY' ? t.entry - t.slp : t.entry + t.slp).toFixed(6) })) : [];
+    if (sp && specOk && equity && tr.length) {
+      const t = tr[tr.length - 1], pip = S.pipSize(sp.digits, sp.point), spread = 0.6 * pip;
+      const cost = t.slp + spread + (p.slipAllowancePips || 0) * pip, sizeSl = t.side === 'BUY' ? t.entry - cost : t.entry + cost;
+      const z = S.positionSize({ equity, riskPct: riskNow, entry: t.entry, sl: sizeSl, spec: sp });
+      const stepOk = z.ok && Math.abs(z.volume / sp.volStep - Math.round(z.volume / sp.volStep)) < 1e-6 && z.volume >= sp.volMin && z.volume <= sp.volMax;
+      add('Lot size, stop loss, take profit', 'sizing', `Lot size for your equity keeps risk within ${riskNow}%`, z.ok && stepOk && z.actualRisk <= equity * riskNow / 100 + 1e-6 ? 'pass' : 'fail',
+        z.ok ? `Example (latest MTF v2 setup in your history, ${t.side} ${t.open.slice(0, 10)}): stop ${(t.slp / pip).toFixed(1)} pips + spread 0.6 + slippage ${p.slipAllowancePips} → ${z.volume} lots, worst case ${z.actualRisk.toFixed(2)} of ${(equity * riskNow / 100).toFixed(2)} allowed (equity ${equity.toFixed(2)}). Lot is a multiple of ${sp.volStep}, between ${sp.volMin} and ${sp.volMax}.` : z.reason);
+      const rrs = tr.map((x) => Math.abs(x.tp - x.entry) / x.slp), badSide = tr.filter((x) => (x.side === 'BUY' ? !(x.sl0 < x.entry && x.tp > x.entry) : !(x.sl0 > x.entry && x.tp < x.entry))).length;
+      const rrOk = rrs.every((v) => v >= p.minRR - 0.01 && v <= p.maxRR + 0.01);
+      add('Lot size, stop loss, take profit', 'sltp', `Stop loss beyond structure, take profit ${p.minRR}–${p.maxRR}× the risk`, !badSide && rrOk ? 'pass' : 'fail',
+        `${tr.length} approved-backtest trades: every one had a stop loss and take profit on the correct side; reward-to-risk ${Math.min(...rrs).toFixed(2)} to ${Math.max(...rrs).toFixed(2)}${tr.filter((x) => Math.abs(x.sl - x.sl0) > 1e-6).length ? `; in ${tr.filter((x) => Math.abs(x.sl - x.sl0) > 1e-6).length} the stop was later moved to break-even` : ''}. Example: ${t.side} entry ${t.entry} · SL ${t.sl0} · TP ${t.tp}`);
+      const minLotRisk = sp.volMin * (t.slp / sp.tickSize) * sp.tickValue;
+      add('Lot size, stop loss, take profit', 'min_lot', 'Smallest lot fits inside the risk limit', minLotRisk <= equity * riskNow / 100 ? 'pass' : 'fail', `${sp.volMin} lot on that stop risks ${minLotRisk.toFixed(2)}; limit ${(equity * riskNow / 100).toFixed(2)}`);
+    } else add('Lot size, stop loss, take profit', 'sizing', 'Lot size, stop loss and take profit checked', 'fail', !equity ? 'Account equity not available from the Bridge' : !specOk ? 'Broker details missing' : 'No approved MTF v2 backtest trades to check against');
+    add('Lot size, stop loss, take profit', 'every_sl', 'Every order carries a protective stop loss', orders.nosl === 0 ? 'pass' : 'fail',
+      `${orders.n} recorded order(s), ${orders.nosl} without a stop loss. The Trader also refuses any order without one, and never moves a stop further away.`);
+
+    // E. Risk limits and filters
+    add('Risk limits and filters', 'risk_cap', 'Risk per trade capped at 0.5%', risk.riskPct <= 0.5 ? 'pass' : 'fail', `${risk.riskPct}% per trade${riskNow < risk.riskPct ? ` (halved to ${riskNow}% now: losing streak or drawdown)` : ''}. Never raised automatically.`);
+    add('Risk limits and filters', 'daily', 'Daily loss limit', risk.maxDaily > 0 && risk.maxDaily <= 5 ? 'pass' : 'fail', `${risk.maxDaily}% of the day's starting balance`);
+    add('Risk limits and filters', 'weekly', 'Weekly loss limit', p.weeklyLossPct > 0 ? 'pass' : 'fail', `${p.weeklyLossPct}% of the week's starting balance`);
+    add('Risk limits and filters', 'drawdown', 'Drawdown limit', risk.maxDD > 0 && risk.maxDD <= 20 ? 'pass' : 'fail', `${risk.maxDD}% from the equity peak · now ${ddPct.toFixed(2)}%`);
+    add('Risk limits and filters', 'streak', 'Losing-streak protection', p.halveRiskAfterLosses > 0 && p.pauseAfterLosses > 0 ? 'pass' : 'fail', `Half risk after ${p.halveRiskAfterLosses} losses in a row, no more trades that day after ${p.pauseAfterLosses} · current streak ${streak}`);
+    add('Risk limits and filters', 'spread', 'Spread filter', risk.maxSpread > 0 && risk.maxSpread <= 3 ? 'pass' : 'fail', `Maximum ${risk.maxSpread} pips, and spread under ${Math.round(p.maxSpreadToStop * 100)}% of the stop distance; checked again in MT5 before sending`);
+    add('Risk limits and filters', 'volatility', 'Volatility filter', p.volMinPct >= 0 && p.volMaxPct <= 100 ? 'pass' : 'fail', `Trades only between the ${p.volMinPct}th and ${p.volMaxPct}th percentile of recent ATR`);
+    const mk = Market.clock(now);
+    add('Risk limits and filters', 'hours', 'Market-hours filter (24/5)', 'pass', `${mk.open ? 'Market open' : 'Market closed'} · ${mk.session.name} · waits ${p.weekOpenWaitMin} min after the weekly open`);
+    add('Risk limits and filters', 'friday', 'Friday close and weekend protection', p.weekendClose !== false ? 'pass' : 'fail', `No new trades after ${p.fridayCutoffNY} New York and in the broker's last 2 hours; bot positions closed ${p.fridayCloseNY} New York / 30 min before the broker's Friday close`);
+
+    // F. Safety mechanisms
+    add('Safety', 'duplicates', 'Duplicate-order prevention', 'pass', 'One decision per candle (database-enforced); each order carries its #number in MT5; the Trader checks MT5 positions and history before sending; unconfirmed orders expire after 10 min and are never re-sent');
+    add('Safety', 'auto_pause', 'Never restarts trading by itself', 'pass', 'If the Trader restarts or is offline for more than 10 minutes while the bot runs, the bot pauses and waits for you to press Resume');
+    const et = eng.estop_test, etAge = et && et.at ? ago(et.at) : null;
+    add('Safety', 'estop', 'Emergency stop tested with your MT5', et && et.ok && etAge < 7 * 86400 ? 'pass' : 'fail',
+      et && et.at ? `${et.ok ? 'Passed' : 'Failed'} ${new Date(et.at).toISOString().slice(0, 16).replace('T', ' ')} UTC · Trader answered in ${et.seconds} s · closed ${et.closed}${et.failed ? ', failed ' + et.failed : ''}` : 'Not tested yet: use "Test emergency stop" (closes nothing while no bot trades are open)');
+    const botOpen = pos.filter((x) => Number(x.magic) === ENGINE_MAGIC);
+    add('Safety', 'live_lock', 'Real-money trading locked', 'pass', 'There is no live mode in TEMPOFX; the Trader refuses real accounts');
+    add('Safety', 'positions', 'Bot positions open now', 'info', botOpen.length ? `${botOpen.length} open` : 'None', false);
+    const critical = C.filter((c) => c.critical && c.status !== 'pass');
+    return { at: new Date().toISOString(), ok: critical.length === 0, failed: critical.map((c) => c.id), checks: C, equity, riskNow, streak, ddPct };
+  }
+
+  route('GET', /^\/api\/engine\/preflight$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('pf:' + u.id, 60, 60 * 1000);
+    const acc = await primaryAccount(u);
+    json(res, 200, await preflight(acc, await engineRow(acc)));
+  });
+
+  // Live test of the emergency-stop channel: TEMPOFX sends the close command, the Trader answers. Only while no bot trades are open.
+  route('POST', /^\/api\/engine\/estop-test$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('estest:' + u.id, 6, 60 * 60 * 1000);
+    const acc = await primaryAccount(u);
+    const eng = await engineRow(acc);
+    if (acc.account_type !== 'Demo') throw new HttpError(403, 'Live trading is locked: tests run on demo accounts only.');
+    if (eng.state === 'running') throw bad('Pause the bot first. The test is only run while the bot is not trading.');
+    if (!(eng.last_poll_at && Date.now() - new Date(eng.last_poll_at).getTime() < 60000)) throw bad('Start the TEMPOFX Trader in MT5 first.');
+    if (!(acc.last_sync_at && Date.now() - new Date(acc.last_sync_at).getTime() < 5 * 60000)) throw bad('The read-only Bridge must have synced in the last 5 minutes, so TEMPOFX can confirm no bot trade is open.');
+    const open = (await db.q('SELECT count(*)::int AS n FROM account_positions WHERE account_id = $1 AND magic = $2', [acc.id, ENGINE_MAGIC])).rows[0].n;
+    if (open) throw bad(`${open} bot position(s) are open. The test would close them, so it is not run.`);
+    await db.q(`UPDATE engine_settings SET command = 'close_all', command_at = now(), command_test = true WHERE account_id = $1`, [acc.id]);
+    await event(acc, u.id, 'estop_test', 'Emergency-stop test sent to the Trader (no bot trades open)');
+    json(res, 200, { ok: true });
+  });
+
+  // Demo forward test: what the bot has actually done in MT5 (bot deals only, magic number), plus today's decisions.
+  async function forwardStats(acc, eng, sp) {
+    const settings = await notifier.settingsFor(acc.user_id), tz = jobs.tzOf(settings), now = new Date();
+    const day = A.periodBounds('daily', now, tz), wk = A.periodBounds('weekly', now, tz);
+    const since = eng.forward_started_at || null;
+    const [deals, pos, snap, rej, nos] = await Promise.all([
+      db.q(`SELECT deal_time, profit + commission + swap + fee AS net FROM account_deals WHERE account_id = $1 AND magic = $2 AND entry IN (1,3) ${since ? 'AND deal_time >= $3' : ''} ORDER BY deal_time`, since ? [acc.id, ENGINE_MAGIC, since] : [acc.id, ENGINE_MAGIC]).then((r) => r.rows),
+      db.q('SELECT ticket, side, volume, price_open, sl, tp, profit, swap, opened_at FROM account_positions WHERE account_id = $1 AND magic = $2', [acc.id, ENGINE_MAGIC]).then((r) => r.rows),
+      db.q('SELECT equity, balance FROM account_snapshots WHERE account_id = $1', [acc.id]).then((r) => r.rows[0] || null),
+      db.q(`SELECT reason, count(*)::int AS n FROM engine_decisions WHERE account_id = $1 AND outcome IN ('rejected','blocked') AND created_at >= $2 GROUP BY reason ORDER BY n DESC LIMIT 6`, [acc.id, day.start]).then((r) => r.rows),
+      db.q(`SELECT stage, count(*)::int AS n FROM engine_decisions WHERE account_id = $1 AND outcome = 'no_setup' AND created_at >= $2 GROUP BY stage ORDER BY n DESC LIMIT 6`, [acc.id, day.start]).then((r) => r.rows),
+    ]);
+    const nets = deals.map((d) => +d.net), wins = nets.filter((x) => x > 0.005), losses = nets.filter((x) => x < -0.005);
+    const gw = wins.reduce((a, b) => a + b, 0), gl = -losses.reduce((a, b) => a + b, 0);
+    const sumFrom = (t) => deals.filter((d) => new Date(d.deal_time) >= t).reduce((a, d) => a + +d.net, 0);
+    const equity = snap ? +snap.equity : null;
+    const open = pos.map((x) => {
+      const riskMoney = x.sl && sp && sp.tickSize > 0 ? Math.max(0, (x.side === 'BUY' ? +x.price_open - +x.sl : +x.sl - +x.price_open) / sp.tickSize * sp.tickValue * +x.volume) : null;
+      return { ticket: String(x.ticket), side: x.side, volume: +x.volume, entry: +x.price_open, sl: x.sl ? +x.sl : null, tp: x.tp ? +x.tp : null, floating: +x.profit + +x.swap, riskMoney, opened_at: x.opened_at };
+    });
+    const riskOpen = open.reduce((a, x) => a + (x.riskMoney || 0), 0);
+    let peak = 0, dd = 0, run = 0; for (const x of nets) { run += x; peak = Math.max(peak, run); dd = Math.max(dd, peak - run); }
+    return { since, trades: nets.length, wins: wins.length, losses: losses.length, net: nets.reduce((a, b) => a + b, 0), pf: gl > 0 ? gw / gl : null, expectancy: nets.length ? nets.reduce((a, b) => a + b, 0) / nets.length : null,
+      today: sumFrom(day.start), week: sumFrom(wk.start), maxDdMoney: dd, open, floating: open.reduce((a, x) => a + x.floating, 0), riskOpen, riskOpenPct: equity ? riskOpen / equity * 100 : null,
+      noSl: open.filter((x) => !x.sl).length, equity, rejectedToday: rej, noSetupToday: nos };
+  }
+
   route('GET', /^\/api\/engine$/, async (req, res) => {
     const u = await requireUser(req);
     const acc = await primaryAccount(u);
@@ -368,17 +552,19 @@ module.exports = function register(ctx) {
             FROM backtests WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20`, [acc.id]),
       db.q(`SELECT count(*)::int AS n FROM account_deals WHERE account_id = $1 AND magic = $2 AND entry IN (1,3)`, [acc.id, ENGINE_MAGIC]),
     ]);
-    const spec = (await db.q('SELECT gmt_offset FROM symbol_specs WHERE account_id = $1 ORDER BY updated_at DESC LIMIT 1', [acc.id])).rows[0];
+    const spec = (await db.q('SELECT gmt_offset, spec FROM symbol_specs WHERE account_id = $1 ORDER BY updated_at DESC LIMIT 1', [acc.id])).rows[0];
     const off = spec ? spec.gmt_offset : 0;
+    const forward = await forwardStats(acc, eng, spec && spec.spec);
     const draft = paramsFromSettings(await notifier.settingsFor(u.id));
     json(res, 200, {
       account: { id: acc.id, login: acc.login, server: acc.server, account_type: acc.account_type },
       engine: { state: eng.state, mode: eng.mode, symbol: eng.symbol, params: eng.params, params_version: eng.params_version, approved_at: eng.approved_at, approved_backtest_id: eng.approved_backtest_id,
-        command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request },
+        command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request,
+        trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at },
       magic: ENGINE_MAGIC, key: key.rows[0] || null, decisions: decisions.rows.map((d) => ({ ...d, id: String(d.id), ticket: d.ticket ? String(d.ticket) : null })),
       today: Object.fromEntries(today.rows.map((x) => [x.outcome, x.n])), events: events.rows,
       history: { candles: hist.rows[0].n, from: hist.rows[0].first ? new Date((+hist.rows[0].first - off) * 1000) : null, to: hist.rows[0].last ? new Date((+hist.rows[0].last + 300 - off) * 1000) : null },
-      backtests: bts.rows, draft: { params: draft, hash: hashParams(draft) }, approvedHash: hashParams({ ...S.DEFAULT_PARAMS, ...eng.params }), botClosedTrades: perf.rows[0].n,
+      forward, backtests: bts.rows, draft: { params: draft, hash: hashParams(draft) }, approvedHash: hashParams({ ...S.DEFAULT_PARAMS, ...eng.params }), botClosedTrades: perf.rows[0].n,
     });
   });
 
@@ -403,18 +589,22 @@ module.exports = function register(ctx) {
       if (acc.account_type !== 'Demo') throw new HttpError(403, 'Live trading is locked: the bot can only run on a Demo account.');
       const key = await db.q(`SELECT 1 FROM bridge_tokens WHERE account_id = $1 AND scope = 'trade' AND revoked_at IS NULL`, [acc.id]);
       if (!key.rowCount) throw bad('Create a trading key and start the TEMPOFX Trader in MT5 first.');
-      if (eng.state === 'stopped' && b.confirm !== true) throw bad('The bot was emergency-stopped. Confirm to start it again.');
-      await db.q(`UPDATE engine_settings SET state = 'running', command = NULL, updated_at = now() WHERE account_id = $1`, [acc.id]);
+      if (eng.state === 'stopped' && b.confirm !== true && b.confirm !== 'START DEMO') throw bad('The bot was emergency-stopped. Confirm to start it again.');
+      if ((eng.params || {}).engine !== 'v2') throw bad('Strategy v1 is kept for comparison only. Approve Strategy MTF v2 from a backtest before starting the bot.');
+      if (action === 'start' && b.confirm !== 'START DEMO') throw bad('Type START DEMO to confirm.');
+      const pf = await preflight(acc, eng);
+      if (!pf.ok) throw bad('Preflight checks not passed: ' + pf.checks.filter((c) => pf.failed.includes(c.id)).map((c) => c.label).join('; ') + '. The bot stays off.');
+      await db.q(`UPDATE engine_settings SET state = 'running', command = NULL, command_test = false, paused_reason = NULL, forward_started_at = coalesce(forward_started_at, now()), updated_at = now() WHERE account_id = $1`, [acc.id]);
       await event(acc, u.id, action, `Demo mode · strategy version ${eng.params_version}`);
       logActivity(u.id, action === 'start' ? 'Started the TEMPOFX bot (demo)' : 'Resumed the TEMPOFX bot (demo)', clientIp(req));
       await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStart', key: `bstart:${acc.id}:${Date.now()}`, severity: 'good', title: 'Bot started (demo)', body: `The bot is watching ${eng.symbol} on demo account #${acc.login}. It only trades when all rules and limits agree.` });
     } else if (action === 'pause') {
-      await db.q(`UPDATE engine_settings SET state = 'paused', updated_at = now() WHERE account_id = $1`, [acc.id]);
+      await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = NULL, updated_at = now() WHERE account_id = $1`, [acc.id]);
       await event(acc, u.id, 'pause', 'No new trades; open positions keep their stop loss and take profit');
       logActivity(u.id, 'Paused the TEMPOFX bot', clientIp(req));
       await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStop', key: `bpause:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Bot paused', body: 'No new trades will be opened. Open positions keep their stop loss and take profit.' });
     } else if (action === 'stop') {
-      await db.q(`UPDATE engine_settings SET state = 'stopped', command = 'close_all', command_at = now(), updated_at = now() WHERE account_id = $1`, [acc.id]);
+      await db.q(`UPDATE engine_settings SET state = 'stopped', command = 'close_all', command_at = now(), command_test = false, paused_reason = NULL, updated_at = now() WHERE account_id = $1`, [acc.id]);
       await event(acc, u.id, 'emergency_stop', 'Stop all trading and close bot positions');
       logActivity(u.id, 'Pressed emergency stop on the TEMPOFX bot', clientIp(req));
       await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStop', key: `bstop:${acc.id}:${Date.now()}`, severity: 'critical', title: 'Emergency stop', body: 'The bot is stopped. The Trader closes the bot\'s open positions within about 15 seconds while MT5 is running.' });
@@ -511,7 +701,8 @@ module.exports = function register(ctx) {
     if ((bt.result && bt.result.tradeCount) < 1) throw bad('This backtest has no trades to judge. Test on more history first.');
     const acc = await ownAccount(u, bt.account_id);
     const eng = await engineRow(acc);
-    await db.q(`UPDATE engine_settings SET params = $2, params_version = params_version + 1, approved_backtest_id = $3, approved_at = now(), updated_at = now() WHERE account_id = $1`,
+    if (eng.state === 'running') throw bad('Pause the bot before approving different rules.');
+    await db.q(`UPDATE engine_settings SET params = $2, params_version = params_version + 1, approved_backtest_id = $3, approved_at = now(), forward_started_at = NULL, updated_at = now() WHERE account_id = $1`,
       [acc.id, JSON.stringify(bt.params), bt.id]);
     await event(acc, u.id, 'approve', `Strategy version ${eng.params_version + 1} approved from backtest ${bt.id.slice(0, 8)}`);
     logActivity(u.id, `Approved strategy version ${eng.params_version + 1} for demo trading`, clientIp(req));

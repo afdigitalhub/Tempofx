@@ -49,6 +49,7 @@ input string InpServerUrl   = "https://tempofx.onrender.com"; // TEMPOFX address
 input int    InpPollSeconds = 15;                             // Check TEMPOFX every (seconds, min 5)
 
 #define TRADER_VERSION "1.2"
+#define TRADER_BUILD   "1.2.1"   // exact build, shown in MT5 and in TEMPOFX preflight checks
 #define BOT_MAGIC      20261204
 #define BARS_SENT      150
 #define HIST_CHUNK     1500
@@ -216,6 +217,7 @@ void Tick()
   {
    string j = "{" + Base();
    j += "," + Q("version", TRADER_VERSION);
+   j += "," + Q("build", TRADER_BUILD);
    j += "," + Q("trade_mode", AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_DEMO ? "demo" : "real");
    j += "," + N("equity", AccountInfoDouble(ACCOUNT_EQUITY), 2);
    j += "," + N("balance", AccountInfoDouble(ACCOUNT_BALANCE), 2);
@@ -432,7 +434,7 @@ void UploadHistoryStep()
   {
    for(int k = 0; k < 3 && g_histActive; k++)
      {
-      int count = MathMin(HIST_CHUNK, g_histTotal - g_histSent);
+      int count = (g_histTotal - g_histSent < HIST_CHUNK) ? g_histTotal - g_histSent : HIST_CHUNK;
       bool done = (g_histSent + count >= g_histTotal);
       string bars = "[";
       int dg = Digs();
@@ -611,7 +613,7 @@ void HandleError(const int code, const string resp)
 
 void ShowStatus()
   {
-   Comment("TEMPOFX Trader v", TRADER_VERSION, "  |  DEMO ONLY  |  magic ", IntegerToString(BOT_MAGIC), "\n",
+   Comment("TEMPOFX Trader v", TRADER_VERSION, " (build ", TRADER_BUILD, ")  |  DEMO ONLY  |  magic ", IntegerToString(BOT_MAGIC), "\n",
            "Account #", IntegerToString(AccountInfoInteger(ACCOUNT_LOGIN)), "  ", _Symbol, "  |  Bot: ", g_state, "\n",
            g_status, "\n",
            g_reason == "" ? "" : "Last analysis: " + g_reason);
@@ -758,7 +760,7 @@ void ManagePositions()
         }
       if(g_beR <= 0 || sl <= 0)
          continue;
-      bool lossSide = buy ? sl < open - pt / 2 : sl > open + pt / 2; // stop still below (buy) / above (sell) the entry
+      bool lossSide = buy ? (sl < open - pt / 2) : (sl > open + pt / 2); // stop still below (buy) / above (sell) the entry
       if(!lossSide)
          continue;
       double risk = MathAbs(open - sl), fav = buy ? bid - open : open - ask;

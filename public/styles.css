@@ -347,3 +347,16 @@ html[data-mode=dark] .tabbar a.tchartbtn.on .ti{background:#0E5C34}
 #tsetup:empty{display:none}
 @media(max-width:600px){.tfs button{min-width:0;padding:6px 9px;font-size:13px}.tquote{margin-left:0;width:100%}.tq{min-width:0;flex:1;padding:3px 7px}.tq b{font-size:13.5px}.tbar2{gap:6px}.fsdesc{display:none}}
 body.tfull .tc-main{height:calc(100vh - 360px)}
+/* ---------- Stage 4: preflight checks ---------- */
+.pfgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.pfgroup h3{font-size:13px;margin:4px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.pflist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pflist li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.pflist li.fail{border-color:var(--rt);background:var(--rs)}
+.pflist li b{font-size:13.5px}.pflist li p{margin:2px 0 0;font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
+.pfi{display:grid;place-items:center;width:24px;height:24px;border-radius:50%}
+.pfi .ic{width:15px;height:15px}
+.pfi.pos{background:var(--gs);color:var(--gt)}.pfi.neg{background:var(--rt);color:#fff}.pfi.amb{background:var(--as);color:var(--at)}.pfi.mut{background:var(--soft);color:var(--mut)}
+.col2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:1100px){.pfgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.pfgrid,.col2{grid-template-columns:1fr}}
