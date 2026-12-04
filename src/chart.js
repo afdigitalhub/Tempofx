@@ -202,7 +202,7 @@ module.exports = function register(ctx) {
     return out;
   }
 
-  async function chartData(u, tf, before, small) {
+  async function chartData(u, tf, before, small, req) {
     const acc = await primaryAccount(u, req);
     const st = await liveOf(acc.id);
     const eng = (await db.q('SELECT symbol, last_quote, last_poll_at FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || null;
@@ -251,7 +251,7 @@ module.exports = function register(ctx) {
     limit('cbars:' + u.id, 240, 60 * 1000);
     const url = new URL(req.url, 'http://x');
     const tf = tfOf(url), before = parseInt(url.searchParams.get('before') || '0', 10) || 0;
-    json(res, 200, await chartData(u, tf, before > 1e9 ? before : 0, url.searchParams.get('tail') === '1'));
+    json(res, 200, await chartData(u, tf, before > 1e9 ? before : 0, url.searchParams.get('tail') === '1', req));
   });
 
   // Live updates: answers as soon as the Chart Feed sends something new (or after 20 s with no change).
