@@ -222,5 +222,25 @@ module.exports = function register(ctx) {
     json(res, 200, { ok: true });
   });
 
+  // Overview "at a glance": the member's own bot, signals, Academy, plan and prop challenges in one small answer.
+  route('GET', /^\/api\/glance$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('glance:' + u.id, 60, 60000);
+    const acc = await primaryAccount(u, req).catch(() => null);
+    const eng = acc ? (await db.q('SELECT state, exec_mode, symbol, last_tick_at, last_poll_at, paused_reason FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] : null;
+    const c = acc ? (await db.q(`SELECT count(*) FILTER (WHERE status IN ('active','pending','executed'))::int AS active, count(*) FILTER (WHERE status = 'pending' AND approved_at IS NULL)::int AS pending,
+      count(*) FILTER (WHERE status IN ('won','lost','breakeven'))::int AS closed, count(*) FILTER (WHERE status = 'won')::int AS won FROM signals WHERE account_id = $1`, [acc.id])).rows[0] : null;
+    const last = acc ? (await db.q(`SELECT outcome, reason, created_at FROM engine_decisions WHERE account_id = $1 ORDER BY id DESC LIMIT 1`, [acc.id])).rows[0] : null;
+    const R = ctx.academy ? await ctx.academy.readinessOf(u.id).catch(() => null) : null;
+    const sub = ctx.billing ? await ctx.billing.current(u.id).catch(() => null) : null;
+    const prop = (await db.q(`SELECT count(*) FILTER (WHERE status = 'active')::int AS active FROM prop_challenges WHERE user_id = $1`, [u.id])).rows[0];
+    json(res, 200, { account: acc ? { login: acc.login, type: acc.account_type, purpose: acc.purpose } : null,
+      bot: eng ? { state: eng.state, mode: eng.exec_mode, modeLabel: MODE_LABEL[eng.exec_mode] || 'Automated', symbol: eng.symbol, lastTick: eng.last_tick_at, lastPoll: eng.last_poll_at, pausedReason: eng.paused_reason,
+        lastDecision: last ? { outcome: last.outcome, reason: last.reason, at: last.created_at } : null } : null,
+      signals: c, academy: R ? { essentialDone: R.essentialDone, essentialTotal: R.essentialTotal, disclosure: R.disclosure } : null,
+      plan: sub ? { name: sub.plan_name, end: sub.current_end, status: sub.status } : { name: ctx.billing && ctx.billing.ENFORCE() ? 'Free' : 'Founding member · all features' },
+      prop: { active: prop.active } });
+  });
+
   return { create, onResult, approvedFor, expire, sweep, MODES, MODE_LABEL, setAccount: (f) => { primaryAccount = f; } };
 };

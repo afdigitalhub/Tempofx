@@ -508,3 +508,16 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
 .pprice{flex-wrap:wrap;margin-bottom:6px}
 .pprice .inp{max-width:120px}
 @media (max-width:600px){.pform{grid-template-columns:1fr}}
+
+/* Overview at a glance */
+.glance{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px}
+.glance>p{grid-column:1/-1}
+.glc{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px;color:inherit;text-decoration:none;min-width:0}
+.glc:hover{background:var(--soft)}
+.glc>span:last-child{display:flex;flex-direction:column;min-width:0}
+.glc small{color:var(--mut);font-size:11px}
+.glc b{font-size:16px}
+.glc i{font-style:normal;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gli{width:30px;height:30px;border-radius:9px;background:var(--soft);display:grid;place-items:center;flex:none}
+@media (max-width:900px){.glance{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:420px){.glance{grid-template-columns:1fr 1fr}.glc{padding:8px}.gli{display:none}}

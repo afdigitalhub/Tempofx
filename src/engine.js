@@ -35,6 +35,12 @@ module.exports = function register(ctx) {
     return { riskPct: Math.min(0.5, r.riskPct || 0.5), maxDaily: r.maxDaily || 2, maxDD: r.maxDD || 8, maxSpread: r.maxSpread || 1.5,
       onePerSymbol: r.onePerSymbol !== false, sessStart: r.sessStart || '07:00', sessEnd: r.sessEnd || '20:00' };
   };
+  // Main risk limits, tightened (never loosened) by the member's limits for this instrument.
+  const riskFor = (settings, symbol) => {
+    const r = riskFrom(settings), o = (((settings || {}).risk || {}).perSymbol || {})[String(symbol || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)];
+    if (!o) return r;
+    return { ...r, riskPct: o.riskPct != null ? Math.min(r.riskPct, o.riskPct) : r.riskPct, maxSpread: o.maxSpread != null ? Math.min(r.maxSpread, o.maxSpread) : r.maxSpread, instrumentLimit: o };
+  };
   async function engineRow(acc) {
     let r = await db.q('SELECT * FROM engine_settings WHERE account_id = $1', [acc.id]);
     if (!r.rowCount) {
@@ -131,7 +137,7 @@ module.exports = function register(ctx) {
         ON CONFLICT (account_id, symbol) DO UPDATE SET spec = EXCLUDED.spec, gmt_offset = EXCLUDED.gmt_offset, updated_at = now()`, [acc.id, String(b.symbol).slice(0, 40), JSON.stringify(parseSpec(b.spec)), Math.round(num(b.gmt_offset || 0, -50400, 50400))]);
       return json(res, 200, { state: 'off', action: 'none', research: true, reason: `Research only: ${rf.root} prices are collected for its own backtest. The bot does not trade ${rf.root}.` });
     }
-    const settings = await notifier.settingsFor(acc.user_id), risk = riskFrom(settings), tz = jobs.tzOf(settings);
+    const settings = await notifier.settingsFor(acc.user_id), risk = riskFor(settings, eng.symbol), tz = jobs.tzOf(settings);
     if (acc.account_type === 'Real') risk.riskPct = Math.min(risk.riskPct, Number(eng.live_risk_pct) || 0.25); // live risk: the member's live choice, never above 0.5%
     const symbol = String(b.symbol || '').slice(0, 40), off = Math.round(num(b.gmt_offset || 0, -50400, 50400));
     const spec = parseSpec(b.spec), bid = num(b.bid, 0, 1e7), ask = num(b.ask, 0, 1e7), equity = num(b.equity, -1e12, 1e12);
@@ -475,6 +481,8 @@ module.exports = function register(ctx) {
     const now = Date.now(), ago = (t) => (t ? Math.round((now - new Date(t).getTime()) / 1000) : null);
     const settings = await notifier.settingsFor(acc.user_id), risk = riskFrom(settings);
     const live = acc.account_type === 'Real';
+    const ir = riskFor(settings, eng.symbol);
+    if (ir.instrumentLimit) add('Strategy', 'instrument_limit', `Extra limits for ${String(eng.symbol).toUpperCase()}`, 'info', `The bot uses the smaller value: risk ${ir.riskPct}% per trade, maximum spread ${ir.maxSpread} pips. This changes the conditions compared with the approved backtest (lower risk only).`, false);
     if (live) risk.riskPct = Math.min(risk.riskPct, Number(eng.live_risk_pct) || 0.25);
     const [snap, spRow, bt, hist, pos, orders, streakRows] = await Promise.all([
       db.q('SELECT * FROM account_snapshots WHERE account_id = $1', [acc.id]).then((r) => r.rows[0] || null),

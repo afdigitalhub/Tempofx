@@ -172,11 +172,23 @@ function series(p){if(!D.events.length){const A=account();return[{t:periodStart(
   pts=[{t:start,v,k:'s'}];for(const e of D.events)if(e.t>start||(from>=first&&+e.t===+start)){v+=e.d;pts.push({t:e.t,v,k:e.kind,a:e.d})}
   pts.push({t:NOW,v:D.real?D.snap.equity:v+D.fl,k:'now'});return pts}
 
+// Overview at a glance: bot, trading mode, signals, Academy, plan and prop challenges (the member's own, from the server).
+function glanceLoad(){if(S.loading.gl||(S.glance&&Date.now()-S.glanceAt<30000))return;S.loading.gl=1;api('GET','/api/glance').then(r=>{const first=!S.glance;S.glance=r;S.glanceAt=Date.now();if(route()==='dashboard'&&!typing()&&first)render();else{const el=$('#glance');if(el)el.outerHTML=glanceCard()}}).catch(()=>{}).finally(()=>{S.loading.gl=0})}
+function glanceCard(){glanceLoad();const G=S.glance;if(!G||!ACC())return '<div id="glance"></div>';const b=G.bot,c=G.signals||{},a=G.academy,st=b?b.state:'off';
+  const cell=(href,ic,label,val,sub,cls)=>`<a class="glc" href="#${href}"><span class="gli">${icon(ic)}</span><span><small>${label}</small><b class="${cls||''}">${val}</b>${sub?`<i>${sub}</i>`:''}</span></a>`;
+  return `<section class="card glance" id="glance">${[
+    cell('bot','bot','Bot',st==='running'?'Running':st==='paused'?'Paused':st==='stopped'?'Stopped':'Off',b?`${esc(b.modeLabel)} · ${esc(b.symbol||'')}${b.lastTick?' · checked '+since(b.lastTick):''}`:'',st==='running'?'pos':st==='paused'||st==='stopped'?'neg':''),
+    cell('signals','live','Signals',`${c.active||0} active`,c.pending?`<span class="neg">${c.pending} waiting for you</span>`:`${c.closed||0} closed${c.closed?' · '+c.won+' won':''}`),
+    cell('academy','book','Academy',a?`${a.essentialDone}/${a.essentialTotal}`:'—',a?(a.disclosure?'Risk disclosure accepted':'Risk disclosure not accepted yet'):''),
+    cell('subscription','wallet','Plan',esc(G.plan.name),G.plan.end?'until '+fd(new Date(G.plan.end)):''),
+    cell('prop','target','Prop challenges',String(G.prop.active),G.prop.active?'active':'none active')].join('')}
+   ${b&&st==='paused'&&b.pausedReason?`<p class="small neg" style="margin:8px 0 0">${icon('alert')} Bot paused: ${esc(b.pausedReason)}. <a href="#bot">Resume on the Bot page</a>.</p>`:''}
+   ${b&&b.lastDecision?`<p class="small muted" style="margin:6px 0 0">Last check: ${esc(b.lastDecision.reason||'')}</p>`:''}</section>`}
 function pgDashboard(){
-  if(!hasData())return topbar()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
+  if(!hasData())return topbar()+glanceCard()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
   const p=S.d.period,A=account(),st=stats(inPeriod(p),periodStart(p)),dd=drawdown(),all=stats(D.trades),R=S.d.risk;chartPts=series(p);
   const lbl=PERIODS.find(x=>x[0]===p)[1],recent=st.T.slice(-5).reverse();
-  return topbar()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
+  return topbar()+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
   <div class="kpis">${kpi('wallet','Account balance',money(A.bal),chipPct(st.growth))}${kpi('up','Net profit · '+lbl.toLowerCase(),money(st.net,1),'',st.net<0)}${kpi('down','Total losses · '+lbl.toLowerCase(),money(st.loss),'<span class="chip mut">'+st.l.length+' losing</span>',true)}${kpi('target','Win rate',st.T.length?pct(st.wr):'—','<span class="chip mut">'+st.w.length+' won · '+st.l.length+' lost</span>')}${kpi('strategy','Total trades',String(st.T.length),'<span class="chip mut">'+lbl+'</span>')}</div>
   <div class="card strip">${[['Equity',money(A.eq)],['Used margin',money(A.margin)],['Free margin',money(A.free)],['Floating P/L',`<span class="${A.fl>=0?'pos':'neg'}">${money(A.fl,1)}</span>`],['Realised profit',`<span class="pos">${money(st.profit,1)}</span>`],['Winning trades',st.w.length],['Losing trades',st.l.length],['Current drawdown',pct(dd.cur,2)]].map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <div class="grid">
@@ -239,8 +251,16 @@ function pgRisk(){
   <div class="field"><label for="f-risk.sessStart">Strategy v1 only · session starts</label><input id="f-risk.sessStart" type="time" value="${esc(R.sessStart)}" data-bind="risk.sessStart"></div><div class="field"><label for="f-risk.sessEnd">Strategy v1 only · session ends</label><input id="f-risk.sessEnd" type="time" value="${esc(R.sessEnd)}" data-bind="risk.sessEnd"></div></div>
   <p class="small muted" style="margin-top:-4px">These hours belong to Strategy v1 and were part of its tested rules, so they stay with v1. Strategy MTF v2 trades the full 24/5 Forex week and uses the Asian, London and New York sessions instead (see <a href="#news">News → Market hours</a>).</p>
   <div class="tog"><span><b>One position per symbol</b><br><span class="small muted">Per strategy instance</span></span><input type="checkbox" class="sw" data-bind="risk.onePerSymbol"${R.onePerSymbol?' checked':''} aria-label="One position per symbol"></div>
-  <p class="small muted">Risk per trade is capped at 0.5% as you set. When the daily loss or drawdown limit is hit, the bot stops opening trades until you resume it.</p></section></div>`;
+  <p class="small muted">Risk per trade is capped at 0.5% as you set. When the daily loss or drawdown limit is hit, the bot stops opening trades until you resume it.</p></section>
+  ${perSymCard()}</div>`;
 }
+// Limits per instrument: can only make the main limits stricter for one instrument (the bot uses the smaller value).
+function perSymCard(){const P=(S.d.risk&&S.d.risk.perSymbol)||{},rows=Object.entries(P);
+  return `<section class="card s12"><div class="ch"><h2>${icon('risk')}Limits per instrument</h2><span class="sp"></span><span class="chip mut">${rows.length} set</span></div>
+  <p class="small" style="margin-top:0">Make one instrument safer than the rest: a lower risk per trade or a tighter spread limit. These can only be <b>stricter</b> than your main limits above — the bot always uses the smaller value.</p>
+  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Instrument</th><th class="r">Risk per trade</th><th class="r">Max spread</th><th></th></tr></thead><tbody>${rows.map(([k,v])=>`<tr><td><b>${esc(k)}</b></td><td class="r">${v.riskPct!=null?v.riskPct+'%':'main limit'}</td><td class="r">${v.maxSpread!=null?v.maxSpread+' pips':'main limit'}</td><td><button class="btn sm" data-act="psdel" data-k="${esc(k)}">Remove</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="small muted">None yet: every instrument uses your main limits.</p>'}
+  <div class="tools" style="margin-top:10px;flex-wrap:wrap"><input class="inp" id="ps_sym" placeholder="Instrument, e.g. EURUSD" style="max-width:170px"><input class="inp" id="ps_risk" placeholder="Risk % (max 0.5)" inputmode="decimal" style="max-width:150px"><input class="inp" id="ps_spr" placeholder="Max spread (pips)" inputmode="decimal" style="max-width:160px"><button class="btn" data-act="psadd">Save limit</button></div>
+  <p class="small muted" style="margin-bottom:0">A limit on the bot's own instrument changes the conditions of its forward test (lower risk only); the safety checks list it.</p></section>`}
 function calc(){const o=$('#cout');if(!o)return;const g=id=>parseFloat($('#'+id).value);const eq=g('c-eq'),rk=g('c-risk'),en=g('c-en'),sl=g('c-sl'),rr=g('c-rr'),dir=$('#c-dir').value;
   if(!(eq>0&&rk>0&&en>0&&sl>0&&rr>0)){o.innerHTML='<p class="muted small">Fill in every box to see the size.</p>';return}
   const s=dir==='BUY'?1:-1,pips=(en-sl)*s*1e4;if(pips<=0){o.innerHTML=`<div class="demo" style="margin:0">${icon('alert')} For a ${dir}, the stop loss must be ${dir==='BUY'?'below':'above'} the entry price.</div>`;return}
@@ -1482,6 +1502,13 @@ function afterRender(cur){
   if(cur==='admin'&&S.owner&&!S.loading.admin){S.loading.admin=1;api('GET','/api/admin/overview').then(r=>{const first=!S.admin;S.admin=r;if(first&&route()==='admin')render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.admin=0})}
 }
 const ACT={
+  psadd(){const g=id=>(($('#'+id)||{}).value||'').trim(),k=g('ps_sym').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6),r=g('ps_risk'),m=g('ps_spr');
+    if(!/^[A-Z0-9]{3,12}$/.test(k)){toast('Enter an instrument such as EURUSD');return}
+    const rv=r===''?null:+r,mv=m===''?null:+m;if(rv==null&&mv==null){toast('Enter a risk % or a maximum spread');return}
+    if(rv!=null&&!(rv>=0.05&&rv<=Math.min(0.5,S.d.risk.riskPct))){toast(`Risk must be between 0.05% and your main limit (${S.d.risk.riskPct}%)`);return}
+    if(mv!=null&&!(mv>=0.1&&mv<=50)){toast('Spread limit must be between 0.1 and 50 pips');return}
+    S.d.risk.perSymbol={...(S.d.risk.perSymbol||{}),[k]:{riskPct:rv,maxSpread:mv}};save(`Set ${k} limits: ${rv!=null?rv+'% risk':''}${rv!=null&&mv!=null?', ':''}${mv!=null?mv+' pips max spread':''}`);toast(k+' limits saved');render()},
+  psdel(b){const P={...(S.d.risk.perSymbol||{})};delete P[b.dataset.k];S.d.risk.perSymbol=P;save(`Removed the ${b.dataset.k} limits`);toast(b.dataset.k+' limits removed');render()},
   propnew(){openSheet(propForm(null))},
   propedit(b){const c=S.prop&&S.prop.items.find(x=>x.id===b.dataset.id);if(c)openSheet(propForm(c))},
   async propsave(b){const g=id=>(($('#'+id)||{}).value||'').trim(),id=b.dataset.id;

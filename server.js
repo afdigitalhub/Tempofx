@@ -188,6 +188,9 @@ function cleanSettings(d) {
       riskPct: num(r.riskPct, 0.1, 0.5, 0.5), maxDaily: num(r.maxDaily, 0.5, 10, 2), maxDD: num(r.maxDD, 1, 30, 8),
       maxSpread: num(r.maxSpread, 0.1, 5, 1.5), onePerSymbol: bool(r.onePerSymbol, true),
       sessStart: time(r.sessStart, '07:00'), sessEnd: time(r.sessEnd, '20:00'),
+      // Per-instrument limits: can only be LOWER than the main limits above (applied as the smaller of the two)
+      perSymbol: Object.fromEntries(Object.entries(r.perSymbol && typeof r.perSymbol === 'object' ? r.perSymbol : {}).filter(([k, v]) => /^[A-Z0-9]{3,12}$/.test(k) && v && typeof v === 'object').slice(0, 40)
+        .map(([k, v]) => [k, { riskPct: num(v.riskPct, 0.05, 0.5, null), maxSpread: num(v.maxSpread, 0.1, 50, null) }]).filter(([, v]) => v.riskPct != null || v.maxSpread != null)),
     },
   };
 }
@@ -772,7 +775,7 @@ route('POST', /^\/api\/reports\/refresh$/, async (req, res) => {
 const academy = require('./src/academy')({ route, db, json, readJson, HttpError, bad, limit, requireUser, clientIp });
 const billing = require('./src/billing')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, notifier });
 const prop = require('./src/prop')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, entitled: billing.entitled });
-const signals = require('./src/signals')({ route, db, json, readJson, HttpError, bad, limit, requireUser, notifier, logActivity, clientIp });
+const signals = require('./src/signals')({ route, db, json, readJson, HttpError, bad, limit, requireUser, notifier, logActivity, clientIp, academy, billing });
 const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals, prop, billing });
 require('./src/instruments')({ route, db, json, readJson, bad, HttpError, limit, requireUser, logActivity, clientIp, engine, notifier, jobs });
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
