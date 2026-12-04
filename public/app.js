@@ -728,13 +728,18 @@ function termSeries(bars,digits,fit){
   const pf2={type:'price',precision:digits,minMove:1/10**digits};C.c.applyOptions({priceFormat:pf2});C.ma.applyOptions({priceFormat:pf2});C.atrS.applyOptions({priceFormat:pf2});
   C.c.setData(bars.map(candleOf));
   C.vol.setData(D0.hasVol&&TERM.show.vol?bars.map(volOf):[]);
-  const line=(arr)=>bars.map((b,i)=>arr[i]==null?null:{time:LT(b.t),value:arr[i]}).filter(Boolean);
+  // every candle time is kept in each pane (blank where an indicator has no value yet), so the RSI and ATR panes stay lined up with the candles
+  const line=(arr)=>bars.map((b,i)=>arr[i]==null?{time:LT(b.t)}:{time:LT(b.t),value:arr[i]});
   C.ma.setData(line(I.ma));C.rsiS.setData(line(I.rsi));C.atrS.setData(line(I.atr));
   termOverlays();
   if(fit){const n=bars.length;C.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(window.innerWidth<600?70:140)),to:n+5})}
   if(!TERM.hover)termLegend(null);
   drawRender();
+  requestAnimationFrame(termAlignCheck);
 }
+// Self-check: the newest candle must sit at the same x position in the price, RSI and ATR panes.
+function termAlignCheck(){const C=TERM.charts,D0=TERM.data,el=$('#tc-rsi');if(!C||!D0||!D0.bars.length||!el)return;const t=LT(D0.bars[D0.bars.length-1].t),x=C.main.timeScale().timeToCoordinate(t);
+  el.dataset.align=x==null?'':Math.round(Math.max(Math.abs((C.rsi.timeScale().timeToCoordinate(t)??1e9)-x),Math.abs((C.atr.timeScale().timeToCoordinate(t)??1e9)-x)))}
 // Structure points, S/R zones, bot levels, positions and trades (all from real recorded data).
 function termOverlays(){
   const C=TERM.charts,D0=TERM.data,bars=D0.bars,p=(S.eng&&S.eng.engine.params)||{touchAtr:0.25};if(!bars.length)return;
