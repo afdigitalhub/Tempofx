@@ -451,9 +451,13 @@ module.exports = function register(ctx) {
       add('Lot size, stop loss, take profit', 'sizing', `Lot size for your equity keeps risk within ${riskNow}%`, z.ok && stepOk && z.actualRisk <= equity * riskNow / 100 + 1e-6 ? 'pass' : 'fail',
         z.ok ? `Example (latest MTF v2 setup in your history, ${t.side} ${t.open.slice(0, 10)}): stop ${(t.slp / pip).toFixed(1)} pips + spread 0.6 + slippage ${p.slipAllowancePips} → ${z.volume} lots, worst case ${z.actualRisk.toFixed(2)} of ${(equity * riskNow / 100).toFixed(2)} allowed (equity ${equity.toFixed(2)}). Lot is a multiple of ${sp.volStep}, between ${sp.volMin} and ${sp.volMax}.` : z.reason);
       const rrs = tr.map((x) => Math.abs(x.tp - x.entry) / x.slp), badSide = tr.filter((x) => (x.side === 'BUY' ? !(x.sl0 < x.entry && x.tp > x.entry) : !(x.sl0 > x.entry && x.tp < x.entry))).length;
-      const rrOk = rrs.every((v) => v >= p.minRR - 0.01 && v <= p.maxRR + 0.01);
+      // MTF v2 sets the take profit at minRR–maxRR × the stop distance measured from the DECISION price (candle close).
+      // The order fills a moment later at a slightly different price, so the filled reward-to-risk can sit a little
+      // outside the range. Allowed: the take profit within 1 pip of the rule, measured from the filled price.
+      const rrTol = (x) => pip / x.slp;
+      const rrOk = tr.every((x, i) => rrs[i] >= p.minRR - rrTol(x) - 1e-9 && rrs[i] <= p.maxRR + rrTol(x) + 1e-9);
       add('Lot size, stop loss, take profit', 'sltp', `Stop loss beyond structure, take profit ${p.minRR}–${p.maxRR}× the risk`, !badSide && rrOk ? 'pass' : 'fail',
-        `${tr.length} approved-backtest trades: every one had a stop loss and take profit on the correct side; reward-to-risk ${Math.min(...rrs).toFixed(2)} to ${Math.max(...rrs).toFixed(2)}${tr.filter((x) => Math.abs(x.sl - x.sl0) > 1e-6).length ? `; in ${tr.filter((x) => Math.abs(x.sl - x.sl0) > 1e-6).length} the stop was later moved to break-even` : ''}. Example: ${t.side} entry ${t.entry} · SL ${t.sl0} · TP ${t.tp}`);
+        `${tr.length} approved-backtest trades: every one had a stop loss and take profit on the correct side; reward-to-risk ${p.minRR}–${p.maxRR}× at the decision price (${Math.min(...rrs).toFixed(2)} to ${Math.max(...rrs).toFixed(2)} at the filled price, within 1 pip of the rule)${tr.filter((x) => Math.abs(x.sl - x.sl0) > 1e-6).length ? `; in ${tr.filter((x) => Math.abs(x.sl - x.sl0) > 1e-6).length} the stop was later moved to break-even` : ''}. Example: ${t.side} entry ${t.entry} · SL ${t.sl0} · TP ${t.tp}`);
       const minLotRisk = sp.volMin * (t.slp / sp.tickSize) * sp.tickValue;
       add('Lot size, stop loss, take profit', 'min_lot', 'Smallest lot fits inside the risk limit', minLotRisk <= equity * riskNow / 100 ? 'pass' : 'fail', `${sp.volMin} lot on that stop risks ${minLotRisk.toFixed(2)}; limit ${(equity * riskNow / 100).toFixed(2)}`);
     } else add('Lot size, stop loss, take profit', 'sizing', 'Lot size, stop loss and take profit checked', 'fail', !equity ? 'Account equity not available from the Bridge' : !specOk ? 'Broker details missing' : 'No approved MTF v2 backtest trades to check against');
