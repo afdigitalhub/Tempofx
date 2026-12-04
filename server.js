@@ -756,6 +756,7 @@ db.migrate()
   .then(() => server.listen(PORT, () => {
     console.log(`TEMPOFX running on port ${PORT} · email ${notifier.EMAIL_ON ? 'on' : 'off'} · push ${notifier.PUSH_ON ? 'on' : 'off'} · charts ${vendorFile ? 'on' : 'missing'}`);
     if (process.env.JOBS !== 'off') { setTimeout(jobs.maybeTick, 20 * 1000).unref(); setInterval(jobs.maybeTick, 5 * 60 * 1000).unref(); }
+    if (process.env.JOBS !== 'off') require('./src/research')({ db }); // private strategy research (operator-only, no API)
   }))
   .catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });
 

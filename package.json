@@ -6,7 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check src/db.js && node --check src/bridge.js && node --check src/notify.js && node --check src/jobs.js && node --check public/app.js && node --check public/sw.js && node --check public/analytics.js && node --check src/strategy.js && node --check src/backtest.js && node --check src/engine.js"
+    "check": "node --check server.js && node --check src/db.js && node --check src/bridge.js && node --check src/notify.js && node --check src/jobs.js && node --check public/app.js && node --check public/sw.js && node --check public/analytics.js && node --check src/strategy.js && node --check src/backtest.js && node --check src/strategy_v2.js && node --check src/research.js && node --check src/engine.js"
   },
   "engines": {
     "node": ">=20"

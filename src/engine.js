@@ -310,12 +310,13 @@ module.exports = function register(ctx) {
     const acc = await primaryAccount(u);
     if (acc.account_type !== 'Demo') throw new HttpError(403, 'Live trading is locked: trading keys are only for Demo accounts.');
     const key = 'tfxt_' + crypto.randomBytes(24).toString('base64url');
+    let replaced = 0;
     await db.tx(async (c) => {
-      await c.query(`UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND scope = 'trade' AND revoked_at IS NULL`, [acc.id]);
+      replaced = (await c.query(`UPDATE bridge_tokens SET revoked_at = now() WHERE account_id = $1 AND scope = 'trade' AND revoked_at IS NULL`, [acc.id])).rowCount;
       await c.query(`INSERT INTO bridge_tokens (account_id, token_hash, hint, scope) VALUES ($1, $2, $3, 'trade')`, [acc.id, sha256(key), key.slice(-4)]);
     });
     await engineRow(acc);
-    await event(acc, u.id, 'trade_key', 'New trading key; the previous one stopped working');
+    await event(acc, u.id, 'trade_key', replaced ? 'New trading key; the previous one stopped working' : 'Trading key created for the TEMPOFX Trader');
     logActivity(u.id, 'Created a trading key for the TEMPOFX Trader', clientIp(req));
     json(res, 201, { key, hint: key.slice(-4) });
   });
@@ -324,7 +325,7 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     const b = await readJson(req);
     const acc = await primaryAccount(u);
-    const months = Math.max(1, Math.min(12, Math.round(Number(b.months) || 6)));
+    const months = Math.max(1, Math.min(24, Math.round(Number(b.months) || 6)));
     await engineRow(acc);
     await db.q(`UPDATE engine_settings SET history_request = $2 WHERE account_id = $1`, [acc.id, JSON.stringify({ months, requested_at: new Date().toISOString() })]);
     json(res, 200, { ok: true, months });
