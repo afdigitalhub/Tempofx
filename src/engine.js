@@ -44,8 +44,9 @@ module.exports = function register(ctx) {
     return r.rows[0];
   }
   // Live trading: only a REAL account, with the member's typed authorisation for that exact account, not withdrawn.
-  // Feature flag: LIVE_TRADING=off in the server environment switches every live account off at once (rollback).
-  const LIVE_ON = String(process.env.LIVE_TRADING || 'on').toLowerCase() !== 'off';
+  // Feature flag: live (real-money) execution stays LOCKED unless the server environment has LIVE_TRADING=on (founder's release).
+  const LIVE_ON = String(process.env.LIVE_TRADING || 'off').toLowerCase() === 'on';
+  const LIVE_LOCKED_MSG = 'Live trading is locked by TEMPOFX until the founder releases it. Demo trading is available now.';
   const liveAuthorised = (acc, eng) => LIVE_ON && acc.account_type === 'Real' && eng.mode === 'live' && !!eng.live_authorised_at && !eng.live_withdrawn_at;
   const modeLabel = (acc) => (acc.account_type === 'Real' ? 'LIVE' : 'demo');
   // The TEMPOFX order number travels in the MT5 comment (max 31 characters) so every position can be matched to its decision.
@@ -610,7 +611,7 @@ module.exports = function register(ctx) {
       engine: { state: eng.state, mode: eng.mode, symbol: eng.symbol, params: eng.params, params_version: eng.params_version, approved_at: eng.approved_at, approved_backtest_id: eng.approved_backtest_id,
         command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request,
         trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at,
-        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct) },
+        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON },
       magic: ENGINE_MAGIC, key: key.rows[0] || null, decisions: decisions.rows.map((d) => ({ ...d, id: String(d.id), ticket: d.ticket ? String(d.ticket) : null })),
       today: Object.fromEntries(today.rows.map((x) => [x.outcome, x.n])), events: events.rows,
       history: { candles: hist.rows[0].n, from: hist.rows[0].first ? new Date((+hist.rows[0].first - off) * 1000) : null, to: hist.rows[0].last ? new Date((+hist.rows[0].last + 300 - off) * 1000) : null },
@@ -722,6 +723,7 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     limit('lkey:' + u.id, 10, 60 * 60 * 1000);
     const acc = await primaryAccount(u, req);
+    if (!LIVE_ON) throw bad(LIVE_LOCKED_MSG);
     if (acc.account_type !== 'Real') throw bad('Live keys are only for real accounts. Select your live account first.');
     const key = 'tfxl_' + crypto.randomBytes(24).toString('base64url');
     let replaced = 0;
@@ -740,6 +742,7 @@ module.exports = function register(ctx) {
     const b = await readJson(req);
     const acc = await primaryAccount(u, req);
     const eng = await engineRow(acc);
+    if (!LIVE_ON) throw bad(LIVE_LOCKED_MSG);
     if (acc.account_type !== 'Real') throw bad('Live authorisation is only for real accounts.');
     const R = academy ? await academy.readinessOf(u.id) : {};
     if (!R.liveDisclosure) throw bad('Read the live risk disclosure and accept it first.');
