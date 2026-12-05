@@ -616,3 +616,28 @@ body.tfull .tchart.tdark{background:#0A0E14;border-color:#0A0E14}
 body.tfull .tchart.tdark .tb{background:#121925;border-color:#243042;color:#E6EAF0}body.tfull .tchart.tdark .tb.txt.on{background:#173A28;color:#45DE95}
 body.tfull .tchart.tdark .tfs button{background:#121925;border-color:#243042;color:#C9D1DB}body.tfull .tchart.tdark .tfs button.on{background:#E6EAF0;color:#0A0E14}
 @media (orientation:landscape) and (max-height:520px){body.tfull .tchart .tbar1,body.tfull .tchart .tbar2{margin-bottom:3px}body.tfull .tchart .tfs button{min-height:30px;padding:3px 9px}body.tfull .tchart .tb{height:30px;min-width:30px}body.tfull .tchart .tc-sub{height:clamp(40px,11dvh,90px)!important}}
+
+/* Community */
+.cmcompose textarea,.cmreplybox textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--card);resize:vertical;line-height:1.5}
+.cmcompose .tools{margin-top:10px}.cmcompose select{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:var(--card)}
+.cmfeed{display:grid;gap:10px;margin-top:8px}
+.cmpost{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.cmpost.reply{border:0;border-left:3px solid var(--line);border-radius:0;padding:8px 0 4px 14px;margin:10px 0 0}
+.cmpost header{display:flex;gap:10px;align-items:center}.cmpost header small{display:block;color:var(--mut);font-size:12.5px}
+.cmpost header .ic{width:15px;height:15px;color:var(--g);vertical-align:-2px}
+.cmpost>p{margin:10px 0 8px;white-space:normal;overflow-wrap:anywhere;line-height:1.55}
+.cmpost footer{display:flex;gap:16px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.cmpost .lnk{background:none;border:0;padding:0;font-weight:700;color:var(--mut);cursor:pointer}.cmpost .lnk:hover{color:var(--ink)}.cmpost .lnk.neg{color:var(--rt)}
+.cmreplybox{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.cmreplybox textarea{flex:1}
+.cmres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;background:var(--soft);border-radius:12px;padding:12px 14px;margin:2px 0 10px}
+.cmres small{display:block;color:var(--mut);font-size:12.5px}.cmres b{font-size:20px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.cmres p{grid-column:1/-1;margin:2px 0 0}
+
+/* Admin control centre */
+.ctlgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.ctlitem{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1px solid var(--line);border-radius:14px;text-decoration:none;color:var(--ink);background:var(--card)}
+.ctlitem:hover{border-color:var(--g)}.ctlitem.warn{border-color:var(--rt)}
+.ctlitem b{display:block;font-size:15px}.ctlitem small{display:block;color:var(--mut);font-size:13px;line-height:1.4;margin-top:2px}
+/* MoMo payment */
+.momo{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.momo small{display:block;color:var(--mut);font-size:13px}.momo b{font-size:26px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.momosteps{margin:12px 0 8px;padding-left:20px;line-height:1.7}

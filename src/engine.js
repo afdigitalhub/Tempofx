@@ -1062,5 +1062,5 @@ module.exports = function register(ctx) {
       WHERE d.account_id = $1 AND d.id = x.did AND (d.outcome IN ('order','failed') OR d.ticket IS DISTINCT FROM x.position_id) RETURNING d.id`, [accountId, ENGINE_MAGIC]);
     return r.rowCount;
   }
-  return { ENGINE_MAGIC, runBacktest, reconcile };
+  return { ENGINE_MAGIC, runBacktest, reconcile, primaryAccount };
 };

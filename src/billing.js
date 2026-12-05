@@ -81,7 +81,9 @@ module.exports = function register(ctx) {
     const plans = (await db.q('SELECT * FROM plans WHERE active ORDER BY sort')).rows.map(planOut);
     const s = await current(u.id);
     const pays = (await db.q('SELECT reference, amount, currency, status, created_at, verified_at FROM payments WHERE user_id = $1 ORDER BY created_at DESC LIMIT 50', [u.id])).rows;
-    json(res, 200, { paymentsOn: PAYMENTS_ON(), enforced: ENFORCE(), plans,
+    // Mobile Money number where members pay the founder directly (set MOMO_NUMBER in the server environment).
+    const momo = /^\+?\d[\d ]{8,15}$/.test(String(process.env.MOMO_NUMBER || '').trim()) ? String(process.env.MOMO_NUMBER).trim() : null;
+    json(res, 200, { paymentsOn: PAYMENTS_ON(), enforced: ENFORCE(), momo, plans,
       access: s ? { plan: s.plan_id, planName: s.plan_name, status: s.status, period: s.period, end: s.current_end, cancelAtEnd: s.cancel_at_end, features: s.features } : { plan: ENFORCE() ? 'free' : 'founding', planName: ENFORCE() ? 'Free' : 'Founding member · all features', status: 'active' },
       payments: pays.map((p) => ({ reference: p.reference, amount: n(p.amount), currency: p.currency, status: p.status, at: p.created_at, verifiedAt: p.verified_at })) });
   });

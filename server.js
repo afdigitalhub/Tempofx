@@ -140,7 +140,7 @@ async function requireUser(req) {
 }
 async function requireAdmin(req) {
   const u = await requireUser(req);
-  if (!['founder', 'admin'].includes(u.role)) throw new HttpError(403, 'Only administrators can do that.');
+  if (u.role !== 'founder') throw new HttpError(403, 'Only the TEMPOFX founder can do that.'); // the admin centre is the founder's alone
   return u;
 }
 // Verification comes only from the server: the founder/admin role, or verified_at set by the founder. Members cannot set it.
@@ -175,7 +175,7 @@ function cleanSettings(d) {
   const rp = d.reports || {};
   return {
     theme: d.theme === 'dark' || d.theme === 'light' ? d.theme : null,
-    demo: bool(d.demo, true),
+    sample: bool(d.sample, false), // example figures before MT5 is connected: off unless the member turns them on
     period: ['today', 'week', 'month', '3m', 'year', 'all'].includes(d.period) ? d.period : 'week',
     notif,
     notifEmail: bool(d.notifEmail, false),
@@ -468,7 +468,13 @@ route('GET', /^\/api\/admin\/overview$/, async (req, res) => {
     db.q(`SELECT (SELECT count(*)::int FROM users) AS users,
                  (SELECT count(*)::int FROM users WHERE last_seen_at > now() - interval '7 days') AS active7d,
                  (SELECT count(*)::int FROM trading_accounts) AS accounts,
-                 (SELECT count(*)::int FROM trading_accounts WHERE last_sync_at > now() - interval '10 minutes') AS syncing`),
+                 (SELECT count(*)::int FROM trading_accounts WHERE last_sync_at > now() - interval '10 minutes') AS syncing,
+                 (SELECT count(*)::int FROM engine_settings WHERE state = 'running') AS bots_running,
+                 (SELECT count(*)::int FROM engine_settings e JOIN trading_accounts a ON a.id = e.account_id WHERE a.account_type = 'Real' AND e.live_authorised_at IS NOT NULL AND e.live_withdrawn_at IS NULL) AS live_accounts,
+                 (SELECT count(*)::int FROM trading_accounts WHERE account_type = 'Real') AS real_accounts,
+                 (SELECT count(DISTINCT p.id)::int FROM community_posts p JOIN community_reports r ON r.post_id = p.id WHERE p.hidden_at IS NULL) AS reported_posts,
+                 (SELECT count(*)::int FROM community_posts WHERE hidden_at IS NULL AND created_at > now() - interval '7 days') AS posts7d,
+                 (SELECT count(*)::int FROM subscriptions WHERE status = 'active') AS active_plans`),
     db.q('SELECT id, email, display_name, role, status, created_at, last_seen_at, photo, verified_at FROM users ORDER BY created_at DESC LIMIT 50'),
     db.q(`SELECT a.action, a.created_at, u.email FROM activity_log a LEFT JOIN users u ON u.id = a.user_id
           WHERE a.action ~* '^(Created TEMPOFX account|Signed in|Changed password|Suspended|Reactivated)' OR a.user_id = $1
@@ -482,7 +488,7 @@ route('GET', /^\/api\/admin\/overview$/, async (req, res) => {
   // Founder sees platform health only: no member's trades, alerts, reports or account numbers.
   const mask = (s) => String(s || '').replace(/#\d{3,}/g, '#•••');
   json(res, 200, { ...c.rows[0], db: true, list: list.rows.map((x) => ({ ...x, photo: photoOf(x), verified: isVerified(x), badge: badgeOf(x) })), activity: acts.rows.map((a) => ({ ...a, action: mask(a.action) })), errors: errs.rows,
-    deliveries: del.rows, jobs: jr.rows, caps: { email: notifier.EMAIL_ON, push: notifier.PUSH_ON } });
+    deliveries: del.rows, jobs: jr.rows, caps: { email: notifier.EMAIL_ON, push: notifier.PUSH_ON, live: String(process.env.LIVE_TRADING || 'off').toLowerCase() === 'on', payments: billing.PAYMENTS_ON() } });
 });
 
 route('POST', /^\/api\/admin\/users\/([0-9a-f-]{36})\/status$/, async (req, res, m) => {
@@ -805,6 +811,7 @@ const signals = require('./src/signals')({ route, db, json, readJson, HttpError,
 const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals, prop, billing });
 require('./src/instruments')({ route, db, json, readJson, bad, HttpError, limit, requireUser, logActivity, clientIp, engine, notifier, jobs });
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
+require('./src/community')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, isVerified, badgeOf, photoOf, primaryAccount: engine.primaryAccount });
 
 /* ---------- static files ---------- */
 const TYPES = {
