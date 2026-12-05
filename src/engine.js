@@ -617,7 +617,8 @@ module.exports = function register(ctx) {
       // Lessons and the quiz are recommended, never forced (founder, 4 Dec 2026). The risk disclosure stays required.
       add('Trading Academy', 'academy_essential', 'Essential Academy modules (recommended)', R.essential ? 'pass' : 'warn', `${R.essentialDone} of ${R.essentialTotal} essential modules finished · optional`, false);
       add('Trading Academy', 'academy_quiz', 'Demo knowledge quiz (recommended)', R.demoQuiz ? 'pass' : 'warn', R.demoQuiz ? `Last score ${R.demoScore}%` : 'Not taken yet · optional', false);
-      add('Trading Academy', 'academy_disclosure', 'Risk disclosure read and accepted', R.disclosure ? 'pass' : (first ? 'fail' : 'warn'), (R.disclosure ? `Accepted ${new Date(R.disclosureAt).toISOString().slice(0, 10)}` : 'Not accepted yet: Trade → Academy') + why, first);
+      const discOk = R.disclosure || (live && R.liveDisclosure), discAt = R.disclosure ? R.disclosureAt : R.liveDisclosureAt; // on a real account the live disclosure covers it
+      add('Trading Academy', 'academy_disclosure', 'Risk disclosure read and accepted', discOk ? 'pass' : (first ? 'fail' : 'warn'), (discOk ? `Accepted ${new Date(discAt).toISOString().slice(0, 10)}` : 'Not accepted yet: Trade → Academy') + why, first);
     }
     const critical = C.filter((c) => c.critical && c.status !== 'pass');
     return { at: new Date().toISOString(), ok: critical.length === 0, failed: critical.map((c) => c.id), checks: C, equity, riskNow, streak, ddPct };
@@ -782,6 +783,15 @@ module.exports = function register(ctx) {
       WHERE u.role = 'founder' AND e.params->>'engine' = 'v2' AND e.approved_backtest_id IS NOT NULL ORDER BY e.approved_at DESC LIMIT 1`);
     return r.rows[0] || null;
   }
+  // Real accounts use the certified strategy automatically (one step less for members; rules unchanged).
+  async function ensureCertified(acc, eng, userId) {
+    if ((eng.params || {}).engine === 'v2' || eng.state === 'running') return;
+    const c = await certified();
+    if (!c) return;
+    await db.q(`UPDATE engine_settings SET params = $2, params_version = params_version + 1, approved_backtest_id = $3, approved_at = now(), forward_started_at = NULL, updated_at = now() WHERE account_id = $1`,
+      [acc.id, JSON.stringify(c.params), c.approved_backtest_id]);
+    await event(acc, userId, 'approve', `Certified ${c.params.version} set automatically for this real account (rules unchanged, backtest ${String(c.approved_backtest_id).slice(0, 8)})`);
+  }
   route('GET', /^\/api\/engine\/certified$/, async (req, res) => {
     await requireUser(req);
     const c = await certified();
@@ -815,6 +825,7 @@ module.exports = function register(ctx) {
     const acc = await primaryAccount(u, req);
     if (!LIVE_ON) throw bad(LIVE_LOCKED_MSG);
     if (acc.account_type !== 'Real') throw bad('Live keys are only for real accounts. Select your live account first.');
+    await ensureCertified(acc, await engineRow(acc), u.id);
     const key = 'tfxl_' + crypto.randomBytes(24).toString('base64url');
     let replaced = 0;
     await db.tx(async (c) => {
@@ -841,7 +852,9 @@ module.exports = function register(ctx) {
     const pct = Number(b.riskPct);
     if (!(pct >= 0.1 && pct <= 0.5)) throw bad('Choose a live risk per trade between 0.1% and 0.5%.');
     if (eng.state === 'running') throw bad('Pause the bot first.');
-    await db.q(`UPDATE engine_settings SET mode = 'live', live_authorised_at = now(), live_auth_text = $2, live_withdrawn_at = NULL, live_risk_pct = $3, updated_at = now() WHERE account_id = $1`, [acc.id, word, pct]);
+    await ensureCertified(acc, eng, u.id);
+    // Authorising live means the member wants the bot to execute: Automated (they can switch to Manual approval or Signals only at any time).
+    await db.q(`UPDATE engine_settings SET mode = 'live', live_authorised_at = now(), live_auth_text = $2, live_withdrawn_at = NULL, live_risk_pct = $3, exec_mode = 'auto', updated_at = now() WHERE account_id = $1`, [acc.id, word, pct]);
     await event(acc, u.id, 'live_authorise', `Live trading authorised by the member (typed "${word}"), risk ${pct}% per trade`);
     logActivity(u.id, `Authorised LIVE trading on account #${acc.login} at ${pct}% risk per trade`, clientIp(req));
     await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStart', key: `lauth:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Live trading authorised',

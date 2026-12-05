@@ -165,7 +165,9 @@ module.exports = function register(ctx) {
     return { ...o, mode: 'signals', modeLabel: 'Signals only', accountType: acc.account_type, status: st, reason: SHARED_REASON[st] || null, shared: true,
       volume: null, riskMoney: null, approvedAt: null, executedAt: null, ticket: null, fillPrice: null, net: null };
   };
-  const SHARED_NOTE = 'Signals from the TEMPOFX certified strategy, for information only. Real-money execution is locked by TEMPOFX, so no order is placed on your real account. Past results do not promise future results.';
+  const sharedNote = () => LIVE_ON()
+    ? 'Signals from the TEMPOFX certified strategy, for information only: no order is placed on this real account until you finish the live steps on the Bot page and type START LIVE. Past results do not promise future results.'
+    : 'Signals from the TEMPOFX certified strategy, for information only. Real-money execution is locked by TEMPOFX, so no order is placed on your real account. Past results do not promise future results.';
 
   route('GET', /^\/api\/signals$/, async (req, res) => {
     const u = await requireUser(req);
@@ -179,8 +181,8 @@ module.exports = function register(ctx) {
       const r = f.id ? await db.q(`SELECT * FROM signals WHERE account_id = $1 AND ${V[view]} ${before ? 'AND id < $2' : ''} ORDER BY id DESC LIMIT 50`, before ? [f.id, before] : [f.id]) : { rows: [] };
       const counts = f.id ? (await db.q(`SELECT count(*) FILTER (WHERE ${V.active})::int AS active, 0 AS pending, count(*) FILTER (WHERE ${V.closed})::int AS closed,
         count(*) FILTER (WHERE ${V.expired})::int AS expired, 0 AS rejected FROM signals WHERE account_id = $1`, [f.id])).rows[0] : { active: 0, pending: 0, closed: 0, expired: 0, rejected: 0 };
-      return json(res, 200, { view, counts, mode: 'signals', modeLabel: 'Signals only', state: 'off', botSymbol: 'EURUSD', shared: true, execution_locked: true,
-        source: `TEMPOFX certified strategy${f.version ? ' (' + f.version + ')' : ''}`, note: SHARED_NOTE, signals: r.rows.map((x) => sharedOut(x, acc)) });
+      return json(res, 200, { view, counts, mode: 'signals', modeLabel: 'Signals only', state: 'off', botSymbol: 'EURUSD', shared: true, execution_locked: true, live_enabled: LIVE_ON(),
+        source: `TEMPOFX certified strategy${f.version ? ' (' + f.version + ')' : ''}`, note: sharedNote(), signals: r.rows.map((x) => sharedOut(x, acc)) });
     }
     const r = await db.q(`SELECT * FROM signals WHERE account_id = $1 AND ${VIEWS[view]} ${before ? 'AND id < $2' : ''} ORDER BY id DESC LIMIT 50`, before ? [acc.id, before] : [acc.id]);
     const counts = (await db.q(`SELECT count(*) FILTER (WHERE ${VIEWS.active})::int AS active, count(*) FILTER (WHERE status = 'pending' AND approved_at IS NULL)::int AS pending,
@@ -205,7 +207,7 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     limit('sigs:' + u.id, 60, 60000);
     const acc0 = await primaryAccount(u, req), f = await feedOf(acc0), acc = { id: f.id };
-    if (!acc.id) return json(res, 200, { bySymbol: [], byTimeframe: [], byStrategy: [], byMode: [], lifecycle: {}, shared: f.shared, note: SHARED_NOTE });
+    if (!acc.id) return json(res, 200, { bySymbol: [], byTimeframe: [], byStrategy: [], byMode: [], lifecycle: {}, shared: f.shared, note: sharedNote() });
     const group = async (col) => (await db.q(`SELECT ${col} AS k, outcome_source AS src, count(*)::int AS n, count(*) FILTER (WHERE status = 'won')::int AS won, count(*) FILTER (WHERE status = 'lost')::int AS lost,
         count(*) FILTER (WHERE status = 'breakeven')::int AS be, round(coalesce(sum(result_r), 0), 2) AS sum_r, round(avg(result_r), 2) AS avg_r, round(coalesce(sum(net), 0), 2) AS net
       FROM signals WHERE account_id = $1 AND status IN ('won','lost','breakeven') GROUP BY 1, 2 ORDER BY 1, 2`, [acc.id])).rows.map((x) => ({ key: x.k, source: x.src, n: x.n, won: x.won, lost: x.lost, breakeven: x.be,
@@ -213,7 +215,7 @@ module.exports = function register(ctx) {
     const life = (await db.q(`SELECT status, count(*)::int AS n FROM signals WHERE account_id = $1 GROUP BY 1`, [acc.id])).rows;
     if (f.shared) {
       const L = {}; for (const x of life) if (x.status !== 'rejected') { const k = SHARED_STATUS[x.status] || x.status; L[k] = (L[k] || 0) + x.n; }
-      return json(res, 200, { bySymbol: await group('symbol'), byTimeframe: await group('timeframe'), byStrategy: await group('strategy'), byMode: [], lifecycle: L, shared: true, note: SHARED_NOTE });
+      return json(res, 200, { bySymbol: await group('symbol'), byTimeframe: await group('timeframe'), byStrategy: await group('strategy'), byMode: [], lifecycle: L, shared: true, note: sharedNote() });
     }
     json(res, 200, { bySymbol: await group('symbol'), byTimeframe: await group('timeframe'), byStrategy: await group('strategy'), byMode: await group('mode'),
       lifecycle: Object.fromEntries(life.map((x) => [x.status, x.n])),
