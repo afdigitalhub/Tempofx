@@ -200,7 +200,7 @@ function glanceCard(){glanceLoad();const G=S.glance;if(!G||!ACC())return '<div i
     cell('bot','bot','Bot',st==='running'?'Running':st==='paused'?'Paused':st==='stopped'?'Stopped':'Off',b?`${esc(b.modeLabel)} · ${esc(b.symbol||'')}${b.lastTick?' · checked '+since(b.lastTick):''}`:'',st==='running'?'pos':st==='paused'||st==='stopped'?'neg':''),
     cell('signals','live','Signals',`${c.active||0} active`,c.pending?`<span class="neg">${c.pending} waiting for you</span>`:`${c.closed||0} closed${c.closed?' · '+c.won+' won':''}`),
     cell('academy','book','Academy',a?`${a.essentialDone}/${a.essentialTotal}`:'—',a?(a.disclosure?'Risk disclosure accepted':'Risk disclosure not accepted yet'):''),
-    cell('subscription','wallet','Plan',esc(G.plan.name),G.plan.end?'until '+fd(new Date(G.plan.end)):''),
+    cell('subscription','wallet','Plan',esc(String(G.plan.name).split(' · ')[0]),G.plan.end?'until '+fd(new Date(G.plan.end)):''),
     cell('prop','target','Prop challenges',String(G.prop.active),G.prop.active?'active':'none active')].join('')}
    ${b&&st==='paused'&&b.pausedReason?`<p class="small neg" style="margin:8px 0 0">${icon('alert')} Bot paused: ${esc(b.pausedReason)}. <a href="#bot">Resume on the Bot page</a>.</p>`:''}
    ${b&&b.lastDecision?`<p class="small muted" style="margin:6px 0 0">Last check: ${esc(b.lastDecision.reason||'')}</p>`:''}</section>`}
@@ -636,11 +636,13 @@ function btView(b,E){
 }
 
 /* ---------- live trading terminal ---------- */
-const TERM={tf:15,charts:null,data:null,feed:null,timer:null,clock:null,replay:null,show:{struct:true,zones:true,levels:true,vol:true},full:false,lines:[],ba:{},quote:null,ver:0,sess:0,skew:0,netErr:false,needSync:false,older:false,hover:false,
+const TERM={tf:15,charts:null,data:null,feed:null,timer:null,clock:null,replay:null,show:{struct:false,zones:false,levels:true,vol:false,ema:false,ind:false},full:false,lines:[],ba:{},quote:null,ver:0,sess:0,skew:0,netErr:false,needSync:false,older:false,hover:false,
   draw:{items:[],tool:'cursor',sel:null,draft:null,drag:null,color:'#3B82F6',symbol:null,key:''}};
 const TFS=[[1,'M1'],[5,'M5'],[15,'M15'],[30,'M30'],[60,'H1'],[240,'H4'],[1440,'D1']];
 // Chart look: MT5-style dark canvas by default (remembered on this device), or the light app look.
 let CH_DARK=true;try{CH_DARK=localStorage.getItem('tfx-chdark')!=='0'}catch(e){}
+// Clean MT5-style chart by default: candles, Bid/Ask and your trades. Extras are switched on by you and remembered on this device.
+try{const v=JSON.parse(localStorage.getItem('tfx-chshow')||'null');if(v&&typeof v==='object')for(const k of ['struct','zones','levels','vol','ema','ind'])if(typeof v[k]==='boolean')TERM.show[k]=v[k]}catch(e){}
 function chColors(){const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
   return CH_DARK?{bg:'#0A0E14',text:'#9AA4B2',grid:'#171E29',border:'#252E3B',cross:'#6B7685',crossLbl:'#2A3342',wm:'rgba(154,164,178,0.10)',lvl:'#3A4556'}
     :{bg:v('--card'),text:v('--mut'),grid:v('--line'),border:v('--line'),cross:v('--mut'),crossLbl:'#334155',wm:'rgba(100,116,139,0.10)',lvl:v('--line')}}
@@ -674,12 +676,12 @@ function pgLive(){
   const D_=TERM.draw;
   return h+`<div class="tstatus" id="tstatus"><span class="chip mut">Loading…</span></div>
   <div class="grid">
-  <section class="card s12 tchart${CH_DARK?' tdark':''}" id="tcard">
+  <section class="card s12 tchart${CH_DARK?' tdark':''}${TERM.show.ind?'':' noind'}" id="tcard">
   <div class="tsymbar" id="tsymbar"></div>
   <div class="tbar1"><div class="filters tfs" role="group" aria-label="Timeframe">${TFS.map(([v,l])=>`<button class="${TERM.tf===v?'on':''}" data-act="ttf" data-v="${v}" aria-pressed="${TERM.tf===v}">${l}</button>`).join('')}</div><div class="tquote" id="tquote" aria-live="off"></div></div>
   <div class="tbar2"><div class="tdtools" id="tdtools" role="toolbar" aria-label="Drawing tools">${DTOOLS.map(([k,t,ic])=>`<button class="tb${D_.tool===k?' on':''}" data-act="dtool" data-k="${k}" title="${t}" aria-label="${t}" aria-pressed="${D_.tool===k}">${icon(ic)}</button>`).join('')}<span class="tsep"></span>${DCOL.map(c=>`<button class="tb csw${D_.color===c?' on':''}" data-act="dcolor" data-c="${c}" title="Colour" aria-label="Colour ${c}" aria-pressed="${D_.color===c}"><i style="background:${c}"></i></button>`).join('')}<span class="tsep"></span><button class="tb" data-act="ddel" title="Delete selected drawing" aria-label="Delete selected drawing" disabled>${icon('trash')}</button><button class="tb txt" data-act="dclear" title="Delete all my drawings on this symbol">Clear</button><span class="small muted" id="tdcount"></span></div>
   <div class="tview"><button class="tb" data-act="zout" title="Zoom out" aria-label="Zoom out">${icon('zout')}</button><button class="tb" data-act="zin" title="Zoom in" aria-label="Zoom in">${icon('zin')}</button><button class="tb" data-act="zfit" title="Back to the latest candles" aria-label="Back to the latest candles">${icon('zfit')}</button><span class="tsep"></span>
-  <button class="tb txt${TERM.show.vol?' on':''}" data-act="tshow" data-k="vol" title="Tick volume">Vol</button><button class="tb txt${TERM.show.struct?' on':''}" data-act="tshow" data-k="struct" title="Swing structure points">HH/LL</button><button class="tb txt${TERM.show.zones?' on':''}" data-act="tshow" data-k="zones" title="Support and resistance zones">S/R</button><button class="tb txt${TERM.show.levels?' on':''}" data-act="tshow" data-k="levels" title="Bot levels, positions: entry, stop loss and take profit">Bot</button>
+  <button class="tb txt${TERM.show.ema?' on':''}" data-act="tshow" data-k="ema" title="Moving average (EMA ${CH_MA})">EMA</button><button class="tb txt${TERM.show.ind?' on':''}" data-act="tshow" data-k="ind" title="RSI and ATR panels under the chart">RSI/ATR</button><button class="tb txt${TERM.show.vol?' on':''}" data-act="tshow" data-k="vol" title="Tick volume">Vol</button><button class="tb txt${TERM.show.struct?' on':''}" data-act="tshow" data-k="struct" title="Swing structure points">HH/LL</button><button class="tb txt${TERM.show.zones?' on':''}" data-act="tshow" data-k="zones" title="Support and resistance zones">S/R</button><button class="tb txt${TERM.show.levels?' on':''}" data-act="tshow" data-k="levels" title="Bot levels, positions: entry, stop loss and take profit">Bot</button>
   <button class="tb txt${CH_DARK?' on':''}" data-act="tdark" title="MT5-style dark chart" aria-pressed="${CH_DARK}">Dark</button><button class="tb txt" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div></div>
   <div id="treplay"></div>
   <div class="tpane"><div class="tleg" id="tleg"></div><div class="tdhint" id="tdhint"></div><div id="tc-main" class="tc-main"></div><svg id="tdraw" class="tdraw" aria-label="Your chart drawings"></svg><div class="tmsg" id="tmsg" hidden></div></div><div class="tlab">RSI ${CH_RSI}</div><div id="tc-rsi" class="tc-sub"></div><div class="tlab">ATR ${CH_ATR}</div><div id="tc-atr" class="tc-sub"></div>
@@ -851,7 +853,7 @@ async function termInit(){
 }
 function termBuild(){
   const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
-  const base={autoSize:true,layout:{background:{type:'solid',color:v('--card')},textColor:v('--mut'),fontFamily:"'Plus Jakarta Sans',system-ui,sans-serif"},grid:{vertLines:{color:v('--line')},horzLines:{color:v('--line')}},
+  const base={autoSize:true,layout:{background:{type:'solid',color:v('--card')},textColor:v('--mut'),fontFamily:"'Fira Sans',system-ui,sans-serif"},grid:{vertLines:{color:v('--line')},horzLines:{color:v('--line')}},
     rightPriceScale:{borderColor:v('--line'),minimumWidth:72},timeScale:{borderColor:v('--line'),timeVisible:true,secondsVisible:false,rightOffset:6,minBarSpacing:1.5},
     crosshair:{mode:0},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true},kineticScroll:{touch:true,mouse:false}};
   const LW=window.LightweightCharts,main=LW.createChart($('#tc-main'),{...base,rightPriceScale:{...base.rightPriceScale,scaleMargins:{top:innerWidth<600?0.16:0.1,bottom:0.2}}}),
@@ -980,7 +982,7 @@ function termSeries(bars,digits,fit){
   C.vol.setData(D0.hasVol&&TERM.show.vol?bars.map(volOf):[]);
   // every candle time is kept in each pane (blank where an indicator has no value yet), so the RSI and ATR panes stay lined up with the candles
   const line=(arr)=>bars.map((b,i)=>arr[i]==null?{time:LT(b.t)}:{time:LT(b.t),value:arr[i]});
-  C.ma.setData(line(I.ma));C.rsiS.setData(line(I.rsi));C.atrS.setData(line(I.atr));
+  C.ma.setData(TERM.show.ema?line(I.ma):[]);C.rsiS.setData(line(I.rsi));C.atrS.setData(line(I.atr));
   termOverlays();
   if(fit){const n=bars.length;C.main.timeScale().setVisibleLogicalRange({from:Math.max(0,n-(window.innerWidth<600?70:140)),to:n+5})}
   if(!TERM.hover)termLegend(null);
@@ -1036,7 +1038,8 @@ function termLegend(time){
   const b=time?D0.byTime.get(time):D0.bars[D0.bars.length-1];if(!b){el.textContent='';return}
   const d=D0.digits,dt=new Date(b.t*1000);
   const narrow=innerWidth<600&&!TERM.full;
-  el.innerHTML=`<b>${tfName(TERM.tf)}</b> ${narrow?pad(dt.getHours())+':'+pad(dt.getMinutes()):fdt(dt)}${b.forming?' <span class="chip mut">forming</span>':''} · O <b>${b.o.toFixed(d)}</b> H <b>${b.h.toFixed(d)}</b> L <b>${b.l.toFixed(d)}</b> C <b>${b.c.toFixed(d)}</b>${b.v!=null?` · ${narrow?'Vol':'Tick vol'} <b>${b.v}</b>`:''} · <span style="color:#3B82F6">EMA ${CH_MA} <b>${b.ma!=null?b.ma.toFixed(d):'—'}</b></span>${narrow?'':` · <span style="color:#8B5CF6">RSI ${CH_RSI} <b>${b.rsi!=null?b.rsi.toFixed(1):'—'}</b></span> · <span style="color:#D97706">ATR ${CH_ATR} <b>${b.atr!=null?b.atr.toFixed(d):'—'}</b></span>`}`;
+  const sh=TERM.show;
+  el.innerHTML=`<b>${esc(D0.symbol||'')}${D0.symbol?', ':''}${tfName(TERM.tf)}</b> <span class="tlt">${narrow?pad(dt.getHours())+':'+pad(dt.getMinutes()):fdt(dt)}</span>&nbsp; O <b>${b.o.toFixed(d)}</b> H <b>${b.h.toFixed(d)}</b> L <b>${b.l.toFixed(d)}</b> C <b>${b.c.toFixed(d)}</b>${sh.vol&&b.v!=null?` &nbsp;Vol <b>${b.v}</b>`:''}${sh.ema?` &nbsp;<span style="color:#3B82F6">EMA ${CH_MA} <b>${b.ma!=null?b.ma.toFixed(d):'—'}</b></span>`:''}${sh.ind&&!narrow?` &nbsp;<span style="color:#8B5CF6">RSI <b>${b.rsi!=null?b.rsi.toFixed(1):'—'}</b></span> &nbsp;<span style="color:#D97706">ATR <b>${b.atr!=null?b.atr.toFixed(d):'—'}</b></span>`:''}`;
 }
 // Compare this chart's own MA/RSI/ATR with the values MT5 itself calculated for the same closed candle.
 function termVerify(){
@@ -1415,7 +1418,10 @@ function pgAcademy(){
   return h+`<div class="grid">
   <section class="card s8"><div class="ch"><h2>Your progress</h2><span class="sp"></span><span class="chip">${A.lessonsDone} of ${A.lessonsTotal} lessons</span></div>
    <div class="acprog" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100"><i style="width:${pct}%"></i></div>
-   <p class="small muted" style="margin:8px 0 0">${A.essentialDone} of ${A.essentialTotal} essential modules finished${A.available<A.lessonsTotal?` · ${A.available} of ${A.lessonsTotal} lessons published so far`:''}.</p></section>
+   <p class="small muted" style="margin:8px 0 0">${A.essentialDone} of ${A.essentialTotal} essential modules finished${A.available<A.lessonsTotal?` · ${A.available} of ${A.lessonsTotal} lessons published so far`:''}.</p>
+   ${(()=>{let nx=null,nm=null;for(const m of A.modules||[]){for(const l of m.lessons)if(l.available&&!l.done){nx=l;nm=m;break}if(nx)break}
+     return `${nx?`<div class="acnext"><div><small>${A.lessonsDone?'Continue with':'Start with'}</small><b>${esc(nx.title)}</b><span class="small muted">Module ${nm.n}: ${esc(nm.title)}</span></div><button class="btn pri" data-act="aclesson" data-id="${esc(nx.id)}">${A.lessonsDone?'Continue':'Start learning'}</button></div>`:'<p class="pos" style="font-weight:700">Every lesson finished. Well done.</p>'}
+     <ul class="acmods">${(A.modules||[]).map(m=>{const d=m.lessons.filter(l=>l.done).length,t=m.lessons.length;return `<li><span>${m.n}. ${esc(m.title)}</span><i><b style="width:${t?Math.round(d/t*100):0}%"></b></i><em>${d}/${t}</em></li>`}).join('')}</ul>`})()}</section>
   <section class="card s4"><div class="ch"><h2>Before using the bot</h2></div><ul class="pflist">
    ${req(R.riskDisclosure,'Risk disclosure (required)',R.riskDisclosure?'Accepted':'Read it and type I UNDERSTAND')}
    ${req(R.essentialModules,'Essential modules (recommended)',`${A.essentialDone} of ${A.essentialTotal} finished`)}
@@ -1440,7 +1446,7 @@ function pgLesson(){
    ${L.blocks.map(acBlock).join('')}</article>
   <section class="card aclesson"><div class="ch"><h2>Practice</h2><span class="sp"></span>${R?`<span class="chip ${R.correct===R.total?'':'amb'}">${R.correct} of ${R.total} correct</span>`:'<span class="chip mut">Answer all to finish</span>'}</div>
    ${L.practice.map((q,i)=>{const r=R&&R.results[i];return `<div class="acq"><p><b>${i+1}. ${esc(q.q)}</b></p><div class="acopts">${q.o.map((o,j)=>{const cls=r?(j===r.answer?' right':j===r.chosen?' wrong':''):(ans[i]===j?' on':'');return `<button class="acopt${cls}" data-act="acpick" data-q="${i}" data-o="${j}"${R?' disabled':''}>${esc(o)}</button>`}).join('')}</div>${r?`<p class="small ${r.correct?'pos':'neg'}" style="margin:6px 0 0">${r.correct?'Correct.':'Not quite.'} ${esc(r.why)}</p>`:''}</div>`}).join('')}
-   <div class="tools" style="margin-top:14px">${R?(N&&N.available?`<button class="btn pri" data-act="aclesson" data-id="${N.id}">Next lesson →</button>`:'')+`<button class="btn" data-act="acback">Back to modules</button><button class="btn" data-act="acretry">Try the questions again</button>`:`<button class="btn pri" data-act="acdone"${all?'':' disabled'}>Check answers and finish lesson</button>`}</div>
+   <div class="tools" style="margin-top:14px">${R?(N&&N.available?`<button class="btn pri" data-act="aclesson" data-id="${N.id}">Next lesson</button>`:'')+`<button class="btn" data-act="acback">Back to modules</button><button class="btn" data-act="acretry">Try the questions again</button>`:`<button class="btn pri" data-act="acdone"${all?'':' disabled'}>Check answers and finish lesson</button>`}</div>
    <p class="small muted" style="margin:10px 0 0">Practice scores never block you: the lesson counts as finished once every question is answered.</p></section></div>`;
 }
 
@@ -1671,7 +1677,7 @@ const ACT={
   async btapprove2(b){try{const r=await api('POST','/api/engine/approve',{backtestId:b.dataset.id,confirm:(($('#apv')||{}).value||'').trim().toUpperCase()});closeSheet();toast('Strategy version '+r.version+' approved for demo');await loadEngine();render();loadActivity()}catch(e){toast(e.message)}},
   ttf(b){TERM.tf=+b.dataset.v;TERM.replay=null;TERM.draw.draft=null;const r=$('#treplay');if(r)r.innerHTML='';document.querySelectorAll('[data-act=ttf]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});termLoad(true)},
   tdark(b){CH_DARK=!CH_DARK;try{localStorage.setItem('tfx-chdark',CH_DARK?'1':'0')}catch(e){}b.classList.toggle('on',CH_DARK);b.setAttribute('aria-pressed',CH_DARK);termTheme()},
-  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);if(TERM.data&&TERM.charts&&TERM.data.bars.length)termSeries(TERM.data.bars,TERM.data.digits,false)},
+  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);try{localStorage.setItem('tfx-chshow',JSON.stringify(TERM.show))}catch(e){}if(k==='ind'){const c=$('#tcard');if(c)c.classList.toggle('noind',!TERM.show.ind)}if(TERM.data&&TERM.charts&&TERM.data.bars.length)termSeries(TERM.data.bars,TERM.data.digits,false)},
   dtool(b){const D=TERM.draw;D.tool=D.tool===b.dataset.k&&b.dataset.k!=='cursor'?'cursor':b.dataset.k;D.draft=null;if(D.tool!=='cursor')D.sel=null;drawBar();drawRender()},
   dcolor(b){const D=TERM.draw;D.color=b.dataset.c;const it=D.items.find(x=>x.id===D.sel);if(it){it.data={...it.data,color:D.color};drawRender();drawSave(it)}drawBar()},
   async ddel(){const D=TERM.draw,id=D.sel;if(!id)return;const it=D.items.find(x=>x.id===id);D.items=D.items.filter(x=>x.id!==id);D.sel=null;drawRender();drawBar();
@@ -1747,7 +1753,7 @@ function showAuth(mode){
   ${welcomeList()}</div>
   <p class="small" style="opacity:.7;margin:0">Trading carries risk of loss. No results are guaranteed.</p></aside>
   <main class="auth-main"><div class="auth-box"><div class="mlogo logo">${logoHTML(32)}</div>
-  <section class="mwelcome"><h1>${reg?'Welcome to TEMPOFX':'Welcome back to TEMPOFX'}</h1><p>Learn, get signals, and let the bot trade for you, on your own MT5 account.</p>${reg?welcomeList():''}</section>
+  <section class="mwelcome"><h1>Learn, get signals, and let the bot trade for you</h1><p>Your trading assistant for MetaTrader 5. Your money stays in your own broker account.</p>${reg?welcomeList():''}</section>
   <div class="filters" role="tablist" style="margin:0 0 18px"><button role="tab" class="${!reg?'on':''}" data-act="authtab" data-m="login" aria-selected="${!reg}">Sign in</button><button role="tab" class="${reg?'on':''}" data-act="authtab" data-m="register" aria-selected="${reg}">Create account</button></div>
   <h2 style="margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.02em">${reg?'Create your TEMPOFX account':'Welcome back'}</h2><p class="muted" style="margin:0 0 18px">${reg?'It takes less than a minute.':'Sign in to your trading system.'}</p>
   <form id="authForm" data-mode="${reg?'register':'login'}" class="form" style="grid-template-columns:1fr" novalidate>

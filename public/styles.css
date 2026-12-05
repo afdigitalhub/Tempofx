@@ -1,13 +1,18 @@
 /* VOICE: a serious fintech cockpit — calm, exact, nothing decorative.
    IDEA: a broker's trading terminal: cards of hard figures, one growth line, rules spelled out.
    PICTURE: the account growth chart and the KPI row carry the first screen.
-   COLOUR and TYPE: white / near-black grounds, TEMPOFX green #1DBF73, deep green #003912, graphite #222325; Plus Jakarta Sans, tabular figures.
+   COLOUR and TYPE: white / near-black grounds, TEMPOFX green #1DBF73, deep green #003912, graphite #222325; Fira Sans (humanist, self-hosted), tabular figures.
    LAYOUT: sidebar on desktop, bottom tab bar on phones; cards on a 12-column grid that stacks below 960px. */
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:400;font-display:swap;src:url(/fonts/fira-sans-Regular.woff) format('woff')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/fira-sans-Medium.woff) format('woff')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:600;font-display:swap;src:url(/fonts/fira-sans-SemiBold.woff) format('woff')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:700;font-display:swap;src:url(/fonts/fira-sans-Bold.woff) format('woff')}
+@font-face{font-family:'Fira Sans';font-style:normal;font-weight:800;font-display:swap;src:url(/fonts/fira-sans-ExtraBold.woff) format('woff')}
 :root{--g:#1DBF73;--gd:#003912;--r:16px}
 html[data-mode=light]{color-scheme:light;--bg:#F5F7F6;--card:#fff;--ink:#222325;--mut:#666E6A;--line:#E2E8E4;--soft:#EFF4F1;--gs:#E3F7ED;--gt:#0B8A4E;--rs:#FDECEC;--rt:#C93439;--as:#FFF4DB;--at:#8A5A00;--side:#fff;--sh:0 1px 2px rgba(0,57,18,.04),0 8px 24px rgba(0,57,18,.06)}
-html[data-mode=dark]{color-scheme:dark;--bg:#0A0D0C;--card:#131816;--ink:#F1F4F2;--mut:#9AA39F;--line:#232B28;--soft:#1A211E;--gs:rgba(29,191,115,.14);--gt:#3DDB8E;--rs:rgba(229,72,77,.15);--rt:#FF6B70;--as:rgba(255,190,60,.12);--at:#F2C14E;--side:#0F1312;--sh:0 1px 0 rgba(255,255,255,.03),0 10px 30px rgba(0,0,0,.4)}
+html[data-mode=dark]{color-scheme:dark;--bg:#0B1411;--card:#111C18;--ink:#EDF3EF;--mut:#A6B3AD;--line:#22342D;--soft:#172621;--gs:rgba(29,191,115,.15);--gt:#45DE95;--rs:rgba(229,72,77,.16);--rt:#FF7A7F;--as:rgba(255,190,60,.13);--at:#F4C860;--side:#0D1814;--sh:0 1px 0 rgba(255,255,255,.025)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Plus Jakarta Sans',system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 'Fira Sans',system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 a{color:var(--gt)}
 .num,td,.kv{font-variant-numeric:tabular-nums}
@@ -20,7 +25,7 @@ a{color:var(--gt)}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px;min-height:42px}
 .nav a:hover{background:var(--soft)}
-.nav a.on{background:var(--g);color:#fff;box-shadow:0 6px 16px rgba(29,191,115,.28)}
+.nav a.on{background:var(--gd);color:#fff}
 .nav .sec{font-size:12px;color:var(--mut);font-weight:700;padding:14px 12px 4px}
 .botcard{margin-top:auto;background:var(--gs);border-radius:var(--r);padding:14px;display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}
 .botcard .bi{width:44px;height:44px;border-radius:50%;background:var(--g);color:#fff;display:grid;place-items:center}
@@ -153,7 +158,6 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 [hidden]{display:none!important}
 .auth{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:100vh}
 .auth-brand{background:#003912;color:#fff;padding:clamp(28px,5vw,64px);display:flex;flex-direction:column;justify-content:space-between;gap:32px;position:relative;overflow:hidden}
-.auth-brand::after{content:"";position:absolute;right:-120px;bottom:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(29,191,115,.35),rgba(29,191,115,0) 70%);pointer-events:none}
 .auth-brand .logo{color:#fff}.auth-brand .logo small{color:rgba(255,255,255,.7)}
 .auth-copy h1{font-size:clamp(32px,3.6vw,48px);line-height:1.05;letter-spacing:-.03em;margin:0 0 14px;font-weight:800;text-wrap:balance}
 .auth-copy p{color:rgba(255,255,255,.78);font-size:17px;max-width:44ch;margin:0 0 22px}
@@ -270,7 +274,7 @@ html[data-mode=dark] .tabbar a.tchartbtn.on .ti{background:#0E5C34}
 @media(max-width:360px){.tabbar a{font-size:9.5px}.tabbar .ti{width:38px}}
 /* ---------- 24/5 market card ---------- */
 .mkt{margin-bottom:16px}
-.mstate{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:800;letter-spacing:.02em;text-transform:uppercase;border-radius:999px;padding:4px 10px}
+.mstate{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;border-radius:999px;padding:4px 10px}
 .mstate::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
 .mstate.open{background:var(--gs);color:var(--gt)}.mstate.open::before{animation:mpulse 2s infinite}
 .mstate.closed{background:var(--soft);color:var(--mut)}
@@ -315,7 +319,7 @@ html[data-mode=dark] .tabbar a.tchartbtn.on .ti{background:#0E5C34}
 .tfs button{min-width:46px;padding:7px 10px;min-height:36px;font-variant-numeric:tabular-nums}
 .tquote{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
 .tq{display:grid;border:1px solid var(--line);border-radius:10px;padding:3px 10px;min-width:84px;line-height:1.25}
-.tq small{font-size:10.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.tq small{font-size:11.5px;font-weight:600;color:var(--mut)}
 .tq b{font-size:14.5px}.tq i{font-style:normal;font-size:11px;color:var(--mut)}.tq i.neg{color:var(--rt)}
 .tbar2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between;margin-bottom:6px}
 .tdtools,.tview{display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:100%}
@@ -340,8 +344,8 @@ html[data-mode=dark] .tabbar a.tchartbtn.on .ti{background:#0E5C34}
 .tdraw .hitf{fill:transparent;pointer-events:all;cursor:move;touch-action:none}
 .tdraw .dh{pointer-events:all;cursor:grab;touch-action:none}
 .tdraw.drawing .hit,.tdraw.drawing .hitf,.tdraw.drawing .dh{pointer-events:none}
-.tdraw .dlab{font:700 11px 'Plus Jakarta Sans',system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px}
-.tdraw .dtxt{font:700 12.5px 'Plus Jakarta Sans',system-ui,sans-serif}
+.tdraw .dlab{font:700 11px 'Fira Sans',system-ui,sans-serif;paint-order:stroke;stroke:var(--card);stroke-width:3px}
+.tdraw .dtxt{font:700 12.5px 'Fira Sans',system-ui,sans-serif}
 .tdraw .dg.sel line,.tdraw .dg.sel rect:not(.hitf){filter:drop-shadow(0 0 2px rgba(0,0,0,.25))}
 .tverify{margin:4px 0 0;color:var(--mut)}.tverify .pos{color:var(--gt);font-weight:700}.tverify .neg{color:var(--rt);font-weight:700}
 .fsdesc{align-self:center}
@@ -354,7 +358,7 @@ html[data-mode=dark] .tabbar a.tchartbtn.on .ti{background:#0E5C34}
 body.tfull .tc-main{height:calc(100vh - 360px)}
 /* ---------- Stage 4: preflight checks ---------- */
 .pfgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.pfgroup h3{font-size:13px;margin:4px 0 8px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+.pfgroup h3{font-size:14px;margin:4px 0 8px;color:var(--mut);font-weight:700}
 .pflist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .pflist li{display:grid;grid-template-columns:24px 1fr;gap:8px;align-items:start;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
 .pflist li.fail{border-color:var(--rt);background:var(--rs)}
@@ -376,7 +380,7 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
 .act{min-width:0}
 .acwrap{max-width:760px;margin:0 auto;display:grid;gap:14px}.acwrap>.btn{justify-self:start}
 .aclesson h1{font-size:30px;line-height:1.15;letter-spacing:-.03em;margin:4px 0 8px;font-weight:800}
-.aclesson .kick{margin:0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--gt)}
+.aclesson .kick{margin:0;font-size:13.5px;font-weight:600;color:var(--gt)}
 .aclesson p{font-size:16px;line-height:1.65}
 .aclead{font-size:18px!important;font-weight:600;line-height:1.55!important}
 .ach{font-size:19px;margin:22px 0 4px;letter-spacing:-.02em}
@@ -570,3 +574,29 @@ body.tfull .tc-main{height:calc(100vh - 360px)}
   .tc-main{height:max(380px,58vh)}
   .tchart.tdark .tpane{margin:0 -6px;border-radius:8px}
 }
+
+/* Clean chart: RSI/ATR panels only when switched on */
+.tchart.noind .tc-sub,.tchart.noind .tlab{display:none}
+.tleg .tlt{opacity:.75}
+
+/* Academy: what to do next, and every module at a glance */
+.acnext{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:16px 0 6px;padding:14px 16px;border-radius:14px;background:var(--soft)}
+.acnext small{display:block;color:var(--mut);font-size:13px}.acnext b{display:block;font-size:17px;letter-spacing:-.01em;margin:1px 0 2px}
+.acmods{list-style:none;margin:14px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:6px 22px}
+.acmods li{display:grid;grid-template-columns:1fr 64px 34px;align-items:center;gap:10px;font-size:13.5px;padding:3px 0}
+.acmods li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acmods i{height:5px;border-radius:9px;background:var(--line);overflow:hidden;display:block}.acmods i b{display:block;height:100%;background:var(--g)}
+.acmods em{font-style:normal;color:var(--mut);font-size:12.5px;text-align:right;font-variant-numeric:tabular-nums}
+/* Icons inside card titles get breathing room */
+.card h2>.ic,.card h3>.ic{margin-right:8px;vertical-align:-4px}
+
+/* Dark mode: deep TEMPOFX green-charcoal instead of flat black, crisp light type, readable buttons */
+html[data-mode=dark] body{letter-spacing:.004em}
+html[data-mode=dark] .nav a.on{background:#17482F;color:#fff}
+html[data-mode=dark] .nav a:hover:not(.on){background:#16241F}
+html[data-mode=dark] .btn.pri{color:#04230F;font-weight:800}html[data-mode=dark] .btn.pri:hover{background:#2BD184;border-color:#2BD184}
+html[data-mode=dark] .btn{border-color:#2A3F37}
+html[data-mode=dark] .card h2,html[data-mode=dark] .card h3,html[data-mode=dark] h1{color:#F4F8F5}
+html[data-mode=dark] .muted,html[data-mode=dark] .small.muted{color:var(--mut)}
+html[data-mode=dark] input,html[data-mode=dark] select,html[data-mode=dark] textarea{background:#0E1915;border-color:#2A3F37}
+html[data-mode=dark] .tb{background:#13201B;border-color:#2A3F37}html[data-mode=dark] .tb.on{background:#EDF3EF;color:#0B1411}

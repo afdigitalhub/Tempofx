@@ -71,7 +71,7 @@ setInterval(() => { const now = Date.now(); for (const [k, b] of buckets) if (b.
 
 /* ---------- request / response ---------- */
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'X-Frame-Options': 'DENY',
@@ -810,6 +810,7 @@ require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha25
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.txt': 'text/plain; charset=utf-8', '.mq5': 'text/plain; charset=utf-8',
+  '.woff': 'font/woff', '.woff2': 'font/woff2',
 };
 function serveStatic(req, res, pathname) {
   let rel = decodeURIComponent(pathname);
@@ -822,7 +823,7 @@ function serveStatic(req, res, pathname) {
     const noCache = ext === '.html' || file.endsWith('sw.js') || ext === '.webmanifest';
     send(res, 200, req.method === 'HEAD' ? undefined : buf, {
       'Content-Type': TYPES[ext] || 'application/octet-stream',
-      'Cache-Control': noCache ? 'no-cache' : 'public, max-age=3600',
+      'Cache-Control': noCache ? 'no-cache' : ext === '.woff' || ext === '.woff2' ? 'public, max-age=31536000, immutable' : 'public, max-age=3600',
       ...(file.endsWith('sw.js') ? { 'Service-Worker-Allowed': '/' } : {}),
       ...(ext === '.mq5' ? { 'Content-Disposition': `attachment; filename="${path.basename(file)}"` } : {}),
     });
