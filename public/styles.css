@@ -641,3 +641,8 @@ body.tfull .tchart.tdark .tfs button{background:#121925;border-color:#243042;col
 /* MoMo payment */
 .momo{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.momo small{display:block;color:var(--mut);font-size:13px}.momo b{font-size:26px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .momosteps{margin:12px 0 8px;padding-left:20px;line-height:1.7}
+
+.adminlink{display:flex;align-items:center;gap:14px;text-decoration:none;color:var(--ink);margin-bottom:14px;padding:14px 16px}
+.adminlink b{display:block;font-size:16px}.adminlink small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
+.adminlink .sp{flex:1}.adminlink:hover{border-color:var(--g)}
+@media(max-width:600px){.adminlink .btn{display:none}}

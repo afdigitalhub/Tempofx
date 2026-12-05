@@ -121,7 +121,7 @@ const PAGES=[
  ['live-trading','Chart','candles'],['market-watch','Market Watch','market'],
  ['history','Trade history','history'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
  ['news','News','news'],['community','Community','people'],
- ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin centre','admin'],['build-status','Platform status','status']];
+ ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Platform status','status']];
 // Six main destinations. Every earlier page is kept and grouped under one of them.
 const GROUPS=[
  ['trade','Trade','home',['dashboard','signals','bot','academy','strategy','risk','backtesting','prop']],
@@ -204,11 +204,13 @@ function glanceCard(){glanceLoad();const G=S.glance;if(!G||!ACC())return '<div i
     cell('prop','target','Prop challenges',String(G.prop.active),G.prop.active?'active':'none active')].join('')}
    ${b&&st==='paused'&&b.pausedReason?`<p class="small neg" style="margin:8px 0 0">${icon('alert')} Bot paused: ${esc(b.pausedReason)}. <a href="#bot">Resume on the Bot page</a>.</p>`:''}
    ${b&&b.lastDecision?`<p class="small muted" style="margin:6px 0 0">Last check: ${esc(b.lastDecision.reason||'')}</p>`:''}</section>`}
+// The founder's way into the admin command centre, right on the Overview.
+function adminLink(){if(!S.owner)return '';return `<a class="card adminlink" href="#admin"><span class="kic">${icon('admin')}</span><span><b>Admin command centre</b><small>Members, plans, bots, community and platform health. Only you see this.</small></span><span class="sp"></span><span class="btn sm pri">Open</span></a>`}
 function pgDashboard(){
-  if(!hasData())return topbar()+glanceCard()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
+  if(!hasData())return topbar()+adminLink()+glanceCard()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
   const p=S.d.period,A=account(),st=stats(inPeriod(p),periodStart(p)),dd=drawdown(),all=stats(D.trades),R=S.d.risk;chartPts=series(p);
   const lbl=PERIODS.find(x=>x[0]===p)[1],recent=st.T.slice(-5).reverse();
-  return topbar()+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
+  return topbar()+adminLink()+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
   <div class="kpis">${kpi('wallet','Account balance',money(A.bal),chipPct(st.growth))}${kpi('up','Net profit · '+lbl.toLowerCase(),money(st.net,1),'',st.net<0)}${kpi('down','Total losses · '+lbl.toLowerCase(),money(st.loss),'<span class="chip mut">'+st.l.length+' losing</span>',true)}${kpi('target','Win rate',st.T.length?pct(st.wr):'—','<span class="chip mut">'+st.w.length+' won · '+st.l.length+' lost</span>')}${kpi('strategy','Total trades',String(st.T.length),'<span class="chip mut">'+lbl+'</span>')}</div>
   <div class="card strip">${[['Equity',money(A.eq)],['Used margin',money(A.margin)],['Free margin',money(A.free)],['Floating P/L',`<span class="${A.fl>=0?'pos':'neg'}">${money(A.fl,1)}</span>`],['Realised profit',`<span class="pos">${money(st.profit,1)}</span>`],['Winning trades',st.w.length],['Losing trades',st.l.length],['Current drawdown',pct(dd.cur,2)]].map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <div class="grid">
@@ -374,8 +376,8 @@ function pgProfile(){
 }
 
 function pgAdmin(){
-  const h=topbar('Admin centre','Your controls for the whole platform. Only you can see this page.');
-  if(!S.owner)return h+`<div class="card empty"><span class="ei">${icon('lock')}</span><h3>Founder only</h3><p>Only the TEMPOFX founder can open the admin centre.</p></div>`;
+  const h=topbar('Admin command centre','Your controls for the whole platform. Only you can see this page.');
+  if(!S.owner)return h+`<div class="card empty"><span class="ei">${icon('lock')}</span><h3>Founder only</h3><p>Only the TEMPOFX founder can open the admin command centre.</p></div>`;
   const A=S.admin;if(!A)return h+loadingCard('Loading admin data…');
   const sys=[['Interface','Live',1],['Sign-in and sessions','Live',1],['Database (Neon PostgreSQL)',A.db?'Healthy':'Problem',A.db],['MT5 bridge',A.syncing?A.syncing+' syncing now':'Ready, none syncing',1],['Email alerts',A.caps&&A.caps.email?'On':'Needs email service setup',A.caps&&A.caps.email],['Phone notifications',A.caps&&A.caps.push?'On':'Off',A.caps&&A.caps.push],...(A.jobs||[]).map(j=>['Background job: '+j.name,j.last_error?'Problem: '+j.last_error:j.last_ok_at?'OK · '+ago((Date.now()-new Date(j.last_ok_at))/1000):'Not run yet',!j.last_error&&!!j.last_ok_at]),['Bot engine',A.bots_running?A.bots_running+' running':'Ready, none running',1],['Live trading (real money)',A.caps&&A.caps.live?'Open · '+(A.live_accounts||0)+' member account(s) authorised':'Locked',1],['Online payments',A.caps&&A.caps.payments?'On (Paystack)':'Off · members pay you directly (MoMo)',1]];
   return h+`<div class="kpis">${kpi('user','Registered users',String(A.users))}${kpi('live','Active users',String(A.active7d),'<span class="chip mut">Last 7 days</span>')}${kpi('acct','Connected accounts',String(A.accounts),'<span class="chip mut">'+A.syncing+' syncing now</span>')}${kpi('bot','Bots running',String(A.bots_running||0),'<span class="chip mut">'+(A.real_accounts||0)+' real accounts</span>')}${kpi('risk','Server errors',String(A.errors.length),'<span class="chip mut">Last 20</span>',A.errors.length>0)}</div>

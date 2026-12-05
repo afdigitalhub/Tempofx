@@ -1,6 +1,6 @@
 // TEMPOFX service worker: makes the app installable and loads the shell fast.
 // Account data (/api/) is never cached.
-const CACHE = 'tempofx-v39';
+const CACHE = 'tempofx-v40';
 const SHELL = ['/', '/styles.css?v=21', '/app.js?v=21', '/analytics.js?v=21', '/theme.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png', '/fonts/fira-sans-Regular.woff', '/fonts/fira-sans-SemiBold.woff', '/fonts/fira-sans-ExtraBold.woff'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
