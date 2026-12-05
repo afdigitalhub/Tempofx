@@ -1,0 +1,58 @@
+{
+ "id": "m13-l2",
+ "module": 13,
+ "n": 2,
+ "title": "Zones: where price reacts",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Support and resistance are areas, not exact prices. Price often reacts a little above or below a level, so traders mark a zone."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 252' role='img' aria-label='A demand zone touched three times; price bounces each time' class='adsvg'><text x='0' y='14' class='ad-md' text-anchor='start'>A zone is an area, not a thin line</text><rect x='0' y='150' width='340' height='22' class='ad-band'/><text x='4' y='206' class='ad-strong' text-anchor='start'>Demand zone (support area)</text><polyline points='5,60 40,120 70,156 105,95 140,70 175,160 205,110 235,85 268,154 300,90 340,40' class='ad-price'/><circle cx='70' cy='156' r='4.5' class='ad-gf'/><circle cx='175' cy='160' r='4.5' class='ad-gf'/><circle cx='268' cy='154' r='4.5' class='ad-gf'/><text x='70' y='188' class='ad-tx' text-anchor='middle'>1</text><text x='175' y='188' class='ad-tx' text-anchor='middle'>2</text><text x='268' y='188' class='ad-tx' text-anchor='middle'>3</text><text x='0' y='226' class='ad-sm' text-anchor='start'>3 touches: price reacted here again and again.</text><text x='0' y='244' class='ad-sm' text-anchor='start'>TEMPOFX only counts zones touched at least 2 times.</text></svg>",
+   "caption": "Schematic drawing by TEMPOFX (not real prices)."
+  },
+  {
+   "t": "p",
+   "text": "The more times price has reacted at a zone, the more traders watch it. TEMPOFX only counts a zone after at least two touches on H1, and merges nearby levels into one area."
+  },
+  {
+   "t": "p",
+   "text": "Zones are used two ways by the bot: a pullback should hold a zone, and the take profit must not sit beyond the next opposite zone, where price may stall."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Mark areas, not thin lines.",
+    "More touches = more attention, not certainty.",
+    "A zone in the way can block a trade's target."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Why do traders mark zones instead of exact lines?",
+   "o": [
+    "Price reacts around levels, not at one exact price",
+    "Lines are not allowed",
+    "Zones guarantee profit"
+   ],
+   "a": 0,
+   "why": "Reactions happen in an area."
+  },
+  {
+   "q": "How many touches does TEMPOFX need before it counts a zone?",
+   "o": [
+    "At least 2",
+    "Exactly 10",
+    "None"
+   ],
+   "a": 0,
+   "why": "The strategy needs at least two touches."
+  }
+ ]
+}

@@ -1,0 +1,58 @@
+{
+ "id": "m13-l4",
+ "module": 13,
+ "n": 4,
+ "title": "Measuring a pullback",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "A pullback is a move against the trend. Measuring how deep it goes, as a percentage of the last leg, tells you if the trend is still healthy."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 250' role='img' aria-label='Pullback measured from swing low to swing high; the accepted zone is between 38.2 and 78.6 percent' class='adsvg'><text x='0' y='14' class='ad-md' text-anchor='start'>Measuring a pullback</text><rect x='170' y='108.8' width='160' height='72.7' class='ad-band'/><line x1='170' y1='108.8' x2='330' y2='108.8' class='ad-grid'/><text x='334' y='112.8' class='ad-sm' text-anchor='start'>38.2%</text><line x1='170' y1='130.0' x2='330' y2='130.0' class='ad-grid'/><text x='334' y='134.0' class='ad-sm' text-anchor='start'>50%</text><line x1='170' y1='151.2' x2='330' y2='151.2' class='ad-grid'/><text x='334' y='155.2' class='ad-sm' text-anchor='start'>61.8%</text><line x1='170' y1='181.5' x2='330' y2='181.5' class='ad-grid'/><text x='334' y='185.5' class='ad-sm' text-anchor='start'>78.6%</text><polyline points='30,220 70,170 90,185 130,100 150,115 170,40' class='ad-price'/><polyline points='170,40 200,95 214,82 240,150 270,112 300,60 325,28' class='ad-price'/><circle cx='30' cy='220' r='4.5' class='ad-gf'/><circle cx='170' cy='40' r='4.5' class='ad-gf'/><circle cx='240' cy='150' r='4.5' class='ad-gf'/><text x='30' y='238' class='ad-sm' text-anchor='middle'>Swing low</text><text x='170' y='32' class='ad-sm' text-anchor='middle'>Swing high</text><text x='176' y='176' class='ad-strong' text-anchor='start'>Pullback zone</text></svg>",
+   "caption": "Schematic drawing by TEMPOFX (not real prices)."
+  },
+  {
+   "t": "p",
+   "text": "Traders use Fibonacci levels for this: 38.2%, 50%, 61.8% and 78.6%. A shallow dip under 38.2% may not offer a good price; a pullback deeper than 78.6% suggests the trend is weakening."
+  },
+  {
+   "t": "p",
+   "text": "MTF v2 accepts pullbacks between 38.2% and 78.6% on M15. The levels are a measuring tool, not magic: price does not have to stop at any of them."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Measure from the swing low to the swing high (for buys).",
+    "38.2%–78.6% is the zone TEMPOFX accepts.",
+    "Levels guide, they do not predict."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "Which pullback depth does MTF v2 accept?",
+   "o": [
+    "38.2% to 78.6%",
+    "0% to 10%",
+    "Over 100%"
+   ],
+   "a": 0,
+   "why": "That is the strategy's rule."
+  },
+  {
+   "q": "What can a pullback deeper than 78.6% suggest?",
+   "o": [
+    "The trend may be weakening",
+    "A guaranteed bounce",
+    "Nothing at all"
+   ],
+   "a": 0,
+   "why": "A very deep pullback often means the trend is failing."
+  }
+ ]
+}

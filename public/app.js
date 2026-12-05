@@ -1716,16 +1716,24 @@ window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.install=e
 window.addEventListener('appinstalled',()=>{S.install=null;const ib=$('#installBtn');if(ib)ib.hidden=true});
 
 /* ---------- sign-in screen ---------- */
+// What TEMPOFX does, shown before anyone signs up (desktop side panel and phone welcome card).
+function welcomeList(){return `<ul class="list welcome">${[
+  ['book','Learn','A free Academy, from forex basics to market structure, with clear drawings.'],
+  ['live','See every signal','Entry, stop loss, take profit and the reason, in plain words.'],
+  ['bot','You choose','Signals only, approve each trade, or let the bot trade for you.'],
+  ['plug','Connect simply','Your MT5 demo or real account (Exness or any MT5 broker) with a private key. Never your password.'],
+].map(([ic,b,t])=>`<li><span class="ok">${icon(ic)}</span><span><b>${b}.</b> ${t}</span></li>`).join('')}</ul><p class="small wnote">Start on demo with practice money. Use a real account only when you choose. Max 0.5% risk per trade, stop loss on every order.</p>`}
 function showAuth(mode){
   termStop();S.eng=null;S.btSel=null;S.user=null;S.refs=null;S.admin=null;S.accounts=[];S.activity=[];applyTheme();
   $('.app').hidden=true;$('#tabbar').hidden=true;closeSheet();
   let ref='';try{ref=localStorage.getItem('tempofx-ref')||''}catch(e){}
   const reg=mode==='register',a=$('#auth');a.hidden=false;
   a.innerHTML=`<div class="auth"><aside class="auth-brand"><div class="logo">${logoHTML(40)}</div>
-  <div class="auth-copy"><h1>Your intelligent trading system</h1><p>One private account on your phone and laptop. Rules-based, risk-first, and honest about every number.</p>
-  <ul class="list"><li><span class="ok">${icon('check')}</span>H1 → M15 → M5 multi-timeframe strategy</li><li><span class="ok">${icon('check')}</span>0.5% maximum risk per trade, 1:2 reward target</li><li><span class="ok">${icon('check')}</span>Exness MT5 via a secure bridge — never your password</li><li><span class="ok">${icon('check')}</span>Demo mode by default; live only when you confirm</li></ul></div>
+  <div class="auth-copy"><h1>Learn, get signals, and let the bot trade for you</h1><p>TEMPOFX is your trading assistant for MetaTrader 5. Your money stays in your own broker account, and you stay in control.</p>
+  ${welcomeList()}</div>
   <p class="small" style="opacity:.7;margin:0">Trading carries risk of loss. No results are guaranteed.</p></aside>
   <main class="auth-main"><div class="auth-box"><div class="mlogo logo">${logoHTML(32)}</div>
+  <section class="mwelcome"><h1>${reg?'Welcome to TEMPOFX':'Welcome back to TEMPOFX'}</h1><p>Learn, get signals, and let the bot trade for you, on your own MT5 account.</p>${reg?welcomeList():''}</section>
   <div class="filters" role="tablist" style="margin:0 0 18px"><button role="tab" class="${!reg?'on':''}" data-act="authtab" data-m="login" aria-selected="${!reg}">Sign in</button><button role="tab" class="${reg?'on':''}" data-act="authtab" data-m="register" aria-selected="${reg}">Create account</button></div>
   <h2 style="margin:0 0 4px;font-size:26px;font-weight:800;letter-spacing:-.02em">${reg?'Create your TEMPOFX account':'Welcome back'}</h2><p class="muted" style="margin:0 0 18px">${reg?'It takes less than a minute.':'Sign in to your trading system.'}</p>
   <form id="authForm" data-mode="${reg?'register':'login'}" class="form" style="grid-template-columns:1fr" novalidate>

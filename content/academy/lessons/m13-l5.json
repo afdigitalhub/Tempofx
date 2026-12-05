@@ -1,0 +1,70 @@
+{
+ "id": "m13-l5",
+ "module": 13,
+ "n": 5,
+ "title": "Anatomy of a TEMPOFX trade",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Every TEMPOFX trade has three prices decided before it is sent: entry, stop loss and take profit. The lot size is then set so the loss at the stop equals your chosen risk."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 270' role='img' aria-label='A buy trade: entry, stop loss beyond the structure low, take profit at two to three times the risk before the next zone' class='adsvg'><text x='0' y='14' class='ad-md' text-anchor='start'>Anatomy of a TEMPOFX buy trade</text><rect x='150' y='30' width='190' height='16' class='ad-band'/><text x='345' y='42' class='ad-sm' text-anchor='end'>Next zone</text><line x1='150' y1='58' x2='340' y2='58' class='ad-tp'/><text x='345' y='74' class='ad-strong' text-anchor='end'>Take profit (2–3R)</text><line x1='150' y1='150' x2='340' y2='150' class='ad-entry'/><text x='345' y='166' class='ad-tx' text-anchor='end'>Entry</text><line x1='70' y1='200' x2='340' y2='200' class='ad-sl'/><text x='345' y='216' class='ad-negb' text-anchor='end'>Stop loss</text><polyline points='10,120 40,168 70,190 100,160 122,176 150,150 195,112 240,84 282,60' class='ad-price'/><circle cx='70' cy='190' r='4.5' class='ad-dotneg'/><text x='70' y='236' class='ad-sm' text-anchor='start'>Structure low + 0.2 ATR buffer</text><line x1='300' y1='150' x2='300' y2='200' class='ad-sl'/><text x='294' y='182' class='ad-sm' text-anchor='end'>1R risk</text><line x1='300' y1='58' x2='300' y2='150' class='ad-tp'/><text x='306' y='110' class='ad-strong' text-anchor='start'>2R+</text><text x='0' y='258' class='ad-sm' text-anchor='start'>Lot size is set so 1R = your risk % of equity (max 0.5%).</text></svg>",
+   "caption": "Schematic drawing by TEMPOFX (not real prices)."
+  },
+  {
+   "t": "list",
+   "title": "How each part is set",
+   "items": [
+    "Stop loss: beyond the structure low (buys) or high (sells), plus a small buffer of 0.2 ATR. It must be between 1 and 3 ATR away.",
+    "Take profit: 2 to 3 times the risk (2R–3R), and before the next opposite zone.",
+    "Spread: may use at most 10% of the stop distance, or the trade is skipped.",
+    "Lot size: equity × risk % ÷ (stop distance × pip value), never above 0.5% risk."
+   ]
+  },
+  {
+   "t": "callout",
+   "text": "A stop loss limits risk but is not a guarantee: gaps and fast markets can fill it at a worse price."
+  },
+  {
+   "t": "example",
+   "title": "Worked example",
+   "text": "Equity $1,000 at 0.5% risk = $5 risk. Stop 15 pips away on EURUSD (about $0.10 per pip on 0.01 lot) → 15 × 0.10 = $1.50 per 0.01 lot → 0.03 lots risks $4.50, the largest size within $5."
+  }
+ ],
+ "practice": [
+  {
+   "q": "Where does the bot place a buy's stop loss?",
+   "o": [
+    "Beyond the structure low plus a small buffer",
+    "At a random price",
+    "There is no stop loss"
+   ],
+   "a": 0,
+   "why": "The stop sits where the trade idea is proven wrong."
+  },
+  {
+   "q": "What reward does MTF v2 aim for?",
+   "o": [
+    "2 to 3 times the risk",
+    "0.5 times the risk",
+    "10 times the risk"
+   ],
+   "a": 0,
+   "why": "Targets are 2R–3R and must come before the next zone."
+  },
+  {
+   "q": "What sets the lot size?",
+   "o": [
+    "Your risk %, the stop distance and the pip value",
+    "The account leverage alone",
+    "How confident you feel"
+   ],
+   "a": 0,
+   "why": "Size comes from risk and stop distance."
+  }
+ ]
+}

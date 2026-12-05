@@ -155,6 +155,8 @@ const publicUser = (u) => ({
 // Names that could be used to pretend to be TEMPOFX staff are kept for verified accounts.
 const RESERVED_NAME = /tempo\s*_?\.?\s*fx|founder|admin|official|support|moderator|verified|staff|helpdesk/i;
 function checkName(u, value, what) {
+  // Names are shown to other people: plain text only, no code or markup characters.
+  if (value && /[<>{}`"\\]|javascript:/i.test(value)) throw bad(`Please use only letters, numbers and normal punctuation in your ${what}.`);
   if (value && RESERVED_NAME.test(value) && !(u && isVerified(u))) throw bad(`That ${what} is reserved for official TEMPOFX accounts. Please choose another.`);
 }
 const logActivity = (userId, action, ip) =>
@@ -230,6 +232,7 @@ route('POST', /^\/api\/auth\/register$/, async (req, res) => {
   const password = b.password;
   const refCode = String(b.ref || '').trim().toUpperCase().slice(0, 16);
   if (!name) throw bad('Please enter your name.');
+  if (/[<>{}`"\\]|javascript:/i.test(name)) throw bad('Please use only letters, numbers and normal punctuation in your name.');
   if (!(FOUNDER_EMAIL && String(b.email || '').trim().toLowerCase() === FOUNDER_EMAIL)) checkName(null, name, 'name');
   if (!EMAIL_RE.test(email) || email.length > 254) throw bad('Please enter a valid email address.');
   if (!strongEnough(password)) throw bad('Password needs at least 8 characters, with a letter and a number.');

@@ -161,8 +161,13 @@ table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-bl
 .auth-main{display:grid;place-items:center;padding:clamp(20px,4vw,56px);background:var(--bg)}
 .auth-box{width:min(420px,100%)}
 .mlogo{display:none;margin-bottom:22px}
+.mwelcome{display:none;background:#003912;color:#fff;border-radius:18px;padding:18px 18px 14px;margin:0 0 20px}
+.mwelcome h1{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px;font-weight:800}
+.mwelcome p{color:rgba(255,255,255,.8);margin:0 0 10px;font-size:15px}
+.mwelcome .list li,.auth-copy .welcome li{font-size:14.5px;color:rgba(255,255,255,.92);align-items:flex-start}.mwelcome .ok{color:#1DBF73}
+.welcome b{color:#fff}.wnote{color:rgba(255,255,255,.72)!important;margin:10px 0 0!important;font-size:13px!important}
 .instbtn{width:100%}
-@media(max-width:860px){.auth{grid-template-columns:1fr}.auth-brand{display:none}.mlogo{display:flex}.auth-main{place-items:start center;padding-top:36px}}
+@media(max-width:860px){.auth{grid-template-columns:1fr}.auth-brand{display:none}.mlogo{display:flex}.mwelcome{display:block}.auth-main{place-items:start center;padding-top:36px}}
 
 .dot.err{background:var(--rt)}
 .demo.live{background:var(--gs);color:var(--gt)}.demo.live .tag{background:var(--gt)}

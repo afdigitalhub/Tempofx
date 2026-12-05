@@ -132,6 +132,19 @@
     "Only money you can afford to lose",
     "Scams and \"guaranteed\" returns"
    ]
+  },
+  {
+   "n": 13,
+   "title": "Market structure and analysis in depth",
+   "essential": false,
+   "lessons": [
+    "Break of structure and change of character",
+    "Zones: where price reacts",
+    "Top-down analysis: H1 → M15 → M5",
+    "Measuring a pullback",
+    "Anatomy of a TEMPOFX trade",
+    "Reading a TEMPOFX signal"
+   ]
   }
  ]
 }

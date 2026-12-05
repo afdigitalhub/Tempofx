@@ -1,0 +1,69 @@
+{
+ "id": "m13-l3",
+ "module": 13,
+ "n": 3,
+ "title": "Top-down analysis: H1 → M15 → M5",
+ "minutes": 7,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Top-down analysis starts with the big picture and zooms in. TEMPOFX uses three timeframes, each with one job."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 230' role='img' aria-label='Top-down analysis: H1 trend, M15 pullback into a zone, M5 break of structure as the trigger' class='adsvg'><defs><marker id='ah' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto'><path d='M0,0 L10,5 L0,10 z' class='ad-gf'/></marker></defs><text x='0' y='14' class='ad-md' text-anchor='start'>Top-down: from the big picture to the entry</text><rect x='4' y='30' width='108' height='150' rx='10' class='ad-box'/><text x='58' y='50' class='ad-md' text-anchor='middle'>H1</text><polyline points='12,165 30,140 42,150 62,115 74,126 96,80 108,90' class='ad-price'/><polyline points='12,172 40,158 70,135 108,108' class='ad-ema'/><text x='58' y='200' class='ad-sm' text-anchor='middle'>1 Trend up,</text><text x='58' y='218' class='ad-sm' text-anchor='middle'>above the 50 EMA</text><rect x='124' y='30' width='108' height='150' rx='10' class='ad-box'/><text x='178' y='50' class='ad-md' text-anchor='middle'>M15</text><rect x='124' y='120' width='108' height='34' class='ad-band'/><polyline points='128,70 150,95 160,88 185,125 196,118 214,140 228,128' class='ad-price'/><text x='178' y='200' class='ad-sm' text-anchor='middle'>2 Pullback into</text><text x='178' y='218' class='ad-sm' text-anchor='middle'>the 38–79% zone</text><rect x='244' y='30' width='108' height='150' rx='10' class='ad-box'/><text x='298' y='50' class='ad-md' text-anchor='middle'>M5</text><line x1='250' y1='118' x2='348' y2='118' class='ad-tp'/><polyline points='252,95 270,128 282,120 298,138 316,124 330,110 346,82' class='ad-price'/><circle cx='332' cy='112' r='4.5' class='ad-gf'/><text x='326' y='102' class='ad-strong' text-anchor='end'>Entry</text><text x='298' y='200' class='ad-sm' text-anchor='middle'>3 Breaks a small</text><text x='298' y='218' class='ad-sm' text-anchor='middle'>high: the trigger</text><line x1='113' y1='105' x2='121' y2='105' class='ad-arrow' marker-end='url(#ah)'/><line x1='233' y1='105' x2='241' y2='105' class='ad-arrow' marker-end='url(#ah)'/></svg>",
+   "caption": "Schematic drawing by TEMPOFX (not real prices)."
+  },
+  {
+   "t": "list",
+   "title": "The three jobs",
+   "items": [
+    "H1 direction: price on the right side of the 50 EMA, the EMA sloping, and H1 structure agreeing.",
+    "M15 pullback: price comes back 38.2% to 78.6% of the last leg, RSI cools (35–55 for buys), and the zone holds.",
+    "M5 trigger: a fresh break of a small high (buys) or low (sells) within the last 3 M5 candles."
+   ]
+  },
+  {
+   "t": "p",
+   "text": "If any one of the three disagrees, there is no trade. That is why the bot skips most of the day: it waits for all three to line up."
+  },
+  {
+   "t": "example",
+   "title": "In your Signal Centre",
+   "text": "Every signal's \"Why\" line is written from these three checks, so you can see exactly what the bot saw."
+  }
+ ],
+ "practice": [
+  {
+   "q": "Which timeframe decides the direction in MTF v2?",
+   "o": [
+    "H1",
+    "M5",
+    "Monthly"
+   ],
+   "a": 0,
+   "why": "H1 sets the direction; M15 and M5 refine the entry."
+  },
+  {
+   "q": "What is the M5 job?",
+   "o": [
+    "Give the entry trigger",
+    "Decide the trend",
+    "Set the lot size"
+   ],
+   "a": 0,
+   "why": "A small M5 break of structure triggers the entry."
+  },
+  {
+   "q": "If H1 is up but M15 pulled back too deep, what happens?",
+   "o": [
+    "No trade",
+    "The bot buys anyway",
+    "The bot sells"
+   ],
+   "a": 0,
+   "why": "All three checks must agree."
+  }
+ ]
+}

@@ -14,7 +14,7 @@ const crypto = require('crypto');
 const path = require('path');
 
 const DIR = path.join(__dirname, '..', 'content', 'academy');
-const LESSON_ID = /^m(0[1-9]|1[0-2])-l[1-9]$/;
+const LESSON_ID = /^m(0[1-9]|1[0-9])-l[1-9]$/;
 // Demo is for practice: the demo knowledge test is a practice quiz with no pass mark (founder, 4 Dec 2026).
 // The live risk test needs 90%, and live trading also needs every live gate and the member's explicit authorisation.
 const PASS_MARKS = { demo: null, live: 90 };

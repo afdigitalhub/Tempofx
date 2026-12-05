@@ -1,0 +1,73 @@
+{
+ "id": "m13-l1",
+ "module": 13,
+ "n": 1,
+ "title": "Break of structure and change of character",
+ "minutes": 6,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Market structure is the pattern of swing highs and lows. In an uptrend each high is higher (HH) and each low is higher (HL). In a downtrend each high is lower (LH) and each low is lower (LL)."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 250' role='img' aria-label='Uptrend with higher highs and higher lows, two breaks of structure, then a change of character' class='adsvg'><text x='0' y='14' class='ad-md' text-anchor='start'>Uptrend, then a change of character</text><line x1='60' y1='140' x2='150' y2='140' class='ad-tp'/><text x='104' y='134' class='ad-strong' text-anchor='middle'>BOS ↑</text><line x1='150' y1='95' x2='235' y2='95' class='ad-tp'/><text x='192' y='89' class='ad-strong' text-anchor='middle'>BOS ↑</text><line x1='185' y1='135' x2='285' y2='135' class='ad-sl'/><text x='232' y='153' class='ad-negb' text-anchor='middle'>CHoCH ↓</text><polyline points='10,215 60,140 95,178 150,95 185,135 235,60 278,168 310,120 350,200' class='ad-price'/><circle cx='60' cy='140' r='4.5' class='ad-gf'/><circle cx='95' cy='178' r='4.5' class='ad-gf'/><circle cx='150' cy='95' r='4.5' class='ad-gf'/><circle cx='185' cy='135' r='4.5' class='ad-gf'/><circle cx='235' cy='60' r='4.5' class='ad-gf'/><circle cx='310' cy='120' r='4.5' class='ad-dotneg'/><circle cx='350' cy='200' r='4.5' class='ad-dotneg'/><text x='95' y='196' class='ad-sm' text-anchor='start'>HL</text><text x='150' y='84' class='ad-sm' text-anchor='middle'>HH</text><text x='178' y='150' class='ad-sm' text-anchor='end'>HL</text><text x='235' y='50' class='ad-sm' text-anchor='middle'>HH</text><text x='310' y='110' class='ad-sm' text-anchor='middle'>LH</text><text x='340' y='220' class='ad-sm' text-anchor='middle'>LL</text><text x='0' y='244' class='ad-sm' text-anchor='start'>Green: the trend continues. Red: the last higher low broke.</text></svg>",
+   "caption": "Schematic drawing by TEMPOFX (not real prices)."
+  },
+  {
+   "t": "p",
+   "text": "A break of structure (BOS) is when price closes beyond the last swing high in an uptrend, or the last swing low in a downtrend. It confirms the trend is still alive."
+  },
+  {
+   "t": "p",
+   "text": "A change of character (CHoCH) is the first break the other way: in an uptrend, price breaks below the last higher low. It is an early warning that the trend may be ending, not a promise that it has turned."
+  },
+  {
+   "t": "example",
+   "title": "How the bot uses it",
+   "text": "MTF v2 reads structure on H1 to decide the direction, and on M5 it waits for a small break of structure in that direction before it enters."
+  },
+  {
+   "t": "list",
+   "title": "Remember",
+   "items": [
+    "Uptrend: higher highs and higher lows.",
+    "BOS: the trend continues.",
+    "CHoCH: the first sign the trend may change. Wait for more proof."
+   ]
+  }
+ ],
+ "practice": [
+  {
+   "q": "In an uptrend, what does a break of structure (BOS) look like?",
+   "o": [
+    "Price closes above the last swing high",
+    "Price touches a moving average",
+    "The spread widens"
+   ],
+   "a": 0,
+   "why": "A close above the last high confirms the uptrend continues."
+  },
+  {
+   "q": "What is a change of character (CHoCH) in an uptrend?",
+   "o": [
+    "Price breaks below the last higher low",
+    "A new higher high",
+    "A quiet market"
+   ],
+   "a": 0,
+   "why": "Breaking the last higher low is the first sign the trend may be ending."
+  },
+  {
+   "q": "Does a CHoCH guarantee the trend has reversed?",
+   "o": [
+    "Yes, always",
+    "No, it is only an early warning",
+    "Only on Fridays"
+   ],
+   "a": 1,
+   "why": "Many changes of character fail; it needs more confirmation."
+  }
+ ]
+}

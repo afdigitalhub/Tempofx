@@ -11,6 +11,11 @@
    "text": "A breakout is when the price closes clearly beyond support or resistance. A false break pushes through the level, then quickly comes back. False breaks are common and trap traders who chase."
   },
   {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 230' role='img' aria-label='Left: a false break that closes back below resistance. Right: a real breakout that closes above and retests' class='adsvg'><text x='0' y='14' class='ad-md' text-anchor='start'>False break vs real breakout</text><line x1='0' y1='110' x2='350' y2='110' class='ad-tp'/><text x='0' y='102' class='ad-sm' text-anchor='start'>Resistance</text><polyline points='5,180 40,140 60,150 85,118 100,88 110,128 140,160 170,170' class='ad-price'/><circle cx='100' cy='88' r='4.5' class='ad-dotneg'/><text x='0' y='210' class='ad-negb' text-anchor='start'>False break</text><polyline points='185,180 215,140 232,150 255,96 270,104 285,112 305,70 340,36' class='ad-price'/><circle cx='285' cy='112' r='4.5' class='ad-gf'/><text x='268' y='210' class='ad-strong' text-anchor='middle'>Closed above, retested</text></svg>",
+   "caption": "Schematic drawing by TEMPOFX (not real prices)."
+  },
+  {
    "t": "p",
    "text": "Ways traders avoid false breaks: wait for a candle to close beyond the level (not just touch it), check that the break goes with the bigger trend, and avoid breakouts just before major news or late on Friday."
   },

@@ -1,0 +1,59 @@
+{
+ "id": "m13-l6",
+ "module": 13,
+ "n": 6,
+ "title": "Reading a TEMPOFX signal",
+ "minutes": 5,
+ "version": 1,
+ "blocks": [
+  {
+   "t": "lead",
+   "text": "Each signal in the Signal Centre tells you what to do, why, and when it stops being valid."
+  },
+  {
+   "t": "svg",
+   "svg": "<svg viewBox='0 0 360 250' role='img' aria-label='An example TEMPOFX signal card with entry, stop, target, reward to risk, reason and quality score' class='adsvg'><rect x='4' y='8' width='352' height='232' rx='10' class='ad-box'/><text x='20' y='36' class='ad-md' text-anchor='start'>BUY  EURUSD  ·  M5</text><text x='340' y='36' class='ad-strong' text-anchor='end'>Active</text><text x='20' y='66' class='ad-sm' text-anchor='start'>Entry</text><text x='20' y='86' class='ad-tx' text-anchor='start'>1.08500</text><text x='110' y='66' class='ad-sm' text-anchor='start'>Stop loss</text><text x='110' y='86' class='ad-negb' text-anchor='start'>1.08350</text><text x='210' y='66' class='ad-sm' text-anchor='start'>Take profit</text><text x='210' y='86' class='ad-strong' text-anchor='start'>1.08800</text><text x='300' y='66' class='ad-sm' text-anchor='start'>R:R</text><text x='300' y='86' class='ad-tx' text-anchor='start'>1:2</text><line x1='20' y1='104' x2='340' y2='104' class='ad-grid'/><text x='20' y='126' class='ad-sm' text-anchor='start'>Why: H1 up, above the 50 EMA; M15 pulled</text><text x='20' y='144' class='ad-sm' text-anchor='start'>back 52% and held the zone; M5 broke a high.</text><text x='20' y='170' class='ad-sm' text-anchor='start'>Invalid if price hits the stop before entry</text><text x='20' y='188' class='ad-sm' text-anchor='start'>or the entry window (15 min) closes.</text><line x1='20' y1='204' x2='340' y2='204' class='ad-grid'/><text x='20' y='228' class='ad-sm' text-anchor='start'>Quality 72/100 = rules passed, not a win chance</text></svg>",
+   "caption": "Example layout with sample numbers (not a real signal)."
+  },
+  {
+   "t": "list",
+   "title": "What each part means",
+   "items": [
+    "Entry, stop loss, take profit and R:R: the full trade plan.",
+    "Why: the H1, M15 and M5 checks that passed, in plain words.",
+    "Invalidation: the signal is cancelled if price reaches the stop or the target first, or the 15-minute entry window closes.",
+    "Quality score: how many of the strategy's rules were strongly met. It is a checklist, not a chance of winning."
+   ]
+  },
+  {
+   "t": "p",
+   "text": "In Signals only mode you decide whether to trade. In Manual approval you tap Approve. In Automated the bot sends the order itself, with the stop and target attached."
+  },
+  {
+   "t": "callout",
+   "text": "Past signals that won do not mean the next one will. Follow your risk limits on every trade."
+  }
+ ],
+ "practice": [
+  {
+   "q": "What does the quality score measure?",
+   "o": [
+    "How strongly the strategy's rules were met",
+    "The chance of winning",
+    "Your account balance"
+   ],
+   "a": 0,
+   "why": "It is a transparent checklist, not a probability."
+  },
+  {
+   "q": "When is a signal invalid?",
+   "o": [
+    "If price hits the stop or target first, or the entry window closes",
+    "Never",
+    "Only on Mondays"
+   ],
+   "a": 0,
+   "why": "Each signal has clear invalidation rules."
+  }
+ ]
+}
