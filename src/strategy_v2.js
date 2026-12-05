@@ -196,6 +196,8 @@ function evaluate(ctx, { i, jH, jM, ask, bid, closeUtc, pip }) {
   if (!wk.open) return no('market', 'Market closed (weekend)');
   if (wk.justOpened) return no('market', `First ${p.weekOpenWaitMin} minutes after the weekly open: spreads are often wide`);
   if (wk.afterFridayCutoff) return no('market', `No new trades after ${p.fridayCutoffNY} New York time on Friday (weekend gap risk)`);
+  // Research option (off unless a tested strategy version turns it on): no new trades in the New York afternoon, after London has closed.
+  if (p.noNyOnly === true && sess.ny && !sess.london) return no('market', 'New York afternoon (London closed): no new trades in this strategy version');
   if ((p.newsBeforeMin > 0 || p.newsAfterMin > 0) && ctx.events.length) {
     const lo = closeUtc - p.newsAfterMin * 60000, hi = closeUtc + p.newsBeforeMin * 60000;
     const ev = ctx.events.find((e) => e.t >= lo && e.t <= hi && e.imp >= p.newsImportance);
