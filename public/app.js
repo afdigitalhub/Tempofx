@@ -639,6 +639,17 @@ function btView(b,E){
 const TERM={tf:15,charts:null,data:null,feed:null,timer:null,clock:null,replay:null,show:{struct:true,zones:true,levels:true,vol:true},full:false,lines:[],ba:{},quote:null,ver:0,sess:0,skew:0,netErr:false,needSync:false,older:false,hover:false,
   draw:{items:[],tool:'cursor',sel:null,draft:null,drag:null,color:'#3B82F6',symbol:null,key:''}};
 const TFS=[[1,'M1'],[5,'M5'],[15,'M15'],[30,'M30'],[60,'H1'],[240,'H4'],[1440,'D1']];
+// Chart look: MT5-style dark canvas by default (remembered on this device), or the light app look.
+let CH_DARK=true;try{CH_DARK=localStorage.getItem('tfx-chdark')!=='0'}catch(e){}
+function chColors(){const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
+  return CH_DARK?{bg:'#0A0E14',text:'#9AA4B2',grid:'#171E29',border:'#252E3B',cross:'#6B7685',crossLbl:'#2A3342',wm:'rgba(154,164,178,0.10)',lvl:'#3A4556'}
+    :{bg:v('--card'),text:v('--mut'),grid:v('--line'),border:v('--line'),cross:v('--mut'),crossLbl:'#334155',wm:'rgba(100,116,139,0.10)',lvl:v('--line')}}
+// Applies the look and the MT5-style watermark (symbol, timeframe) to the price, RSI and ATR panes.
+function termTheme(){const C=TERM.charts;if(!C)return;const k=chColors(),tfl=(TFS.find(x=>x[0]===TERM.tf)||[0,''])[1],sym=(TERM.data&&TERM.data.symbol)||'';
+  const o={layout:{background:{type:'solid',color:k.bg},textColor:k.text},grid:{vertLines:{color:k.grid,style:1},horzLines:{color:k.grid,style:1}},rightPriceScale:{borderColor:k.border},timeScale:{borderColor:k.border},
+    crosshair:{mode:0,vertLine:{color:k.cross,width:1,style:3,labelBackgroundColor:k.crossLbl},horzLine:{color:k.cross,width:1,style:3,labelBackgroundColor:k.crossLbl}}};
+  C.main.applyOptions({...o,watermark:{visible:!!sym,text:sym+(sym?', '+tfl:''),fontSize:innerWidth<600?30:52,fontStyle:'bold',color:k.wm,horzAlign:'center',vertAlign:'center'}});
+  C.rsi.applyOptions(o);C.atr.applyOptions(o);const card=$('#tcard');if(card)card.classList.toggle('tdark',CH_DARK)}
 const tfName=m=>(TFS.find(x=>x[0]===m)||[])[1]||'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function loadLW(){return window.LightweightCharts?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='/vendor/lightweight-charts.js';s.onload=()=>window.LightweightCharts?res():rej(new Error('missing'));s.onerror=()=>rej(new Error('Chart library could not load'));document.head.appendChild(s)})}
@@ -663,13 +674,13 @@ function pgLive(){
   const D_=TERM.draw;
   return h+`<div class="tstatus" id="tstatus"><span class="chip mut">Loading…</span></div>
   <div class="grid">
-  <section class="card s12 tchart" id="tcard">
+  <section class="card s12 tchart${CH_DARK?' tdark':''}" id="tcard">
   <div class="tsymbar" id="tsymbar"></div>
   <div class="tbar1"><div class="filters tfs" role="group" aria-label="Timeframe">${TFS.map(([v,l])=>`<button class="${TERM.tf===v?'on':''}" data-act="ttf" data-v="${v}" aria-pressed="${TERM.tf===v}">${l}</button>`).join('')}</div><div class="tquote" id="tquote" aria-live="off"></div></div>
   <div class="tbar2"><div class="tdtools" id="tdtools" role="toolbar" aria-label="Drawing tools">${DTOOLS.map(([k,t,ic])=>`<button class="tb${D_.tool===k?' on':''}" data-act="dtool" data-k="${k}" title="${t}" aria-label="${t}" aria-pressed="${D_.tool===k}">${icon(ic)}</button>`).join('')}<span class="tsep"></span>${DCOL.map(c=>`<button class="tb csw${D_.color===c?' on':''}" data-act="dcolor" data-c="${c}" title="Colour" aria-label="Colour ${c}" aria-pressed="${D_.color===c}"><i style="background:${c}"></i></button>`).join('')}<span class="tsep"></span><button class="tb" data-act="ddel" title="Delete selected drawing" aria-label="Delete selected drawing" disabled>${icon('trash')}</button><button class="tb txt" data-act="dclear" title="Delete all my drawings on this symbol">Clear</button><span class="small muted" id="tdcount"></span></div>
   <div class="tview"><button class="tb" data-act="zout" title="Zoom out" aria-label="Zoom out">${icon('zout')}</button><button class="tb" data-act="zin" title="Zoom in" aria-label="Zoom in">${icon('zin')}</button><button class="tb" data-act="zfit" title="Back to the latest candles" aria-label="Back to the latest candles">${icon('zfit')}</button><span class="tsep"></span>
   <button class="tb txt${TERM.show.vol?' on':''}" data-act="tshow" data-k="vol" title="Tick volume">Vol</button><button class="tb txt${TERM.show.struct?' on':''}" data-act="tshow" data-k="struct" title="Swing structure points">HH/LL</button><button class="tb txt${TERM.show.zones?' on':''}" data-act="tshow" data-k="zones" title="Support and resistance zones">S/R</button><button class="tb txt${TERM.show.levels?' on':''}" data-act="tshow" data-k="levels" title="Bot levels, positions: entry, stop loss and take profit">Bot</button>
-  <button class="tb txt" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div></div>
+  <button class="tb txt${CH_DARK?' on':''}" data-act="tdark" title="MT5-style dark chart" aria-pressed="${CH_DARK}">Dark</button><button class="tb txt" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div></div>
   <div id="treplay"></div>
   <div class="tpane"><div class="tleg" id="tleg"></div><div class="tdhint" id="tdhint"></div><div id="tc-main" class="tc-main"></div><svg id="tdraw" class="tdraw" aria-label="Your chart drawings"></svg><div class="tmsg" id="tmsg" hidden></div></div><div class="tlab">RSI ${CH_RSI}</div><div id="tc-rsi" class="tc-sub"></div><div class="tlab">ATR ${CH_ATR}</div><div id="tc-atr" class="tc-sub"></div>
   <p class="small muted" style="margin:8px 0 0" id="tsrc"></p><p class="small tverify" id="tverify"></p><p class="small muted" style="margin:2px 0 0">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>. Tick volume is the number of price changes MT5 counted in each candle, not traded volume.</p></section>
@@ -859,6 +870,7 @@ function termBuild(){
     if(TERM.draw.sel&&TERM.draw.tool==='cursor'){TERM.draw.sel=null;drawRender();drawBar()}});
   main.timeScale().subscribeVisibleLogicalRangeChange(r=>{drawRender();if(r&&r.from<15)termOlder()});
   TERM.charts={main,rsi:rsiC,atr:atrC,c,vol,ma,rsiS:rsi,atrS:atr};
+  termTheme();
 }
 // Full load of one timeframe (first open, timeframe change, after a reconnection).
 async function termLoad(first){
@@ -950,6 +962,7 @@ function termDraw(cd,fit){
   if(cd.forming)bars.push({...barOf(cd.forming),forming:true});
   TERM.quote=cd.quote||null;
   TERM.data={bars,digits:cd.digits||5,byTime:new Map(),source:cd.source||null,feed:cd.feed||null,ind:cd.ind||null,symbol:cd.symbol||null,other:!!cd.other,description:cd.description||null,cat:cd.cat||null,hasMore:!!cd.hasMore,hasVol:bars.some(b=>b.v!=null),srcText:typeof cd.source==='string'&&cd.source.length>12?cd.source:SRC_TXT[cd.source]||''};
+  termTheme();
   if(!bars.length){
     const needFeed=TERM.tf===1&&!(cd.feed&&cd.feed.connected);
     m.hidden=false;m.innerHTML=needFeed?`<b>M1 candles come from the TEMPOFX Chart Feed.</b><br>Your stored history is M5, and M1 cannot be built from it. Set up the read-only Chart Feed below to see MT5's own M1 candles.`:`<b>No market data yet.</b><br>${esc(cd.message||'Start the TEMPOFX Trader or the Chart Feed in MT5.')}<br><a href="#bot">Set up the Trader</a>`;
@@ -1657,6 +1670,7 @@ const ACT={
   btapprove(b){openSheet(`<h2>Approve these rules for the bot?</h2><p class="muted">The bot will use the exact rules from this backtest on your <b>demo</b> account from its next analysis. A backtest describes the past only and does not promise future results. Type <b>APPROVE</b> to confirm.</p><div class="field"><label for="apv">Type APPROVE</label><input id="apv" autocomplete="off" autocapitalize="characters"></div><div class="tools" style="margin-top:12px"><button class="btn pri" data-act="btapprove2" data-id="${esc(b.dataset.id)}">Approve for demo</button><button class="btn" data-act="close">Cancel</button></div>`);const i=$('#apv');if(i)i.focus()},
   async btapprove2(b){try{const r=await api('POST','/api/engine/approve',{backtestId:b.dataset.id,confirm:(($('#apv')||{}).value||'').trim().toUpperCase()});closeSheet();toast('Strategy version '+r.version+' approved for demo');await loadEngine();render();loadActivity()}catch(e){toast(e.message)}},
   ttf(b){TERM.tf=+b.dataset.v;TERM.replay=null;TERM.draw.draft=null;const r=$('#treplay');if(r)r.innerHTML='';document.querySelectorAll('[data-act=ttf]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});termLoad(true)},
+  tdark(b){CH_DARK=!CH_DARK;try{localStorage.setItem('tfx-chdark',CH_DARK?'1':'0')}catch(e){}b.classList.toggle('on',CH_DARK);b.setAttribute('aria-pressed',CH_DARK);termTheme()},
   tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);if(TERM.data&&TERM.charts&&TERM.data.bars.length)termSeries(TERM.data.bars,TERM.data.digits,false)},
   dtool(b){const D=TERM.draw;D.tool=D.tool===b.dataset.k&&b.dataset.k!=='cursor'?'cursor':b.dataset.k;D.draft=null;if(D.tool!=='cursor')D.sel=null;drawBar();drawRender()},
   dcolor(b){const D=TERM.draw;D.color=b.dataset.c;const it=D.items.find(x=>x.id===D.sel);if(it){it.data={...it.data,color:D.color};drawRender();drawSave(it)}drawBar()},
