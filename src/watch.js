@@ -57,6 +57,7 @@ module.exports = function register(ctx) {
           num(a[8], 0, 1e9), num(a[9], 0, 1e12), num(a[10], 0, 1e9), Math.round(num(a[11], 0, 4) ?? 0), str(a[12], 10) || null, str(a[13], 10) || null, str(a[14], 10) || null, a[15] === 1 || a[15] === true]);
       }
       if (rows.length) {
+        const uniq = [...new Map(rows.map((r) => [r[0], r])).values()]; rows.length = 0; rows.push(...uniq); // one row per symbol
         const col = (k) => rows.map((r) => r[k]);
         await db.q(`INSERT INTO market_symbols (account_id, symbol, description, path, category, digits, point, contract, tick_size, tick_value, vol_min, vol_max, vol_step, trade_mode, base_ccy, profit_ccy, margin_ccy, in_watch, updated_at)
           SELECT $1::uuid, * , now() FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::numeric[], $8::numeric[], $9::numeric[], $10::numeric[], $11::numeric[], $12::numeric[], $13::numeric[], $14::int[], $15::text[], $16::text[], $17::text[], $18::boolean[])
@@ -84,6 +85,7 @@ module.exports = function register(ctx) {
         rows.push([String(a[0]), bid, ask, tt != null ? new Date((tt - off) * 1000) : null, dayOpen, num(a[5], 0, 1e9) || null, num(a[6], 0, 1e9) || null, a[7] === 1 ? true : a[7] === 0 ? false : null]);
       }
       if (rows.length) {
+        const uniq = [...new Map(rows.map((r) => [r[0], r])).values()]; rows.length = 0; rows.push(...uniq); // one row per symbol
         const col = (k) => rows.map((r) => r[k]);
         await db.q(`INSERT INTO market_quotes (account_id, symbol, bid, ask, tick_at, day_open, day_high, day_low, in_session, received_at)
           SELECT $1::uuid, *, now() FROM unnest($2::text[], $3::numeric[], $4::numeric[], $5::timestamptz[], $6::numeric[], $7::numeric[], $8::numeric[], $9::boolean[])

@@ -111,11 +111,13 @@ module.exports = function register(ctx) {
     if (t == null || o == null || h == null || l == null || c == null || !(o > 0) || h < Math.max(o, c) - 1e-9 || l > Math.min(o, c) + 1e-9) return null;
     return [t - off, o, h, l, c, Math.round(num(a[5] || 0, 0, 1e12) || 0), Math.round(num(a[6] || 0, 0, 1e7) || 0)];
   }
-  const saveBars = (accountId, symbol, tf, bars) => (bars.length ? db.q(
+  // One row per candle time: a batch that repeats a candle would make the database refuse the whole batch.
+  const lastPerTime = (bars) => [...new Map(bars.map((b) => [b[0], b])).values()];
+  const saveBars = (accountId, symbol, tf, bars0) => { const bars = lastPerTime(bars0); return bars.length ? db.q(
     `INSERT INTO chart_bars (account_id, symbol, tf, t, o, h, l, c, tv, sp)
      SELECT $1::uuid, $2, $3, * FROM unnest($4::bigint[], $5::numeric[], $6::numeric[], $7::numeric[], $8::numeric[], $9::bigint[], $10::int[])
      ON CONFLICT (account_id, symbol, tf, t) DO UPDATE SET o = EXCLUDED.o, h = EXCLUDED.h, l = EXCLUDED.l, c = EXCLUDED.c, tv = EXCLUDED.tv, sp = EXCLUDED.sp`,
-    [accountId, symbol, tf, ...[0, 1, 2, 3, 4, 5, 6].map((k) => bars.map((b) => b[k]))]) : null);
+    [accountId, symbol, tf, ...[0, 1, 2, 3, 4, 5, 6].map((k) => bars.map((b) => b[k]))]) : null; };
 
   route('POST', /^\/api\/chart\/feed$/, async (req, res) => {
     const b = await readJson(req, 2 * 1024 * 1024);
