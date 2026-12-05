@@ -44,7 +44,9 @@ module.exports = function register(ctx) {
   async function engineRow(acc) {
     let r = await db.q('SELECT * FROM engine_settings WHERE account_id = $1', [acc.id]);
     if (!r.rowCount) {
-      await db.q(`INSERT INTO engine_settings (account_id, user_id, params) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`, [acc.id, acc.user_id, JSON.stringify(S.DEFAULT_PARAMS)]);
+      // A real account starts in Signals only: it can never place orders unless live trading is released and the member authorises it.
+      await db.q(`INSERT INTO engine_settings (account_id, user_id, params, exec_mode) VALUES ($1, $2, $3, $4) ON CONFLICT DO NOTHING`,
+        [acc.id, acc.user_id, JSON.stringify(S.DEFAULT_PARAMS), acc.account_type === 'Real' ? 'signals' : 'auto']);
       r = await db.q('SELECT * FROM engine_settings WHERE account_id = $1', [acc.id]);
     }
     return r.rows[0];
@@ -171,7 +173,12 @@ module.exports = function register(ctx) {
     await db.q(`UPDATE engine_settings SET last_bars = $2 WHERE account_id = $1`, [acc.id, JSON.stringify({ symbol, digits: spec.digits, h1: utc(h1), m15: utc(m15), m5: utc(m5), at: new Date().toISOString() })]);
     await saveCandles(acc.id, symbol, m5);
 
-    const reply = (o) => json(res, 200, { state: eng.state, reason: o.reason || r.reason, ...o });
+    // Demo: the demo key on a demo account. Live: the live key on a REAL account that the member authorised, and MT5 must agree.
+    const demoOk = acc.key_scope === 'trade' && b.trade_mode === 'demo' && acc.account_type === 'Demo';
+    const liveOk = acc.key_scope === 'live_trade' && b.trade_mode === 'real' && liveAuthorised(acc, eng);
+    // Last line of defence: no order instruction ever leaves this route unless one of the two checks above passed.
+    const reply = (o) => json(res, 200, { state: eng.state, reason: o.reason || r.reason,
+      ...(o.action === 'open' && !(demoOk || liveOk) ? { ...o, action: 'none', reason: 'Order blocked: this key and account are not allowed to place orders' } : o) });
     // Money ceiling for the Trader's own re-check at the moment it sends the order (never above 0.5% of equity).
     const riskMax = (eq) => Math.floor(Math.max(0, eq) * risk.riskPct) / 100;
     const barTime = brokerToUtc(m5[m5.length - 1].t, off);
@@ -191,9 +198,6 @@ module.exports = function register(ctx) {
       return id;
     };
 
-    // Demo: the demo key on a demo account. Live: the live key on a REAL account that the member authorised, and MT5 must agree.
-    const demoOk = acc.key_scope === 'trade' && b.trade_mode === 'demo' && acc.account_type === 'Demo';
-    const liveOk = acc.key_scope === 'live_trade' && b.trade_mode === 'real' && liveAuthorised(acc, eng);
     if (!demoOk && !liveOk) {
       const why = acc.key_scope === 'live_trade'
         ? (b.trade_mode !== 'real' || acc.account_type !== 'Real' ? 'This live key only works on the real account it was made for' : 'Live trading is not authorised for this account in TEMPOFX')
@@ -343,7 +347,9 @@ module.exports = function register(ctx) {
     const out = { state: eng.state, command: eng.command || '', history_months: hr ? hr.months : 0, symbol: eng.symbol, magic: ENGINE_MAGIC };
     // Trader 1.2: position management for the approved strategy, and economic-calendar requests.
     const pv = { ...V2.V2_DEFAULTS, ...(eng.params || {}) }, v2on = (eng.params || {}).engine === 'v2';
-    if (v2on) {
+    // Position management (break-even, weekend close) only where this key may trade: a demo key on a demo account, or an authorised live account.
+    const mayTrade = (acc.key_scope === 'trade' && acc.account_type === 'Demo') || (acc.key_scope === 'live_trade' && liveAuthorised(acc, eng));
+    if (v2on && mayTrade) {
       const wc = V2.weekClock(Date.now(), pv);
       out.manage = { enabled: true, be_r: pv.breakEvenR, friday_close_min: 30, entry_cutoff_min: 120, weekend_close: pv.weekendClose !== false, close_now: pv.weekendClose !== false && (wc.fridayClose || !wc.open) };
     } else out.manage = { enabled: false };
@@ -468,7 +474,7 @@ module.exports = function register(ctx) {
     const id = x && x.headers ? String(x.headers['x-tfx-account'] || '') : x;
     if (id && ACC_ID.test(id)) return ownAccount(u, id);
     const r = await db.q(`SELECT * FROM trading_accounts WHERE user_id = $1 ORDER BY (account_type = 'Demo') DESC, created_at ASC LIMIT 1`, [u.id]);
-    if (!r.rowCount) throw new HttpError(404, 'Save your Exness MT5 account first (Connected accounts).');
+    if (!r.rowCount) throw new HttpError(404, 'Save your MT5 account first (Connected accounts).');
     return r.rows[0];
   }
 
@@ -499,11 +505,11 @@ module.exports = function register(ctx) {
 
     // A. Account and connections
     if (!live) {
-      add('Account and connection', 'demo_saved', 'Account saved in TEMPOFX is DEMO', acc.account_type === 'Demo' ? 'pass' : 'fail', `Exness MT5 ${acc.account_type} #${acc.login} · ${acc.server}`);
+      add('Account and connection', 'demo_saved', 'Account saved in TEMPOFX is DEMO', acc.account_type === 'Demo' ? 'pass' : 'fail', `${acc.broker || 'Exness'} MT5 ${acc.account_type} #${acc.login} · ${acc.server}`);
       add('Account and connection', 'demo_mt5', 'MT5 itself reports a DEMO account', eng.trade_mode === 'demo' ? 'pass' : 'fail',
         eng.trade_mode === 'demo' ? 'Reported by the Trader from MT5 (ACCOUNT_TRADE_MODE_DEMO)' : eng.trade_mode ? 'MT5 reports a REAL account: use a live account in TEMPOFX for real money' : 'Waiting for the Trader 1.2 report (sent at every M5 candle close)');
     } else {
-      add('Account and connection', 'live_saved', 'Account saved in TEMPOFX is REAL (live, real money)', 'pass', `Exness MT5 Real #${acc.login} · ${acc.server}`);
+      add('Account and connection', 'live_saved', 'Account saved in TEMPOFX is REAL (live, real money)', 'pass', `${acc.broker || 'Exness'} MT5 Real #${acc.login} · ${acc.server}`);
       add('Account and connection', 'live_mt5', 'MT5 itself reports a REAL account', eng.trade_mode === 'real' ? 'pass' : 'fail',
         eng.trade_mode === 'real' ? 'Reported by TEMPOFX Trader Live from MT5 (ACCOUNT_TRADE_MODE_REAL)' : eng.trade_mode ? 'MT5 reports a DEMO account on this live key' : 'Waiting for the TEMPOFX Trader Live report (sent at every M5 candle close)');
     }
@@ -689,11 +695,13 @@ module.exports = function register(ctx) {
     const forward = await forwardStats(acc, eng, spec && spec.spec);
     const draft = paramsFromSettings(await notifier.settingsFor(u.id));
     json(res, 200, {
-      account: { id: acc.id, login: acc.login, server: acc.server, account_type: acc.account_type },
+      account: { id: acc.id, login: acc.login, server: acc.server, account_type: acc.account_type, broker: acc.broker || 'Exness' },
+      // A real account without live authorisation can only receive signals: shown as such, never as automated trading.
+      execution_locked: acc.account_type === 'Real' && !liveAuthorised(acc, eng),
       engine: { state: eng.state, mode: eng.mode, symbol: eng.symbol, params: eng.params, params_version: eng.params_version, approved_at: eng.approved_at, approved_backtest_id: eng.approved_backtest_id,
         command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request,
         trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at,
-        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON, exec_mode: eng.exec_mode || 'auto' },
+        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON, exec_mode: acc.account_type === 'Real' && !liveAuthorised(acc, eng) ? 'signals' : eng.exec_mode || 'auto' },
       magic: ENGINE_MAGIC, key: key.rows[0] || null, decisions: decisions.rows.map((d) => ({ ...d, id: String(d.id), ticket: d.ticket ? String(d.ticket) : null })),
       today: Object.fromEntries(today.rows.map((x) => [x.outcome, x.n])), events: events.rows,
       history: { candles: hist.rows[0].n, from: hist.rows[0].first ? new Date((+hist.rows[0].first - off) * 1000) : null, to: hist.rows[0].last ? new Date((+hist.rows[0].last + 300 - off) * 1000) : null },
@@ -864,6 +872,9 @@ module.exports = function register(ctx) {
     const mode = String(b.mode || '');
     if (!signals || !signals.MODES.includes(mode)) throw bad('Choose Signals only, Manual approval or Automated.');
     if (mode === eng.exec_mode) return json(res, 200, { ok: true, mode });
+    // Real account: only Signals only until live trading is released by TEMPOFX and authorised by the member for this account.
+    if (acc.account_type === 'Real' && mode !== 'signals' && !liveAuthorised(acc, eng))
+      throw new HttpError(403, LIVE_ON ? `Authorise live trading for real account #${acc.login} first (Bot settings → Live trading).` : `${LIVE_LOCKED_MSG} On a real account you can use Signals only.`);
     // Moving to a mode that sends orders without asking needs the bot paused first; moving to a safer mode is always allowed.
     if (billing && mode !== 'signals' && !(await billing.entitled(u, mode))) throw new HttpError(402, `${signals.MODE_LABEL[mode]} is part of the Pro plan.`);
     if (mode === 'auto' && eng.state === 'running') throw bad('Pause the bot first, then switch to Automated.');

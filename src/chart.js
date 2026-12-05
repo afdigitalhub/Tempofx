@@ -84,7 +84,7 @@ module.exports = function register(ctx) {
       throw new HttpError(404, 'Account not found.');
     }
     const r = await db.q(`SELECT * FROM trading_accounts WHERE user_id = $1 ORDER BY (account_type = 'Demo') DESC, created_at ASC LIMIT 1`, [u.id]);
-    if (!r.rowCount) throw new HttpError(404, 'Save your Exness MT5 account first (Connected accounts).');
+    if (!r.rowCount) throw new HttpError(404, 'Save your MT5 account first (Connected accounts).');
     return r.rows[0];
   }
 

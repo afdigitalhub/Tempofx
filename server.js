@@ -421,17 +421,21 @@ route('POST', /^\/api\/accounts$/, async (req, res) => {
   const login = String(b.login || '').trim();
   const server = String(b.server || '').trim().slice(0, 60);
   const currency = ['USD', 'USC', 'EUR', 'GBP'].includes(b.currency) ? b.currency : 'USD';
+  // Any broker that offers MetaTrader 5: the read-only Bridge reads the account the same way. Exness is the default.
+  const broker = String(b.broker || 'Exness').trim().replace(/\s+/g, ' ');
+  if (!/^[A-Za-z0-9][A-Za-z0-9 .&()-]{1,39}$/.test(broker)) throw bad('Please enter the broker name (letters and numbers, up to 40 characters).');
+  if (b.platform && String(b.platform).toUpperCase() !== 'MT5') throw bad('TEMPOFX connects MetaTrader 5 (MT5) accounts only.');
   if (!/^\d{5,12}$/.test(login)) throw bad('Account number should be 5–12 digits.');
   if (!/^[A-Za-z0-9 ._-]{3,60}$/.test(server)) throw bad('Please enter the server name exactly as MT5 shows it.');
   const count = await db.q('SELECT count(*)::int AS n FROM trading_accounts WHERE user_id = $1', [u.id]);
   if (count.rows[0].n >= 5) throw bad('You can connect up to 5 accounts.');
   let r;
   try {
-    r = await db.q(`INSERT INTO trading_accounts (user_id, account_type, login, server, currency) VALUES ($1, $2, $3, $4, $5)
-      RETURNING id`, [u.id, type, login, server, currency]);
+    r = await db.q(`INSERT INTO trading_accounts (user_id, account_type, login, server, currency, broker) VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id`, [u.id, type, login, server, currency, broker]);
     r = await db.q(`${ACCOUNT_FIELDS} WHERE a.id = $1`, [r.rows[0].id]);
   } catch (e) { if (e.code === '23505') throw new HttpError(409, 'This account is already saved.'); throw e; }
-  logActivity(u.id, `Saved Exness MT5 ${type} account #${login}`, clientIp(req));
+  logActivity(u.id, `Saved ${broker} MT5 ${type} account #${login}`, clientIp(req));
   json(res, 201, { account: r.rows[0] });
 });
 
@@ -576,6 +580,21 @@ route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
         ON CONFLICT (account_id, ticket) DO NOTHING`,
         [acc.id, col('ticket'), col('symbol'), col('side'), col('volume'), col('price_open'), col('sl'), col('tp'), col('price_current'), col('swap'), col('profit'), col('opened_at'), col('magic'), col('comment')]);
     }
+    if (p.orders) {
+      await c.query('DELETE FROM account_orders WHERE account_id = $1', [acc.id]);
+      if (p.orders.length) {
+        const O = p.orders, col = (k) => O.map((x) => x[k]);
+        await c.query(`INSERT INTO account_orders (account_id, ticket, symbol, type, volume, price_open, sl, tp, price_current, placed_at, expires_at, magic, comment)
+          SELECT $1::uuid, * FROM unnest($2::bigint[], $3::text[], $4::text[], $5::numeric[], $6::numeric[], $7::numeric[], $8::numeric[], $9::numeric[], $10::timestamptz[], $11::timestamptz[], $12::bigint[], $13::text[])
+          ON CONFLICT (account_id, ticket) DO NOTHING`,
+          [acc.id, col('ticket'), col('symbol'), col('type'), col('volume'), col('price_open'), col('sl'), col('tp'), col('price_current'), col('placed_at'), col('expires_at'), col('magic'), col('comment')]);
+      }
+      await c.query('UPDATE account_snapshots SET orders_at = now() WHERE account_id = $1', [acc.id]);
+    } else {
+      // An older Bridge (1.0) does not report pending orders: never show stale ones as if they were current.
+      await c.query('DELETE FROM account_orders WHERE account_id = $1', [acc.id]);
+      await c.query('UPDATE account_snapshots SET orders_at = NULL WHERE account_id = $1', [acc.id]);
+    }
     if (p.deals.length) {
       const L = p.deals, col = (k) => L.map((x) => x[k]);
       await c.query(`INSERT INTO account_deals (account_id, ticket, position_id, order_id, deal_time, deal_type, entry, reason, symbol, volume, price, sl, tp, commission, swap, fee, profit, magic, comment)
@@ -593,7 +612,7 @@ route('POST', /^\/api\/bridge\/sync$/, async (req, res) => {
   });
   if (wasSilent) {
     syncEvent(acc.id, acc.last_sync_at ? 'reconnected' : 'connected', `MT5 #${p.login} on ${p.server} synced (${p.positions.length} open, ${p.deals.length} new deals).`);
-    if (!acc.last_sync_at) logActivity(acc.user_id, `Exness MT5 account #${acc.login} connected and verified`, clientIp(req));
+    if (!acc.last_sync_at) logActivity(acc.user_id, `${acc.broker || 'Exness'} MT5 account #${acc.login} connected and verified`, clientIp(req));
   }
   json(res, 200, { ok: true, cursor, received: { positions: p.positions.length, deals: p.deals.length } });
   afterSync(acc, p, prevTickets, newDeals, wasSilent).catch((e) => {
@@ -657,22 +676,26 @@ async function afterSync(acc, p, prevTickets, newDeals, wasSilent) {
 route('GET', /^\/api\/accounts\/([0-9a-f-]{36})\/data$/, async (req, res, m) => {
   const u = await requireUser(req);
   const acc = await ownAccount(u, m[1]);
-  const [snap, pos, deals, ev] = await Promise.all([
+  const [snap, pos, deals, ev, ord] = await Promise.all([
     db.q('SELECT * FROM account_snapshots WHERE account_id = $1', [acc.id]),
     db.q('SELECT * FROM account_positions WHERE account_id = $1 ORDER BY opened_at DESC', [acc.id]),
     db.q('SELECT * FROM (SELECT * FROM account_deals WHERE account_id = $1 ORDER BY deal_time DESC LIMIT 20000) d ORDER BY deal_time', [acc.id]),
     db.q('SELECT kind, message, created_at FROM sync_events WHERE account_id = $1 ORDER BY created_at DESC LIMIT 20', [acc.id]),
+    db.q('SELECT * FROM account_orders WHERE account_id = $1 ORDER BY placed_at DESC', [acc.id]),
   ]);
   const eq = (await db.q(`SELECT ts, balance, equity FROM equity_points WHERE account_id = $1 AND ts > now() - interval '120 days' ORDER BY ts`, [acc.id])).rows;
   const step = Math.max(1, Math.ceil(eq.length / 1500));
-  const label = `Exness MT5 · ${acc.account_type} #${acc.login}`;
+  const label = `${acc.broker || 'Exness'} MT5 · ${acc.account_type} #${acc.login}`;
   const accRow = (await db.q(`${ACCOUNT_FIELDS} WHERE a.id = $1`, [acc.id])).rows[0];
   const { trades, flows } = bridge.buildTrades(deals.rows, label);
   const n = (v) => (v == null ? null : Number(v));
   const s = snap.rows[0];
   json(res, 200, {
     snapshot: s ? { balance: n(s.balance), equity: n(s.equity), margin: n(s.margin), margin_free: n(s.margin_free), margin_level: n(s.margin_level),
-      currency: s.currency, leverage: s.leverage, company: s.company, trade_mode: s.trade_mode, updated_at: s.updated_at } : null,
+      currency: s.currency, leverage: s.leverage, company: s.company, trade_mode: s.trade_mode, updated_at: s.updated_at, orders_at: s.orders_at } : null,
+    // Pending orders: null when this Bridge version does not report them (update to Bridge 1.1), [] when there are none.
+    orders: s && s.orders_at ? ord.rows.map((x) => ({ ticket: String(x.ticket), symbol: x.symbol, type: x.type, volume: n(x.volume), price_open: n(x.price_open), sl: n(x.sl), tp: n(x.tp),
+      price_current: n(x.price_current), placed_at: x.placed_at, expires_at: x.expires_at, magic: String(x.magic || 0), comment: x.comment })) : null,
     positions: pos.rows.map((x) => ({ ticket: String(x.ticket), symbol: x.symbol, side: x.side, volume: n(x.volume), price_open: n(x.price_open), sl: n(x.sl), tp: n(x.tp),
       price_current: n(x.price_current), swap: n(x.swap), profit: n(x.profit), opened_at: x.opened_at, magic: String(x.magic || 0), comment: x.comment })),
     trades, flows, events: ev.rows, account: accRow, server_time: new Date().toISOString(),

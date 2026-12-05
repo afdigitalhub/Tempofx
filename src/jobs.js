@@ -15,7 +15,7 @@ const money = (v, c, sign) => { v = +v || 0; return (v < -0.004 ? '−' : sign &
 // Everything needed to rebuild an account's history: closed trades, funding, and an exact balance-at-time function.
 async function accountHistory(acc) {
   const deals = (await db.q('SELECT * FROM account_deals WHERE account_id = $1 ORDER BY deal_time', [acc.id])).rows;
-  const { trades, flows } = bridge.buildTrades(deals, `Exness MT5 · ${acc.account_type} #${acc.login}`);
+  const { trades, flows } = bridge.buildTrades(deals, `${acc.broker || 'Exness'} MT5 · ${acc.account_type} #${acc.login}`);
   const pts = deals.map((d) => ({ t: new Date(d.deal_time).getTime(), v: (+d.profit || 0) + (+d.commission || 0) + (+d.swap || 0) + (+d.fee || 0) }));
   const balanceFn = (t) => { let s = 0; for (const p of pts) { if (p.t > t) break; s += p.v; } return s; };
   return { deals, trades, flows, balanceFn };
@@ -24,7 +24,7 @@ async function accountHistory(acc) {
 async function buildReport(acc, type, start, end, tz) {
   const h = await accountHistory(acc);
   const r = A.report(h.trades, h.flows, start, end, { balanceFn: h.balanceFn });
-  return { ...r, type, tz, currency: acc.currency, account: `Exness MT5 ${acc.account_type} #${acc.login}` };
+  return { ...r, type, tz, currency: acc.currency, account: `${acc.broker || 'Exness'} MT5 ${acc.account_type} #${acc.login}` };
 }
 
 // Marks accounts delayed/offline when MT5 stops sending, and alerts once per gap.

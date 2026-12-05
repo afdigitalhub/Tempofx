@@ -143,12 +143,45 @@ module.exports = function register(ctx) {
     resultR: n(s.result_r), net: n(s.net), source: s.outcome_source });
   const VIEWS = { active: `status IN ('active','pending','executed')`, closed: `status IN ('won','lost','breakeven')`, expired: `status IN ('expired','declined','failed')`, rejected: `status = 'rejected'`, all: 'true' };
 
+  /* ---------- real accounts while real-money execution is locked: TEMPOFX strategy signals, information only ----------
+   * A member's real account cannot place orders until TEMPOFX releases live trading AND the member authorises that account.
+   * Until then its Signal Centre shows the signals of the certified strategy (founder-approved MTF v2, generated on the
+   * TEMPOFX demo feed). Only the strategy's own fields are shown: entry, stop, target, explanation, status and R result.
+   * Never the source account's lots, money, tickets, approvals or risk-limit rejections. Nothing can be approved or executed. */
+  const LIVE_ON = () => String(process.env.LIVE_TRADING || 'off').toLowerCase() === 'on';
+  async function feedOf(acc) {
+    if (!acc || acc.account_type !== 'Real') return { id: acc && acc.id, shared: false };
+    const e = (await db.q('SELECT mode, live_authorised_at, live_withdrawn_at FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0];
+    if (LIVE_ON() && e && e.mode === 'live' && e.live_authorised_at && !e.live_withdrawn_at) return { id: acc.id, shared: false };
+    const src = (await db.q(`SELECT e.account_id, e.params->>'version' AS version FROM engine_settings e JOIN users u ON u.id = e.user_id
+      WHERE u.role = 'founder' AND e.params->>'engine' = 'v2' AND e.approved_backtest_id IS NOT NULL ORDER BY e.approved_at DESC LIMIT 1`)).rows[0];
+    return { id: src ? src.account_id : null, shared: true, version: src ? src.version : null };
+  }
+  const SHARED_VIEWS = { ...VIEWS, rejected: 'false', all: `status <> 'rejected'` };
+  const SHARED_STATUS = { pending: 'active', executed: 'active', declined: 'expired', failed: 'expired' };
+  const SHARED_REASON = { active: 'Entry window open: information only, no order is placed', expired: 'The entry window closed', won: 'Target reached', lost: 'Stop loss reached', breakeven: 'Closed at break-even' };
+  const sharedOut = (s, acc) => {
+    const o = out(s), st = SHARED_STATUS[o.status] || o.status;
+    return { ...o, mode: 'signals', modeLabel: 'Signals only', accountType: acc.account_type, status: st, reason: SHARED_REASON[st] || null, shared: true,
+      volume: null, riskMoney: null, approvedAt: null, executedAt: null, ticket: null, fillPrice: null, net: null };
+  };
+  const SHARED_NOTE = 'Signals from the TEMPOFX certified strategy, for information only. Real-money execution is locked by TEMPOFX, so no order is placed on your real account. Past results do not promise future results.';
+
   route('GET', /^\/api\/signals$/, async (req, res) => {
     const u = await requireUser(req);
     limit('sig:' + u.id, 120, 60000);
     const acc = await primaryAccount(u, req);
     const url = new URL(req.url, 'http://x'), view = VIEWS[url.searchParams.get('view')] ? url.searchParams.get('view') : 'active';
     const before = ID.test(url.searchParams.get('before') || '') ? url.searchParams.get('before') : null;
+    const f = await feedOf(acc);
+    if (f.shared) {
+      const V = SHARED_VIEWS;
+      const r = f.id ? await db.q(`SELECT * FROM signals WHERE account_id = $1 AND ${V[view]} ${before ? 'AND id < $2' : ''} ORDER BY id DESC LIMIT 50`, before ? [f.id, before] : [f.id]) : { rows: [] };
+      const counts = f.id ? (await db.q(`SELECT count(*) FILTER (WHERE ${V.active})::int AS active, 0 AS pending, count(*) FILTER (WHERE ${V.closed})::int AS closed,
+        count(*) FILTER (WHERE ${V.expired})::int AS expired, 0 AS rejected FROM signals WHERE account_id = $1`, [f.id])).rows[0] : { active: 0, pending: 0, closed: 0, expired: 0, rejected: 0 };
+      return json(res, 200, { view, counts, mode: 'signals', modeLabel: 'Signals only', state: 'off', botSymbol: 'EURUSD', shared: true, execution_locked: true,
+        source: `TEMPOFX certified strategy${f.version ? ' (' + f.version + ')' : ''}`, note: SHARED_NOTE, signals: r.rows.map((x) => sharedOut(x, acc)) });
+    }
     const r = await db.q(`SELECT * FROM signals WHERE account_id = $1 AND ${VIEWS[view]} ${before ? 'AND id < $2' : ''} ORDER BY id DESC LIMIT 50`, before ? [acc.id, before] : [acc.id]);
     const counts = (await db.q(`SELECT count(*) FILTER (WHERE ${VIEWS.active})::int AS active, count(*) FILTER (WHERE status = 'pending' AND approved_at IS NULL)::int AS pending,
       count(*) FILTER (WHERE ${VIEWS.closed})::int AS closed, count(*) FILTER (WHERE ${VIEWS.expired})::int AS expired, count(*) FILTER (WHERE ${VIEWS.rejected})::int AS rejected FROM signals WHERE account_id = $1`, [acc.id])).rows[0];
@@ -161,6 +194,7 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     limit('sigr:' + u.id, 60, 60000);
     const acc = await primaryAccount(u, req);
+    if ((await feedOf(acc)).shared) return json(res, 200, { items: [], shared: true }); // the source account's own risk-limit decisions are never shown
     const r = await db.q(`SELECT id, symbol, bar_time, created_at, outcome, side, stage, reason, entry, sl, tp, (analysis->>'score')::numeric AS score FROM engine_decisions
       WHERE account_id = $1 AND (outcome = 'rejected' OR (outcome = 'no_setup' AND stage IN ('score','target'))) ORDER BY created_at DESC LIMIT 100`, [acc.id]);
     json(res, 200, { items: r.rows.map((d) => ({ id: String(d.id), symbol: d.symbol, barTime: d.bar_time, at: d.created_at, by: d.outcome === 'rejected' ? 'risk' : d.stage === 'score' ? 'quality' : 'target',
@@ -170,12 +204,17 @@ module.exports = function register(ctx) {
   route('GET', /^\/api\/signals\/stats$/, async (req, res) => {
     const u = await requireUser(req);
     limit('sigs:' + u.id, 60, 60000);
-    const acc = await primaryAccount(u, req);
+    const acc0 = await primaryAccount(u, req), f = await feedOf(acc0), acc = { id: f.id };
+    if (!acc.id) return json(res, 200, { bySymbol: [], byTimeframe: [], byStrategy: [], byMode: [], lifecycle: {}, shared: f.shared, note: SHARED_NOTE });
     const group = async (col) => (await db.q(`SELECT ${col} AS k, outcome_source AS src, count(*)::int AS n, count(*) FILTER (WHERE status = 'won')::int AS won, count(*) FILTER (WHERE status = 'lost')::int AS lost,
         count(*) FILTER (WHERE status = 'breakeven')::int AS be, round(coalesce(sum(result_r), 0), 2) AS sum_r, round(avg(result_r), 2) AS avg_r, round(coalesce(sum(net), 0), 2) AS net
       FROM signals WHERE account_id = $1 AND status IN ('won','lost','breakeven') GROUP BY 1, 2 ORDER BY 1, 2`, [acc.id])).rows.map((x) => ({ key: x.k, source: x.src, n: x.n, won: x.won, lost: x.lost, breakeven: x.be,
-        winRate: x.n ? Math.round((x.won / x.n) * 1000) / 10 : null, sumR: n(x.sum_r), avgR: n(x.avg_r), net: x.src === 'trade' ? n(x.net) : null }));
+        winRate: x.n ? Math.round((x.won / x.n) * 1000) / 10 : null, sumR: n(x.sum_r), avgR: n(x.avg_r), net: x.src === 'trade' && !f.shared ? n(x.net) : null }));
     const life = (await db.q(`SELECT status, count(*)::int AS n FROM signals WHERE account_id = $1 GROUP BY 1`, [acc.id])).rows;
+    if (f.shared) {
+      const L = {}; for (const x of life) if (x.status !== 'rejected') { const k = SHARED_STATUS[x.status] || x.status; L[k] = (L[k] || 0) + x.n; }
+      return json(res, 200, { bySymbol: await group('symbol'), byTimeframe: await group('timeframe'), byStrategy: await group('strategy'), byMode: [], lifecycle: L, shared: true, note: SHARED_NOTE });
+    }
     json(res, 200, { bySymbol: await group('symbol'), byTimeframe: await group('timeframe'), byStrategy: await group('strategy'), byMode: await group('mode'),
       lifecycle: Object.fromEntries(life.map((x) => [x.status, x.n])),
       note: 'Results from real MT5 trades and results tracked on MT5 prices (Signals only, no trade placed) are shown separately. Past results do not promise future results.' });
@@ -227,6 +266,20 @@ module.exports = function register(ctx) {
     const u = await requireUser(req);
     limit('glance:' + u.id, 60, 60000);
     const acc = await primaryAccount(u, req).catch(() => null);
+    const f = acc ? await feedOf(acc) : { shared: false };
+    if (acc && f.shared) {
+      const c = f.id ? (await db.q(`SELECT count(*) FILTER (WHERE status IN ('active','pending','executed'))::int AS active, 0 AS pending,
+        count(*) FILTER (WHERE status IN ('won','lost','breakeven'))::int AS closed, count(*) FILTER (WHERE status = 'won')::int AS won FROM signals WHERE account_id = $1`, [f.id])).rows[0] : null;
+      const R = ctx.academy ? await ctx.academy.readinessOf(u.id).catch(() => null) : null;
+      const sub = ctx.billing ? await ctx.billing.current(u.id).catch(() => null) : null;
+      const prop = (await db.q(`SELECT count(*) FILTER (WHERE status = 'active')::int AS active FROM prop_challenges WHERE user_id = $1`, [u.id])).rows[0];
+      return json(res, 200, { account: { login: acc.login, type: acc.account_type, purpose: acc.purpose, broker: acc.broker },
+        bot: { state: 'off', mode: 'signals', modeLabel: 'Signals only', locked: true, symbol: 'EURUSD', lastTick: null, lastPoll: null, pausedReason: null,
+          lastDecision: { outcome: 'locked', reason: 'Real account: read-only connection and TEMPOFX signals. Real-money execution is locked by TEMPOFX.', at: null } },
+        signals: c, shared: true, academy: R ? { essentialDone: R.essentialDone, essentialTotal: R.essentialTotal, disclosure: R.disclosure } : null,
+        plan: sub ? { name: sub.plan_name, end: sub.current_end, status: sub.status } : { name: ctx.billing && ctx.billing.ENFORCE() ? 'Free' : 'Founding member · all features' },
+        prop: { active: prop.active } });
+    }
     const eng = acc ? (await db.q('SELECT state, exec_mode, symbol, last_tick_at, last_poll_at, paused_reason FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] : null;
     const c = acc ? (await db.q(`SELECT count(*) FILTER (WHERE status IN ('active','pending','executed'))::int AS active, count(*) FILTER (WHERE status = 'pending' AND approved_at IS NULL)::int AS pending,
       count(*) FILTER (WHERE status IN ('won','lost','breakeven'))::int AS closed, count(*) FILTER (WHERE status = 'won')::int AS won FROM signals WHERE account_id = $1`, [acc.id])).rows[0] : null;

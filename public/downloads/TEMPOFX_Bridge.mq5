@@ -5,7 +5,7 @@
 //+------------------------------------------------------------------+
 //
 // READ-ONLY: this Expert Advisor never opens, changes or closes trades.
-// It only reads your account balance, equity, open positions and deal
+// It only reads your account balance, equity, margin, open positions, pending orders and deal
 // history, and sends them to your private TEMPOFX account over HTTPS.
 //
 // It never reads or sends your MT5 password. It identifies itself with
@@ -17,16 +17,16 @@
 //
 #property copyright   "TEMPOFX"
 #property link        "https://tempofx.onrender.com"
-#property version     "1.00"
+#property version     "1.10"
 #property description "TEMPOFX Bridge (read-only)"
-#property description "Sends balance, equity, open positions and closed trades to your TEMPOFX account."
+#property description "Sends balance, equity, margin, open positions, pending orders and closed trades to your TEMPOFX account."
 #property description "Never opens, changes or closes trades. Never sends your password."
 
 input string InpBridgeKey   = "";                             // TEMPOFX bridge key
 input string InpServerUrl   = "https://tempofx.onrender.com"; // TEMPOFX address
 input int    InpSyncSeconds = 60;                             // Sync every (seconds, min 15)
 
-#define BRIDGE_VERSION  "1.0"
+#define BRIDGE_VERSION  "1.1"
 #define MAX_DEALS       300   // deals sent per request
 #define MAX_ROUNDS      30    // requests per sync while catching up on history
 #define TIMEOUT_MS      60000 // TEMPOFX may need up to a minute to wake up
@@ -112,6 +112,7 @@ void Sync()
       string deals = DealsJson(g_cursor, more, lastTime);
       string body = "{" + AccountJson()
                     + ",\"positions\":" + PositionsJson()
+                    + ",\"orders\":" + OrdersJson()
                     + ",\"deals\":" + deals
                     + ",\"more\":" + (more ? "true" : "false") + "}";
       string resp = "";
@@ -285,6 +286,48 @@ string PositionsJson()
       j += "," + I("time", (long)PositionGetInteger(POSITION_TIME));
       j += "," + Q("magic", IntegerToString(PositionGetInteger(POSITION_MAGIC)));
       j += "," + Q("comment", PositionGetString(POSITION_COMMENT));
+      j += "}";
+      count++;
+     }
+   return(j + "]");
+  }
+
+// Pending orders (limit and stop orders waiting in MT5). Read only: nothing is ever placed, changed or cancelled.
+string OrdersJson()
+  {
+   string j = "[";
+   int total = OrdersTotal();
+   int count = 0;
+   for(int i = 0; i < total && count < 200; i++)
+     {
+      ulong ticket = OrderGetTicket(i);      // also selects the order
+      if(ticket == 0)
+         continue;
+      string sym = OrderGetString(ORDER_SYMBOL);
+      int dg = SymDigits(sym);
+      long type = OrderGetInteger(ORDER_TYPE);
+      string t = "";
+      if(type == ORDER_TYPE_BUY_LIMIT) t = "BUY LIMIT";
+      else if(type == ORDER_TYPE_SELL_LIMIT) t = "SELL LIMIT";
+      else if(type == ORDER_TYPE_BUY_STOP) t = "BUY STOP";
+      else if(type == ORDER_TYPE_SELL_STOP) t = "SELL STOP";
+      else if(type == ORDER_TYPE_BUY_STOP_LIMIT) t = "BUY STOP LIMIT";
+      else if(type == ORDER_TYPE_SELL_STOP_LIMIT) t = "SELL STOP LIMIT";
+      else continue;                         // market orders being filled are not pending orders
+      if(count > 0)
+         j += ",";
+      j += "{" + Q("ticket", IntegerToString((long)ticket));
+      j += "," + Q("symbol", sym);
+      j += "," + Q("type", t);
+      j += "," + N("volume", OrderGetDouble(ORDER_VOLUME_CURRENT), 2);
+      j += "," + N("price_open", OrderGetDouble(ORDER_PRICE_OPEN), dg);
+      j += "," + N("sl", OrderGetDouble(ORDER_SL), dg);
+      j += "," + N("tp", OrderGetDouble(ORDER_TP), dg);
+      j += "," + N("price_current", OrderGetDouble(ORDER_PRICE_CURRENT), dg);
+      j += "," + I("time", (long)OrderGetInteger(ORDER_TIME_SETUP));
+      j += "," + I("expires", (long)OrderGetInteger(ORDER_TIME_EXPIRATION));
+      j += "," + Q("magic", IntegerToString(OrderGetInteger(ORDER_MAGIC)));
+      j += "," + Q("comment", OrderGetString(ORDER_COMMENT));
       j += "}";
       count++;
      }

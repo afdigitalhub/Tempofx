@@ -66,6 +66,27 @@ function parsePayload(b) {
     magic: ticket(x.magic ?? 0, 'magic'),
     comment: str(x.comment, 64),
   }));
+  // Pending orders (Bridge 1.1+). Older Bridges do not send the field: null means "not reported", never "none".
+  const ORDER_TYPES = ['BUY LIMIT', 'SELL LIMIT', 'BUY STOP', 'SELL STOP', 'BUY STOP LIMIT', 'SELL STOP LIMIT'];
+  if (b.orders !== undefined && !Array.isArray(b.orders)) fail('Invalid pending orders.');
+  if (Array.isArray(b.orders) && b.orders.length > 200) fail('Too many pending orders in one sync.');
+  p.orders = Array.isArray(b.orders) ? b.orders.map((x) => {
+    const exp = int(x.expires ?? 0, 'order expiry', { min: 0, max: 4e9 });
+    return {
+      ticket: ticket(x.ticket, 'order ticket'),
+      symbol: str(x.symbol, 40) || fail('Order without a symbol.'),
+      type: ORDER_TYPES.includes(x.type) ? x.type : fail('Invalid order type.'),
+      volume: num(x.volume, 'order volume', { min: 0 }),
+      price_open: num(x.price_open, 'order price', { min: 0 }),
+      sl: num(x.sl, 'order stop loss', { min: 0, allowNull: true }) || null,
+      tp: num(x.tp, 'order take profit', { min: 0, allowNull: true }) || null,
+      price_current: num(x.price_current, 'current price', { min: 0, allowNull: true }),
+      placed_at: toUtc(int(x.time, 'order time', { min: 0, max: 4e9 }), offset, 0),
+      expires_at: exp > 0 ? toUtc(exp, offset, 0) : null,
+      magic: ticket(x.magic ?? 0, 'magic'),
+      comment: str(x.comment, 64),
+    };
+  }) : null;
   let lastTime = 0;
   p.deals = deals.map((x) => {
     const t = int(x.time, 'deal time', { min: 0, max: 4e9 });
