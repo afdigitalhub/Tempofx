@@ -600,3 +600,19 @@ html[data-mode=dark] .card h2,html[data-mode=dark] .card h3,html[data-mode=dark]
 html[data-mode=dark] .muted,html[data-mode=dark] .small.muted{color:var(--mut)}
 html[data-mode=dark] input,html[data-mode=dark] select,html[data-mode=dark] textarea{background:#0E1915;border-color:#2A3F37}
 html[data-mode=dark] .tb{background:#13201B;border-color:#2A3F37}html[data-mode=dark] .tb.on{background:#EDF3EF;color:#0B1411}
+
+/* Full screen chart: fills the whole screen like MT5 (phone, tablet, laptop). Prices, timeframes and view controls stay; everything else steps aside. */
+body.tfull .tchart{display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;padding:6px 8px calc(6px + env(safe-area-inset-bottom)) 8px;gap:0}
+body.tfull .tchart>*{flex:none}
+body.tfull .tchart .tpane{flex:1 1 auto;min-height:0;margin:0}
+body.tfull .tchart .tc-main{height:100%!important;min-height:0}
+body.tfull .tchart .tc-sub{height:clamp(46px,13dvh,130px)!important}
+body.tfull .tchart .tquote,body.tfull .tchart .tdtools,body.tfull .tchart .tsymbar,body.tfull .tchart #tsrc,body.tfull .tchart .tverify,body.tfull .tchart .tcredit,body.tfull .tchart #treplay:empty{display:none}
+body.tfull .tchart .tbar1,body.tfull .tchart .tbar2{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 5px;gap:5px}
+body.tfull .tchart .tbar1::-webkit-scrollbar,body.tfull .tchart .tbar2::-webkit-scrollbar{display:none}
+body.tfull .tchart .tfs{flex-wrap:nowrap}
+body.tfull .tchart .tlab{margin:3px 0 1px}
+body.tfull .tchart.tdark{background:#0A0E14;border-color:#0A0E14}
+body.tfull .tchart.tdark .tb{background:#121925;border-color:#243042;color:#E6EAF0}body.tfull .tchart.tdark .tb.txt.on{background:#173A28;color:#45DE95}
+body.tfull .tchart.tdark .tfs button{background:#121925;border-color:#243042;color:#C9D1DB}body.tfull .tchart.tdark .tfs button.on{background:#E6EAF0;color:#0A0E14}
+@media (orientation:landscape) and (max-height:520px){body.tfull .tchart .tbar1,body.tfull .tchart .tbar2{margin-bottom:3px}body.tfull .tchart .tfs button{min-height:30px;padding:3px 9px}body.tfull .tchart .tb{height:30px;min-width:30px}body.tfull .tchart .tc-sub{height:clamp(40px,11dvh,90px)!important}}

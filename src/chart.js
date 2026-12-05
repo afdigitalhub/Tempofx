@@ -246,6 +246,19 @@ module.exports = function register(ctx) {
       if (r.rowCount >= (small || before ? 1 : 30) || tf === 1) {
         bars = r.rows.map((x) => [Number(x.t), Number(x.o), Number(x.h), Number(x.l), Number(x.c), Number(x.tv), x.sp]);
         source = 'feed';
+        // A candle the Chart Feed missed (MT5 asleep or offline for a moment) is filled from the same broker's M5 candles that the
+        // TEMPOFX Trader sent, so the chart and its RSI/EMA/ATR match MT5. M1 cannot be rebuilt from M5, so it is left as sent.
+        if (tf >= 5 && bars.length > 1 && spRow && spRow.symbol === feedSymbol) {
+          const sec = tf * 60;
+          let gap = false; for (let i = 1; i < bars.length && !gap; i++) { const d = bars[i][0] - bars[i - 1][0]; if (d > sec && d < 2 * 86400) gap = true; }
+          if (gap) {
+            const first = bars[0][0], last = bars[bars.length - 1][0];
+            const fb = await fallbackBars(acc, feedSymbol, spRow.gmt_offset || 0, tf, last + sec, bars.length + 60, null);
+            const have = new Set(bars.map((b) => b[0]));
+            const add = fb.filter((x) => x[0] > first && x[0] < last && !have.has(x[0])).map((x) => [x[0], x[1], x[2], x[3], x[4], null, null]);
+            if (add.length) bars = bars.concat(add).sort((a, b) => a[0] - b[0]);
+          }
+        }
         const f = st.forming[tf];
         if (!before && f && (!bars.length || f[0] > bars[bars.length - 1][0])) forming = f;
       }

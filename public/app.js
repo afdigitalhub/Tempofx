@@ -636,13 +636,13 @@ function btView(b,E){
 }
 
 /* ---------- live trading terminal ---------- */
-const TERM={tf:15,charts:null,data:null,feed:null,timer:null,clock:null,replay:null,show:{struct:false,zones:false,levels:true,vol:false,ema:false,ind:false},full:false,lines:[],ba:{},quote:null,ver:0,sess:0,skew:0,netErr:false,needSync:false,older:false,hover:false,
+const TERM={tf:15,charts:null,data:null,feed:null,timer:null,clock:null,replay:null,show:{struct:false,zones:false,levels:true,vol:false,ema:false,ind:true},full:false,lines:[],ba:{},quote:null,ver:0,sess:0,skew:0,netErr:false,needSync:false,older:false,hover:false,
   draw:{items:[],tool:'cursor',sel:null,draft:null,drag:null,color:'#3B82F6',symbol:null,key:''}};
 const TFS=[[1,'M1'],[5,'M5'],[15,'M15'],[30,'M30'],[60,'H1'],[240,'H4'],[1440,'D1']];
 // Chart look: MT5-style dark canvas by default (remembered on this device), or the light app look.
 let CH_DARK=true;try{CH_DARK=localStorage.getItem('tfx-chdark')!=='0'}catch(e){}
 // Clean MT5-style chart by default: candles, Bid/Ask and your trades. Extras are switched on by you and remembered on this device.
-try{const v=JSON.parse(localStorage.getItem('tfx-chshow')||'null');if(v&&typeof v==='object')for(const k of ['struct','zones','levels','vol','ema','ind'])if(typeof v[k]==='boolean')TERM.show[k]=v[k]}catch(e){}
+try{const v=JSON.parse(localStorage.getItem('tfx-chshow2')||'null');if(v&&typeof v==='object')for(const k of ['struct','zones','levels','vol','ema','ind'])if(typeof v[k]==='boolean')TERM.show[k]=v[k]}catch(e){}
 function chColors(){const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
   return CH_DARK?{bg:'#0A0E14',text:'#9AA4B2',grid:'#171E29',border:'#252E3B',cross:'#6B7685',crossLbl:'#2A3342',wm:'rgba(154,164,178,0.10)',lvl:'#3A4556'}
     :{bg:v('--card'),text:v('--mut'),grid:v('--line'),border:v('--line'),cross:v('--mut'),crossLbl:'#334155',wm:'rgba(100,116,139,0.10)',lvl:v('--line')}}
@@ -651,11 +651,17 @@ function termTheme(){const C=TERM.charts;if(!C)return;const k=chColors(),tfl=(TF
   const o={layout:{background:{type:'solid',color:k.bg},textColor:k.text},grid:{vertLines:{color:k.grid,style:1},horzLines:{color:k.grid,style:1}},rightPriceScale:{borderColor:k.border},timeScale:{borderColor:k.border},
     crosshair:{mode:0,vertLine:{color:k.cross,width:1,style:3,labelBackgroundColor:k.crossLbl},horzLine:{color:k.cross,width:1,style:3,labelBackgroundColor:k.crossLbl}}};
   C.main.applyOptions({...o,watermark:{visible:!!sym,text:sym+(sym?', '+tfl:''),fontSize:innerWidth<600?30:52,fontStyle:'bold',color:k.wm,horzAlign:'center',vertAlign:'center'}});
-  C.rsi.applyOptions(o);C.atr.applyOptions(o);const card=$('#tcard');if(card)card.classList.toggle('tdark',CH_DARK)}
+  C.main.applyOptions({timeScale:{visible:!TERM.show.ind}}); // like MT5: one time axis, at the bottom of the last window
+  const sub={...o,layout:{...o.layout,attributionLogo:false}};C.rsi.applyOptions(sub);C.atr.applyOptions(sub);const card=$('#tcard');if(card)card.classList.toggle('tdark',CH_DARK)}
 const tfName=m=>(TFS.find(x=>x[0]===m)||[])[1]||'';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function loadLW(){return window.LightweightCharts?Promise.resolve():new Promise((res,rej)=>{const s=document.createElement('script');s.src='/vendor/lightweight-charts.js';s.onload=()=>window.LightweightCharts?res():rej(new Error('missing'));s.onerror=()=>rej(new Error('Chart library could not load'));document.head.appendChild(s)})}
-const TOFF=new Date().getTimezoneOffset()*60;const LT=t=>t-TOFF; // chart times in the member's own clock (one fixed offset keeps candles in order)
+const TOFF=new Date().getTimezoneOffset()*60;const LT=t=>t-TOFF;
+// MT5-style time labels: the date on the axis and the full date and time under the crosshair (chart times are already in your own clock).
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],WDAY=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const p2=n=>String(n).padStart(2,'0');
+const chTick=(t,type)=>{const d=new Date(t*1000),day=`${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;return type===0?String(d.getUTCFullYear()):type===1?`${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}`:type===2?day:`${day} ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`};
+const chTime=t=>{const d=new Date(t*1000);return `${WDAY[d.getUTCDay()]} ${d.getUTCDate()} ${MON[d.getUTCMonth()]} ${d.getUTCFullYear()}  ${p2(d.getUTCHours())}:${p2(d.getUTCMinutes())}`}; // chart times in the member's own clock (one fixed offset keeps candles in order)
 function smaA(v,n){const o=new Array(v.length).fill(null);let s=0;for(let i=0;i<v.length;i++){s+=v[i];if(i>=n)s-=v[i-n];if(i>=n-1)o[i]=s/n}return o}
 function emaA(v,n){const o=new Array(v.length).fill(null),k=2/(n+1);let p=null;for(let i=0;i<v.length;i++){p=i===0?v[0]:v[i]*k+p*(1-k);if(i>=n-1)o[i]=p}return o}
 // RSI exactly as MT5's RSI.mq5: Wilder smoothing; 50 when the price did not move at all.
@@ -685,7 +691,7 @@ function pgLive(){
   <button class="tb txt${CH_DARK?' on':''}" data-act="tdark" title="MT5-style dark chart" aria-pressed="${CH_DARK}">Dark</button><button class="tb txt" data-act="tfull" aria-label="Full screen">${TERM.full?'Exit full screen':'⤢ Full screen'}</button></div></div>
   <div id="treplay"></div>
   <div class="tpane"><div class="tleg" id="tleg"></div><div class="tdhint" id="tdhint"></div><div id="tc-main" class="tc-main"></div><svg id="tdraw" class="tdraw" aria-label="Your chart drawings"></svg><div class="tmsg" id="tmsg" hidden></div></div><div class="tlab">RSI ${CH_RSI}</div><div id="tc-rsi" class="tc-sub"></div><div class="tlab">ATR ${CH_ATR}</div><div id="tc-atr" class="tc-sub"></div>
-  <p class="small muted" style="margin:8px 0 0" id="tsrc"></p><p class="small tverify" id="tverify"></p><p class="small muted" style="margin:2px 0 0">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>. Tick volume is the number of price changes MT5 counted in each candle, not traded volume.</p></section>
+  <p class="small muted" style="margin:8px 0 0" id="tsrc"></p><p class="small tverify" id="tverify"></p><p class="small muted tcredit" style="margin:2px 0 0">Charts by <a href="https://www.tradingview.com/" target="_blank" rel="noopener">TradingView Lightweight Charts™</a>. Tick volume is the number of price changes MT5 counted in each candle, not traded volume.</p></section>
   <div class="s12" id="tsetup"></div>
   <section class="card s4 tfeedcard"><div class="ch"><h2>Live decision feed</h2><span class="sp"></span><span class="chip mut" id="tfeedn"></span></div><div id="tfeed" class="tfeed"><p class="muted small">Loading real bot events…</p></div></section>
   <section class="card s4"><div class="ch"><h2>What the bot sees now</h2></div><div id="tanalysis"><p class="muted small">Waiting for the first analysis from the Trader.</p></div></section>
@@ -854,7 +860,7 @@ async function termInit(){
 function termBuild(){
   const css=getComputedStyle(document.documentElement),v=k=>css.getPropertyValue(k).trim();
   const base={autoSize:true,layout:{background:{type:'solid',color:v('--card')},textColor:v('--mut'),fontFamily:"'Fira Sans',system-ui,sans-serif"},grid:{vertLines:{color:v('--line')},horzLines:{color:v('--line')}},
-    rightPriceScale:{borderColor:v('--line'),minimumWidth:72},timeScale:{borderColor:v('--line'),timeVisible:true,secondsVisible:false,rightOffset:6,minBarSpacing:1.5},
+    rightPriceScale:{borderColor:v('--line'),minimumWidth:72},timeScale:{borderColor:v('--line'),timeVisible:true,secondsVisible:false,rightOffset:6,minBarSpacing:1.5,tickMarkFormatter:chTick},localization:{timeFormatter:chTime},
     crosshair:{mode:0},handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDrag:true,vertTouchDrag:false},handleScale:{mouseWheel:true,pinch:true,axisPressedMouseMove:true},kineticScroll:{touch:true,mouse:false}};
   const LW=window.LightweightCharts,main=LW.createChart($('#tc-main'),{...base,rightPriceScale:{...base.rightPriceScale,scaleMargins:{top:innerWidth<600?0.16:0.1,bottom:0.2}}}),
     rsiC=LW.createChart($('#tc-rsi'),{...base,timeScale:{...base.timeScale,visible:false}}),atrC=LW.createChart($('#tc-atr'),base);
@@ -1677,7 +1683,7 @@ const ACT={
   async btapprove2(b){try{const r=await api('POST','/api/engine/approve',{backtestId:b.dataset.id,confirm:(($('#apv')||{}).value||'').trim().toUpperCase()});closeSheet();toast('Strategy version '+r.version+' approved for demo');await loadEngine();render();loadActivity()}catch(e){toast(e.message)}},
   ttf(b){TERM.tf=+b.dataset.v;TERM.replay=null;TERM.draw.draft=null;const r=$('#treplay');if(r)r.innerHTML='';document.querySelectorAll('[data-act=ttf]').forEach(x=>{x.classList.toggle('on',x===b);x.setAttribute('aria-pressed',x===b)});termLoad(true)},
   tdark(b){CH_DARK=!CH_DARK;try{localStorage.setItem('tfx-chdark',CH_DARK?'1':'0')}catch(e){}b.classList.toggle('on',CH_DARK);b.setAttribute('aria-pressed',CH_DARK);termTheme()},
-  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);try{localStorage.setItem('tfx-chshow',JSON.stringify(TERM.show))}catch(e){}if(k==='ind'){const c=$('#tcard');if(c)c.classList.toggle('noind',!TERM.show.ind)}if(TERM.data&&TERM.charts&&TERM.data.bars.length)termSeries(TERM.data.bars,TERM.data.digits,false)},
+  tshow(b){const k=b.dataset.k;TERM.show[k]=!TERM.show[k];b.classList.toggle('on',TERM.show[k]);try{localStorage.setItem('tfx-chshow2',JSON.stringify(TERM.show))}catch(e){}if(k==='ind'){const c=$('#tcard');if(c)c.classList.toggle('noind',!TERM.show.ind);termTheme()}if(TERM.data&&TERM.charts&&TERM.data.bars.length)termSeries(TERM.data.bars,TERM.data.digits,false)},
   dtool(b){const D=TERM.draw;D.tool=D.tool===b.dataset.k&&b.dataset.k!=='cursor'?'cursor':b.dataset.k;D.draft=null;if(D.tool!=='cursor')D.sel=null;drawBar();drawRender()},
   dcolor(b){const D=TERM.draw;D.color=b.dataset.c;const it=D.items.find(x=>x.id===D.sel);if(it){it.data={...it.data,color:D.color};drawRender();drawSave(it)}drawBar()},
   async ddel(){const D=TERM.draw,id=D.sel;if(!id)return;const it=D.items.find(x=>x.id===id);D.items=D.items.filter(x=>x.id!==id);D.sel=null;drawRender();drawBar();
@@ -1692,7 +1698,7 @@ const ACT={
   async ckey(){try{const r=await api('POST','/api/chart/key',{});const o=$('#ckeyout');if(o)o.innerHTML=`<div class="keybox"><code>${esc(r.key)}</code><button class="btn sm" data-act="ckeycopy" data-k="${esc(r.key)}">Copy</button></div><p class="small muted" style="margin:4px 0 0">Shown once. Paste it into the Chart Feed's Inputs in MT5. A new key stops the old one.</p>`;loadActivity()}catch(e){toast(e.message)}},
   ckeycopy(b){copyText(b.dataset.k,'Chart Feed key copied')},
   cfsetup(){openSheet(`<div class="ch"><span class="sp"></span><button class="btn sm" data-act="close">Close</button></div>`+cfSetupHTML((TERM.data&&TERM.data.feed)||{}))},
-  tfull(b){TERM.full=!TERM.full;document.body.classList.toggle('tfull',TERM.full);b.textContent=TERM.full?'Exit full screen':'⤢ Full screen';if(TERM.full&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(!TERM.full&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock()}catch(e){}},
+  tfull(b){TERM.full=!TERM.full;try{if(TERM.full&&!document.fullscreenElement&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{});else if(!TERM.full&&document.fullscreenElement)document.exitFullscreen().catch(()=>{})}catch(e){}document.body.classList.toggle('tfull',TERM.full);b.textContent=TERM.full?'Exit full screen':'⤢ Full screen';if(TERM.full&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('landscape').catch(()=>{});if(!TERM.full&&screen.orientation&&screen.orientation.unlock)try{screen.orientation.unlock()}catch(e){}},
   treplay(b){closeSheet();if(route()!=='live-trading'){TERM.pending=b.dataset.id;location.hash='live-trading';return}termReplay(b.dataset.id)},
   tmore(){TERM.more=true;const rl=$('#treplaylist');if(rl)rl.innerHTML=tradeReplayList()},
   tlive(){TERM.replay=null;const r=$('#treplay');if(r)r.innerHTML='';termLoad(true)},
@@ -1809,3 +1815,6 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
   catch(e){if(e.status===401)showAuth(r?'register':'login');else showOffline()}
 })();
 }
+
+// Leaving the device's full screen (Back or Esc) also leaves the chart's full screen.
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&TERM.full){TERM.full=false;document.body.classList.remove('tfull');const b=document.querySelector('[data-act=tfull]');if(b)b.textContent='⤢ Full screen'}});
