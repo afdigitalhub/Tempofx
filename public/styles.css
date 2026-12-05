@@ -646,3 +646,7 @@ body.tfull .tchart.tdark .tfs button{background:#121925;border-color:#243042;col
 .adminlink b{display:block;font-size:16px}.adminlink small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
 .adminlink .sp{flex:1}.adminlink:hover{border-color:var(--g)}
 @media(max-width:600px){.adminlink .btn{display:none}}
+
+/* Trade journal */
+.jform{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.jform h3{margin:0 0 8px;font-size:16px}
+.jform textarea,.jform select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card)}

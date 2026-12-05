@@ -811,6 +811,7 @@ const signals = require('./src/signals')({ route, db, json, readJson, HttpError,
 const engine = require('./src/engine')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, ownAccount, logActivity, clientIp, notifier, jobs, academy, signals, prop, billing });
 require('./src/instruments')({ route, db, json, readJson, bad, HttpError, limit, requireUser, logActivity, clientIp, engine, notifier, jobs });
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
+require('./src/journal')({ route, db, json, readJson, bad, limit, requireUser, primaryAccount: engine.primaryAccount });
 require('./src/community')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, isVerified, badgeOf, photoOf, primaryAccount: engine.primaryAccount });
 
 /* ---------- static files ---------- */

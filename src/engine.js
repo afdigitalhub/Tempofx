@@ -65,8 +65,35 @@ module.exports = function register(ctx) {
     const r = await db.q(`UPDATE engine_settings SET state = 'paused', paused_reason = $2, updated_at = now() WHERE account_id = $1 AND state = 'running'`, [acc.id, reason]);
     if (!r.rowCount) return false;
     await event(acc, acc.user_id, 'auto_pause', reason);
+    const eng = (await db.q('SELECT auto_resume FROM engine_settings WHERE account_id = $1', [acc.id])).rows[0] || {};
     await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'botStop', key: `apause:${acc.id}:${Date.now()}`, severity: 'warn', title: `Bot paused automatically (${modeLabel(acc)})`,
-      body: `${reason}. No new trades until you press Resume in TEMPOFX. Open bot trades keep their stop loss and take profit.` });
+      body: `${reason}. ${eng.auto_resume ? 'It resumes by itself when MT5 is back and every safety check passes.' : 'No new trades until you press Resume in TEMPOFX.'} Open bot trades keep their stop loss and take profit.` });
+    return true;
+  }
+
+  // Auto-resume (the member's choice): only after a pause caused by MT5 being offline or the Trader restarting, never after a manual pause,
+  // an emergency stop, a withdrawn authorisation or a risk limit, and only when every preflight safety check passes again.
+  const OUTAGE = /^(The Trader was offline for \d+ minutes|The TEMPOFX Trader restarted in MT5)$/;
+  const resumeTry = new Map();
+  async function maybeAutoResume(acc, eng) {
+    if (!eng.auto_resume) return false;
+    const fresh = await engineRow(acc);
+    if (fresh.state !== 'paused' || !OUTAGE.test(fresh.paused_reason || '')) return false;
+    if (Date.now() - (resumeTry.get(acc.id) || 0) < 60000) return false; // a failed attempt is retried once a minute
+    const pf = await preflight(acc, fresh);
+    if (!pf.ok) {
+      resumeTry.set(acc.id, Date.now());
+      const what = pf.checks.filter((c) => pf.failed.includes(c.id)).map((c) => c.label).join('; ');
+      await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'botStop', key: `aresfail:${acc.id}:${new Date().toISOString().slice(0, 13)}`, severity: 'warn',
+        title: 'Bot could not resume by itself', body: `MT5 is back, but these safety checks still need attention: ${what}. Open the Bot page.` }).catch(() => {});
+      return false;
+    }
+    const r = await db.q(`UPDATE engine_settings SET state = 'running', paused_reason = NULL, command = NULL, updated_at = now() WHERE account_id = $1 AND state = 'paused' AND paused_reason = $2`, [acc.id, fresh.paused_reason]);
+    if (!r.rowCount) return false;
+    resumeTry.delete(acc.id);
+    await event(acc, acc.user_id, 'auto_resume', `Resumed by itself: MT5 is back and every safety check passed (after: ${fresh.paused_reason})`);
+    await notifier.notify({ userId: acc.user_id, accountId: acc.id, kind: 'botStart', key: `aresume:${acc.id}:${Date.now()}`, severity: 'good', title: `Bot resumed by itself (${modeLabel(acc)})`,
+      body: `MT5 is back and every safety check passed, so the bot is watching ${fresh.symbol} again. You turned on auto-resume for this account; you can turn it off on the Bot page.` });
     return true;
   }
 
@@ -343,6 +370,7 @@ module.exports = function register(ctx) {
         CASE WHEN last_quote->'bid' = $3::jsonb->'bid' AND last_quote->'ask' = $3::jsonb->'ask' THEN coalesce(last_quote->'moved_at', $3::jsonb->'at') ELSE $3::jsonb->'at' END) END
       WHERE account_id = $1`,
       [acc.id, b.status ? String(b.status).slice(0, 200) : null, quote ? JSON.stringify(quote) : null]);
+    if (await maybeAutoResume(acc, eng).catch((e) => { console.error('auto-resume', e.message); return false; })) eng.state = 'running';
     const hr = eng.history_request || null;
     const out = { state: eng.state, command: eng.command || '', history_months: hr ? hr.months : 0, symbol: eng.symbol, magic: ENGINE_MAGIC };
     // Trader 1.2: position management for the approved strategy, and economic-calendar requests.
@@ -593,7 +621,7 @@ module.exports = function register(ctx) {
 
     // F. Safety mechanisms
     add('Safety', 'duplicates', 'Duplicate-order prevention', 'pass', 'One decision per candle (database-enforced); each order carries its #number in MT5; the Trader checks MT5 positions and history before sending; unconfirmed orders expire after 10 min and are never re-sent');
-    add('Safety', 'auto_pause', 'Never restarts trading by itself', 'pass', 'If the Trader restarts or is offline for more than 10 minutes while the bot runs, the bot pauses and waits for you to press Resume');
+    add('Safety', 'auto_pause', eng.auto_resume ? 'Pauses during MT5 outages, resumes by itself' : 'Never restarts trading by itself', 'pass', eng.auto_resume ? 'If the Trader restarts or is offline for more than 10 minutes, the bot pauses; when MT5 is back it resumes by itself only after every check here passes (your choice: turn it off on the Bot page)' : 'If the Trader restarts or is offline for more than 10 minutes while the bot runs, the bot pauses and waits for you to press Resume');
     const et = eng.estop_test, etAge = et && et.at ? ago(et.at) : null;
     add('Safety', 'estop', 'Emergency stop tested with your MT5', et && et.ok && etAge < 7 * 86400 ? 'pass' : 'fail',
       et && et.at ? `${et.ok ? 'Passed' : 'Failed'} ${new Date(et.at).toISOString().slice(0, 16).replace('T', ' ')} UTC · Trader answered in ${et.seconds} s · closed ${et.closed}${et.failed ? ', failed ' + et.failed : ''}` : 'Not tested yet: use "Test emergency stop" (closes nothing while no bot trades are open)');
@@ -702,7 +730,7 @@ module.exports = function register(ctx) {
       engine: { state: eng.state, mode: eng.mode, symbol: eng.symbol, params: eng.params, params_version: eng.params_version, approved_at: eng.approved_at, approved_backtest_id: eng.approved_backtest_id,
         command: eng.command, last_tick_at: eng.last_tick_at, last_poll_at: eng.last_poll_at, last_analysis: eng.last_analysis, trader_version: eng.trader_version, trader_status: eng.trader_status, history_request: eng.history_request,
         trader_build: eng.trader_build, trade_mode: eng.trade_mode, paused_reason: eng.paused_reason, reconcile_at: eng.reconcile_at, estop_test: eng.estop_test, command_test: eng.command_test, forward_started_at: eng.forward_started_at,
-        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON, exec_mode: acc.account_type === 'Real' && !liveAuthorised(acc, eng) ? 'signals' : eng.exec_mode || 'auto' },
+        live_authorised: liveAuthorised(acc, eng), live_authorised_at: eng.live_authorised_at, live_withdrawn_at: eng.live_withdrawn_at, live_risk_pct: Number(eng.live_risk_pct), live_enabled: LIVE_ON, auto_resume: !!eng.auto_resume, exec_mode: acc.account_type === 'Real' && !liveAuthorised(acc, eng) ? 'signals' : eng.exec_mode || 'auto' },
       magic: ENGINE_MAGIC, key: key.rows[0] || null, decisions: decisions.rows.map((d) => ({ ...d, id: String(d.id), ticket: d.ticket ? String(d.ticket) : null })),
       today: Object.fromEntries(today.rows.map((x) => [x.outcome, x.n])), events: events.rows,
       history: { candles: hist.rows[0].n, from: hist.rows[0].first ? new Date((+hist.rows[0].first - off) * 1000) : null, to: hist.rows[0].last ? new Date((+hist.rows[0].last + 300 - off) * 1000) : null },
@@ -873,6 +901,21 @@ module.exports = function register(ctx) {
     await notifier.notify({ userId: u.id, accountId: acc.id, kind: 'botStop', key: `lwd:${acc.id}:${Date.now()}`, severity: 'warn', title: 'Live trading withdrawn',
       body: `No new live trades on #${acc.login}. Open trades keep their stop loss and take profit; use Emergency stop to close them.` });
     json(res, 200, { ok: true });
+  });
+
+  // Auto-resume after MT5 outages, per account. On a real account it needs a typed confirmation.
+  route('POST', /^\/api\/engine\/auto-resume$/, async (req, res) => {
+    const u = await requireUser(req);
+    limit('ares:' + u.id, 20, 60 * 60 * 1000);
+    const b = await readJson(req);
+    const acc = await primaryAccount(u, req);
+    await engineRow(acc);
+    const on = b.on === true;
+    if (on && acc.account_type === 'Real' && String(b.confirm || '').trim().toUpperCase() !== 'AUTO RESUME') throw bad('Type AUTO RESUME to let the bot resume real-money trading by itself after MT5 outages.');
+    await db.q('UPDATE engine_settings SET auto_resume = $2, updated_at = now() WHERE account_id = $1', [acc.id, on]);
+    await event(acc, u.id, on ? 'auto_resume_on' : 'auto_resume_off', on ? 'Auto-resume after MT5 outages turned on' : 'Auto-resume turned off: the bot waits for you to press Resume');
+    logActivity(u.id, `${on ? 'Turned on' : 'Turned off'} auto-resume for account #${acc.login}`, clientIp(req));
+    json(res, 200, { ok: true, on });
   });
 
   // Trading mode per account: Signals only, Manual approval or Automated.
