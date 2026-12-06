@@ -39,3 +39,11 @@ See `.env.example`.
 6. Security review, tests, custom domain, documentation
 
 Trading involves risk of loss. TEMPOFX never promises profits.
+
+## Trading schedule & Command Center (shared with AF Trading Journal)
+- **Account → Schedule & alarms**: paste the `afl_` link key from AF Trading Journal (Settings → Schedule & alarms). Both apps then use one saved timetable; edits in either app are saved in the journal (`src/schedule.js` → `/api/link/schedule`).
+- **Today's Trading Command Center** on the Overview page: session status and countdowns, next high-impact announcement, upcoming news (MetaTrader 5 calendar), alarm settings and the preparation checklist.
+- **Alarms**: audible in-app alarms (6 sounds, volume, test, snooze, dismiss) and, when "Phone notifications from" is TEMPOFX or Both, push notifications sent once each by the server.
+- TEMPOFX shares its MT5 calendar (with actual figures) with the journal at most every 2 hours.
+- `JOURNAL_URL` (optional): journal address, default https://af-trading-journal.onrender.com.
+- Alarms and news alerts never place, change or close a trade.

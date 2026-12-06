@@ -813,6 +813,7 @@ require('./src/instruments')({ route, db, json, readJson, bad, HttpError, limit,
 require('./src/chart')({ route, db, json, readJson, HttpError, bad, limit, sha256, requireUser, logActivity, clientIp });
 require('./src/journal')({ route, db, json, readJson, bad, limit, requireUser, primaryAccount: engine.primaryAccount });
 require('./src/community')({ route, db, json, readJson, HttpError, bad, limit, requireUser, logActivity, clientIp, isVerified, badgeOf, photoOf, primaryAccount: engine.primaryAccount });
+const schedule = require('./src/schedule')({ route, db, json, readJson, HttpError, bad, limit, requireUser });
 
 /* ---------- static files ---------- */
 const TYPES = {
@@ -882,6 +883,7 @@ db.migrate()
   .then(() => server.listen(PORT, () => {
     console.log(`TEMPOFX running on port ${PORT} · email ${notifier.EMAIL_ON ? 'on' : 'off'} · push ${notifier.PUSH_ON ? 'on' : 'off'} · charts ${vendorFile ? 'on' : 'missing'}`);
     if (process.env.JOBS !== 'off') { setTimeout(jobs.maybeTick, 20 * 1000).unref(); setInterval(jobs.maybeTick, 5 * 60 * 1000).unref(); }
+    if (process.env.JOBS !== 'off') schedule.start();
     if (process.env.JOBS !== 'off') require('./src/research')({ db }); // private strategy research (operator-only, no API)
   }))
   .catch((e) => { console.error('Startup failed:', e.message); process.exit(1); });

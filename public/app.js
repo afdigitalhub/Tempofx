@@ -121,7 +121,7 @@ const PAGES=[
  ['live-trading','Chart','candles'],['market-watch','Market Watch','market'],
  ['history','Trade history','history'],['journal','Journal','reports'],['performance','Analytics','perf'],['insights','Insights','bulb'],['reports','Reports','reports'],
  ['news','News','news'],['community','Community','people'],
- ['profile','Profile','profile'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Platform status','status']];
+ ['profile','Profile','profile'],['schedule','Schedule & alarms','clock'],['accounts','Connected accounts','acct'],['notifications','Notifications','bell'],['wallet','Wallet','wallet'],['referrals','Referrals','ref'],['admin','Admin command centre','admin'],['build-status','Platform status','status']];
 // Six main destinations. Every earlier page is kept and grouped under one of them.
 const GROUPS=[
  ['trade','Trade','home',['dashboard','signals','bot','academy','strategy','risk','backtesting','prop']],
@@ -129,7 +129,7 @@ const GROUPS=[
  ['results','Results','perf',['history','journal','performance','insights','reports']],
  ['news','News','news',['news']],
  ['community','Community','people',['community']],
- ['account','Account','profile',['profile','accounts','subscription','notifications','wallet','referrals','admin','build-status']]];
+ ['account','Account','profile',['profile','schedule','accounts','subscription','notifications','wallet','referrals','admin','build-status']]];
 const pageTitle=id=>(PAGES.find(p=>p[0]===id)||[])[1]||'';
 const groupOf=id=>GROUPS.find(g=>g[3].includes(id))||GROUPS[0];
 const pagesOf=g=>g[3].filter(id=>S.owner||!['admin','build-status'].includes(id));
@@ -207,10 +207,10 @@ function glanceCard(){glanceLoad();const G=S.glance;if(!G||!ACC())return '<div i
 // The founder's way into the admin command centre, right on the Overview.
 function adminLink(){if(!S.owner)return '';return `<a class="card adminlink" href="#admin"><span class="kic">${icon('admin')}</span><span><b>Admin command centre</b><small>Members, plans, bots, community and platform health. Only you see this.</small></span><span class="sp"></span><span class="btn sm pri">Open</span></a>`}
 function pgDashboard(){
-  if(!hasData())return topbar()+adminLink()+glanceCard()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
+  if(!hasData())return topbar()+adminLink()+'<div id="tfxcc"></div>'+glanceCard()+marketCard(true)+`<div class="kpis">${['Account balance','Net profit','Total loss','Win rate','Total trades'].map(l=>kpi('clock',l,'—','<span class="chip mut">Not connected</span>')).join('')}</div>`+emptyConnect();
   const p=S.d.period,A=account(),st=stats(inPeriod(p),periodStart(p)),dd=drawdown(),all=stats(D.trades),R=S.d.risk;chartPts=series(p);
   const lbl=PERIODS.find(x=>x[0]===p)[1],recent=st.T.slice(-5).reverse();
-  return topbar()+adminLink()+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
+  return topbar()+adminLink()+'<div id="tfxcc"></div>'+glanceCard()+marketCard(true)+`<div class="filters" role="tablist" aria-label="Period">${PERIODS.map(([k,t])=>`<button role="tab" aria-selected="${k===p}" class="${k===p?'on':''}" data-act="period" data-p="${k}">${t}</button>`).join('')}</div>
   <div class="kpis">${kpi('wallet','Account balance',money(A.bal),chipPct(st.growth))}${kpi('up','Net profit · '+lbl.toLowerCase(),money(st.net,1),'',st.net<0)}${kpi('down','Total losses · '+lbl.toLowerCase(),money(st.loss),'<span class="chip mut">'+st.l.length+' losing</span>',true)}${kpi('target','Win rate',st.T.length?pct(st.wr):'—','<span class="chip mut">'+st.w.length+' won · '+st.l.length+' lost</span>')}${kpi('strategy','Total trades',String(st.T.length),'<span class="chip mut">'+lbl+'</span>')}</div>
   <div class="card strip">${[['Equity',money(A.eq)],['Used margin',money(A.margin)],['Free margin',money(A.free)],['Floating P/L',`<span class="${A.fl>=0?'pos':'neg'}">${money(A.fl,1)}</span>`],['Realised profit',`<span class="pos">${money(st.profit,1)}</span>`],['Winning trades',st.w.length],['Losing trades',st.l.length],['Current drawdown',pct(dd.cur,2)]].map(([a,b])=>`<div><span>${a}</span><b class="num">${b}</b></div>`).join('')}</div>
   <div class="grid">
@@ -1571,7 +1571,7 @@ function liveCard(E){
    </ol></section>`;
 }
 
-const RENDER={'journal':pgJournal,'prop':pgProp,'subscription':pgSub,'dashboard':pgDashboard,'signals':pgSignals,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
+const RENDER={'schedule':()=>topbar('Schedule & alarms','One trading schedule, shared with AF Trading Journal. Alarms never place trades.')+'<div id="tfxsch"></div>','journal':pgJournal,'prop':pgProp,'subscription':pgSub,'dashboard':pgDashboard,'signals':pgSignals,'live-trading':pgLive,'market-watch':pgWatch,'history':pgHistory,'performance':pgPerformance,'strategy':pgStrategy,'risk':pgRisk,'bot':pgBot,'backtesting':pgBacktesting,'reports':pgReports,'wallet':pgWallet,'accounts':pgAccounts,'referrals':pgReferrals,'profile':pgProfile,'admin':pgAdmin,'insights':pgInsights,'notifications':pgNotifications,'build-status':pgStatus,'news':pgNews,'community':pgCommunity,'academy':pgAcademy};
 
 /* ---------- chart ---------- */
 function drawChart(){const s=$('#gchart');if(!s||chartPts.length<2)return;const W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
@@ -1615,6 +1615,7 @@ async function copyText(t,label){try{await navigator.clipboard.writeText(t);toas
 async function loadDeliveries(){try{S.deliveries=(await api('GET','/api/notifications/deliveries')).items;if(route()==='profile'&&!typing())render()}catch(e){}}
 function afterRender(cur){
   paintBadge();
+  if(window.TFXS){if(cur==='dashboard')TFXS.mount($('#tfxcc'));if(cur==='schedule')TFXS.mountSettings($('#tfxsch'))}
   if(cur==='prop'&&!S.prop&&!S.loading.prop){S.loading.prop=1;api('GET','/api/prop').then(r=>{S.prop=r;if(route()==='prop'&&!typing())render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.prop=0})}
   if(cur==='subscription'&&!S.bill&&!S.loading.bill){S.loading.bill=1;Promise.all([api('GET','/api/billing'),S.owner?api('GET','/api/admin/billing'):null]).then(([a,b])=>{S.bill=a;S.billAdmin=b;if(route()==='subscription'&&!typing())render()}).catch(e=>toast(e.message)).finally(()=>{S.loading.bill=0})}
   if(cur==='signals'){if(!SG.on){SG.on=true;sgInit()}}else if(SG.on){SG.on=false;clearTimeout(SG.timer)}
@@ -1890,10 +1891,11 @@ function enter(me){
   pollUnread();
   try{localStorage.setItem('tempofx-theme',S.d.theme||'')}catch(e){}
   $('#auth').hidden=true;$('#auth').innerHTML='';$('.app').hidden=false;$('#tabbar').hidden=false;
-  setSync('Synced to your account',1);D=DEMO;CUR='$';payReturn();render();loadActivity();loadMarket();if(ACC())loadReal(true);
+  setSync('Synced to your account',1);if(window.TFXS)TFXS.start();D=DEMO;CUR='$';payReturn();render();loadActivity();loadMarket();if(ACC())loadReal(true);
 }
 function showOffline(msg){$('.app').hidden=true;$('#tabbar').hidden=true;const a=$('#auth');a.hidden=false;a.innerHTML=`<div style="min-height:100vh;display:grid;place-items:center;padding:24px"><div class="card empty" style="max-width:440px">${mark(44)}<h3>Can't reach TEMPOFX right now</h3><p>${esc(msg||'Check your internet connection. If the server was asleep, it can take up to a minute to wake up.')}</p><button class="btn pri" data-act="retry">Try again</button></div></div>`}
 
+window.TFX={api,toast,render,route,S};
 /* ---------- start ---------- */
 $('#logo').innerHTML=logoHTML(34);$('#botIc').innerHTML=icon('bot');applyTheme();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('/sw.js').catch(()=>{});

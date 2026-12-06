@@ -650,3 +650,45 @@ body.tfull .tchart.tdark .tfs button{background:#121925;border-color:#243042;col
 /* Trade journal */
 .jform{margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}.jform h3{margin:0 0 8px;font-size:16px}
 .jform textarea,.jform select{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--card)}
+
+/* ---------- Today's Trading Command Center (shared schedule with AF Trading Journal) ---------- */
+.tcc{margin-bottom:16px;border-color:var(--g);background:linear-gradient(135deg,var(--gs) 0%,var(--card) 42%)}
+.tcc-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.tcc-kick{display:block;font-size:11.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--gt)}
+.tcc-head h2{margin-top:4px}
+.tcc-clock{text-align:right}.tcc-clock b{display:block;font-size:28px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.tcc-link{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--as);color:var(--ink);border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:14px}
+.tcc-grid{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:12px;margin-bottom:12px}.tcc-grid.two{grid-template-columns:1.4fr 1fr}
+.tcc-box{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;display:flex;flex-direction:column;gap:4px}
+.tcc-box h3{font-size:15px;margin-bottom:4px}
+.tcc-hrow{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.tcc-status.live{border-color:var(--g);background:var(--gs)}
+.tcc-big{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.tcc-count{display:flex;align-items:baseline;gap:8px;margin-top:8px}.tcc-count b{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.tcc-bar{height:6px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:8px}.tcc-bar i{display:block;height:100%;background:var(--g)}
+.tcc-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}.tcc-row:last-of-type{border-bottom:0}
+.tcc-grow{flex:1;min-width:0;display:flex;flex-direction:column}.tcc-grow b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tcc-grow small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tcc-dot{width:9px;height:9px;border-radius:50%;background:var(--mut);flex:none}.tcc-dot.live{background:var(--g);box-shadow:0 0 0 4px var(--gs)}.tcc-dot.upcoming{background:var(--gt)}
+.tcc-nh{display:flex;flex-direction:column;gap:4px}.tcc-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tcc-in{min-width:70px;text-align:right}
+.tcc-ci{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}.tcc-ci:last-child{border-bottom:0}
+.tcc-ci input{width:18px;height:18px;margin-top:2px;accent-color:var(--g);flex:none}.tcc-ci:has(input:checked) span{color:var(--mut);text-decoration:line-through}
+.tcc-al{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13.5px;color:var(--mut)}.tcc-al b{color:var(--ink)}
+.tflag{width:22px;height:15px;flex:none;border-radius:3px;box-shadow:0 0 0 1px var(--line)}.tflag.txt{display:inline-grid;place-items:center;font-size:9px;font-weight:800;background:var(--soft)}
+.tform{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.tdays{display:flex;flex-wrap:wrap;gap:8px}
+.ttog{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:10px;padding:7px 11px;font-size:14px;font-weight:600;cursor:pointer;background:var(--bg)}
+.ttog input{width:18px;height:18px;accent-color:var(--g);min-height:0}.ttog:has(input:checked){border-color:var(--g);background:var(--gs)}
+.field .ttog{color:var(--ink);font-size:14px}
+.tname{border:0;border-bottom:1px dashed var(--line);background:transparent;font-size:17px;font-weight:800;padding:2px 2px;width:220px}
+.tsess textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:10px;margin-top:6px}
+.tsave{display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;padding:12px 0;background:linear-gradient(180deg,transparent,var(--bg) 40%);z-index:4}
+.talarm{position:fixed;inset:0;z-index:300;display:none;place-items:center;padding:20px;background:rgba(0,0,0,.6);backdrop-filter:blur(5px)}.talarm.open{display:grid}
+.talarm-card{width:min(440px,100%);background:var(--card);border:1px solid var(--g);border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 30px 80px -30px rgba(0,57,18,.6)}
+.talarm-card h2{margin:8px 0;font-size:21px;font-weight:800}.talarm-card p{color:var(--mut)}
+.talarm-bell{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;background:var(--gs);color:var(--gt);animation:tring 1.2s ease-in-out infinite}
+.talarm-bell.news{background:var(--rs);color:var(--rt)}.talarm-bell .ic{width:30px;height:30px}
+@keyframes tring{0%,100%{transform:rotate(0)}15%{transform:rotate(12deg)}30%{transform:rotate(-10deg)}45%{transform:rotate(6deg)}60%{transform:rotate(0)}}
+@media (prefers-reduced-motion:reduce){.talarm-bell{animation:none}}
+@media (max-width:1100px){.tcc-grid{grid-template-columns:1fr 1fr}.tcc-grid>.tcc-status{grid-column:1/-1}}
+@media (max-width:760px){.tcc-grid,.tcc-grid.two,.tform{grid-template-columns:1fr}.tcc-clock b{font-size:22px}.tcc-in{min-width:0}.tcc .tcc-row .chip.neg,.tcc .tcc-row .chip.amb{display:none}.tsave{bottom:64px}}
