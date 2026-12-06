@@ -137,18 +137,18 @@ module.exports = function schedule({ route, db, json, readJson, HttpError, bad, 
     at: new Date(a.at).toISOString(), sound: S.alarm.sound, volume: S.alarm.volume, ringSeconds: S.alarm.ringSeconds, snoozeMin: S.alarm.snoozeMin, vibrate: S.alarm.vibrate, url: '/#dashboard' });
   let busy = false;
   async function tick() {
-    if (busy || !ready()) return;
+    if (busy) return;
     busy = true;
     try {
       const now = Date.now();
-      const links = (await db.q(`SELECT l.* FROM schedule_links l WHERE EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = l.user_id)`)).rows;
+      const links = (await db.q(`SELECT l.*, EXISTS (SELECT 1 FROM push_subscriptions p WHERE p.user_id = l.user_id) AS has_push FROM schedule_links l`)).rows;
       let news = null;
       for (const l of links) {
         if (!l.fetched_at || now - new Date(l.fetched_at).getTime() > BG_FRESH) {
           journal(l.link_key, 'GET', '/api/link/schedule', null, 70000).then((d) => store(l.user_id, d)).then(() => shareNews(l)).catch(() => {});
         }
         const S = SCH.normalize(l.settings || {});
-        if (!['tempofx', 'both'].includes(S.push)) continue;
+        if (!l.has_push || !ready() || !['tempofx', 'both'].includes(S.push)) continue;
         if (S.news.on && !news) news = await mt5News(now - 86400000, now + 2 * 86400000, 1);
         for (const a of SCH.dueAlarms(S, news || [], now, LOOKBACK)) {
           const ins = await db.q('INSERT INTO schedule_alarm_log (user_id, alarm_key, due_at) VALUES ($1,$2,$3) ON CONFLICT DO NOTHING RETURNING alarm_key', [l.user_id, a.key, new Date(a.at)]);
